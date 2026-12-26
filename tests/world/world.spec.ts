@@ -123,6 +123,28 @@ test('events and then the state show the same picture as the state alone', async
   expect(different).toEqual([]);
 });
 
+test('the ends of a very wide strip are the colour of the page', async ({ page }) => {
+  await page.setViewportSize({ width: 3440, height: 400 });
+  await open(page);
+  const ends = await page.evaluate(() => {
+    const { canvas, createStage, scenarios } = window.preview;
+    canvas.style.height = '96px';
+    const stage = createStage(canvas, { ...scenarios.fresh, seed: 1 }, false);
+    stage.draw(0);
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const context = copy.getContext('2d', { willReadFrequently: true })!;
+    context.drawImage(canvas, 0, 0);
+    const pixels = [0, copy.width - 1].flatMap((x) =>
+      [0, copy.height >> 1, copy.height - 1].map((y) => [...context.getImageData(x, y, 1, 1).data]),
+    );
+    stage.dispose();
+    return pixels;
+  });
+  for (const pixel of ends) expect(pixel).toEqual([0x24, 0x40, 0x3a, 255]);
+});
+
 test('every seed and every age looks different', async ({ page }) => {
   await open(page, 'panel');
   const pictures = await page.evaluate(() => {

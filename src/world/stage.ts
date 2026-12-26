@@ -1,4 +1,5 @@
 import {
+  Color,
   Mesh,
   NeutralToneMapping,
   OrthographicCamera,
@@ -19,6 +20,7 @@ import { createLights } from './lights';
 import { createMaterials } from './materials';
 import { ease, span } from './motion';
 import { createContacts, createCotton, createRain, createSheets } from './particles';
+import { PAGE } from './palette';
 import {
   mixLook,
   planHistory,
@@ -59,6 +61,7 @@ export function createStage(
   /** Everything the seed decides. Only a different company needs a new one. */
   function build() {
     const scene = new Scene();
+    scene.background = new Color(PAGE);
     const camera = new OrthographicCamera();
     const materials = createMaterials(layout);
     const lights = createLights(scene, layout, materials);
@@ -221,8 +224,8 @@ export function createStage(
 
 function deskGeometry(): BufferGeometry {
   const kit = new Kit();
-  // Far enough to leave the frame in every direction.
-  kit.poly([[-60, 0, 30], [60, 0, 30], [60, 0, -60], [-60, 0, -60]], 0x2f5349);
+  // Far enough to leave the frame in every direction, even in a strip forty times as wide as tall.
+  kit.poly([[-250, 0, 60], [250, 0, 60], [250, 0, -60], [-250, 0, -60]], 0x2f5349);
   return kit.geometry();
 } // prettier-ignore
 
