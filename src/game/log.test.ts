@@ -127,7 +127,7 @@ describe('readEntry', () => {
       },
     );
 
-    it('keeps any text unchanged or drops it, and never alters it', () => {
+    it('keeps any text unchanged or drops it, and never alters it', async () => {
       const text = fc.oneof(
         fc.string({ maxLength: 250 }),
         fc.string({ unit: 'binary', maxLength: 250 }),
@@ -135,7 +135,7 @@ describe('readEntry', () => {
       );
       const isControl = (code: number) =>
         code <= 0x1f || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029;
-      fc.assert(
+      await fc.assert(
         fc.property(text, (input) => {
           const entry = readEntry({ ...bare, input });
           const codes = Array.from({ length: input.length }, (_, index) => input.charCodeAt(index));
@@ -147,8 +147,8 @@ describe('readEntry', () => {
     });
   });
 
-  it('never throws, and reads its own result the same way', () => {
-    fc.assert(
+  it('never throws, and reads its own result the same way', async () => {
+    await fc.assert(
       fc.property(fc.anything(), (value) => {
         const entry = readEntry(value);
         if (entry !== null) expect(readEntry(entry)).toEqual(entry);
@@ -238,8 +238,8 @@ describe('parseLog', () => {
     });
   });
 
-  it('never throws', () => {
-    fc.assert(
+  it('never throws', async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.string(), fc.json()), (text) => {
         expect(['read', 'newer']).toContain(parseLog(text).state);
       }),
@@ -325,8 +325,8 @@ describe('mergeEntries', () => {
   const firstOf = (list: readonly LogEntry[], wanted: string) =>
     list.find((candidate) => key(candidate) === wanted);
 
-  it('keeps each decision of both sides once, whichever side comes first', () => {
-    fc.assert(
+  it('keeps each decision of both sides once, whichever side comes first', async () => {
+    await fc.assert(
       fc.property(entries, entries, (saved, decided) => {
         const merged = keys(mergeEntries(saved, decided));
         expect(new Set(merged).size).toBe(merged.length);
@@ -336,8 +336,8 @@ describe('mergeEntries', () => {
     );
   });
 
-  it('lets the first decision win whole', () => {
-    fc.assert(
+  it('lets the first decision win whole', async () => {
+    await fc.assert(
       fc.property(entries, entries, (saved, decided) => {
         for (const merged of mergeEntries(saved, decided)) {
           expect(merged).toBe(firstOf(saved, key(merged)) ?? firstOf(decided, key(merged)));
@@ -352,8 +352,8 @@ describe('mergeEntries', () => {
     expect(mergeEntries([caught], [bare])).toEqual([caught]);
   });
 
-  it('changes nothing when the same decisions arrive again', () => {
-    fc.assert(
+  it('changes nothing when the same decisions arrive again', async () => {
+    await fc.assert(
       fc.property(entries, entries, (saved, decided) => {
         const merged = mergeEntries(saved, decided);
         expect(mergeEntries(merged, decided)).toEqual(merged);
@@ -363,7 +363,7 @@ describe('mergeEntries', () => {
     );
   });
 
-  it('orders by shift, and keeps the order that each side had within a shift', () => {
+  it('orders by shift, and keeps the order that each side had within a shift', async () => {
     const inOrderOf = (list: readonly LogEntry[], merged: readonly LogEntry[]) => {
       const wanted = new Set(keys(merged));
       const once = [...new Set(keys(list))].filter((candidate) => wanted.has(candidate));
@@ -371,7 +371,7 @@ describe('mergeEntries', () => {
       const shifts = [...new Set(merged.map((candidate) => candidate.shift))];
       return shifts.flatMap(sameShift);
     };
-    fc.assert(
+    await fc.assert(
       fc.property(entries, entries, (saved, decided) => {
         const merged = mergeEntries(saved, decided);
         const shifts = merged.map((candidate) => candidate.shift);
@@ -386,7 +386,7 @@ describe('mergeEntries', () => {
     );
   });
 
-  it('gives queue order when tabs are at different places in one queue', () => {
+  it('gives queue order when tabs are at different places in one queue', async () => {
     // Every tab holds the start of the day's queue. A saved log may have lost entries to damage.
     const day = fc
       .tuple(
@@ -406,7 +406,7 @@ describe('mergeEntries', () => {
           decided: start(other, 'shipped-clean'),
         };
       });
-    fc.assert(
+    await fc.assert(
       fc.property(day, ({ queue, saved, decided }) => {
         const merged = mergeEntries(saved, decided);
         const position = merged.map((candidate) => queue.indexOf(candidate.id));
