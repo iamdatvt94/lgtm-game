@@ -22,7 +22,7 @@ Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system 
 - Every daily decision counts. Practice may animate the company but is never logged.
 - The log lives in `src/game`, under its own key beside `lgtm.daily`. An entry is `{ shift, id, outcome, misses, delta, input? }`. `outcome` is `caught`, `shipped-clean`, `shipped-bug` or `blocked`. `delta` is the total change to the balance, misses included. It is stored because later rule changes must not rewrite the past.
 - `input` is kept only when `outcome` is `caught`. It is the canonical input from the judge, at most 200 characters; a longer one is left out, never cut. On load, a bad `input` is dropped and the entry is kept. It is shown as plain text, given only to the sandbox, and never leaves the device. If storage is full, drop inputs, oldest first, never a decision.
-- The company name has its own key beside the log. It is optional, at most 32 characters, and shown as plain text. Without it, the seed gives the name.
+- The company name has its own key beside the log. It is optional, at most 32 characters, and shown as plain text. Without it, the seed gives the name. The bar shows it whole. The roof shows as many whole words as fit in 12 letters, without accents, or LGTM when the sign has no letters for it.
 - An entry is identified by `shift` and `id` together, because puzzles repeat. Entries are ordered by shift, then by position in that day's queue.
 - On load, before `lgtm.daily` can be replaced, add its decisions to the log, whatever day they belong to.
 - Check every field of a saved entry, as `storage.ts` does.

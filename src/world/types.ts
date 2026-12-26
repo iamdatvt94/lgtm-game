@@ -8,6 +8,8 @@ export interface WorldDecision {
 
 export interface WorldState {
   seed: number;
+  /** What the player calls the company. Without it, the seed gives the name. */
+  name?: string;
   /** 0 is bankrupt, 1 is thriving. */
   health: number;
   /** Oldest first. */
@@ -26,6 +28,8 @@ export type WorldEvent =
 export interface WorldOptions {
   state: WorldState;
   reducedMotion: boolean;
+  /** The first picture has been drawn. Until then the canvas is transparent. */
+  onDrawn?: () => void;
   /** The GPU context is gone. The world has stopped; dispose of it and show something else. */
   onLost: () => void;
 }

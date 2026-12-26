@@ -48,7 +48,23 @@ export function recordDecisions(
   newSeed: () => number = randomSeed,
 ): void {
   const decided = entriesOf(shift);
-  if (decided.length === 0) return;
+  if (decided.length > 0) update(decided, storage, newSeed);
+}
+
+/**
+ * The saved log. The first call on a device creates one with no decisions, so that a new player's
+ * company is theirs before the first decision and is still there after a reload. When storage is
+ * blocked, or holds a log from a newer version, the company lasts until the page closes.
+ */
+export function openLog(
+  storage: GetStorage = () => localStorage,
+  newSeed: () => number = randomSeed,
+): DecisionLog {
+  update([], storage, newSeed);
+  return loadLog(storage) ?? { seed: newSeed(), entries: [] };
+}
+
+function update(decided: readonly LogEntry[], storage: GetStorage, newSeed: () => number): void {
   try {
     const store = storage();
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {

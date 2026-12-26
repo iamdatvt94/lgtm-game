@@ -1,0 +1,102 @@
+import type { World, WorldState } from '../../world';
+import type { Screen } from './facts';
+
+/** What the page shows, and what the log says, at one moment. */
+export interface Scene {
+  screen: Screen;
+  state: WorldState;
+  /** Place of the request in the queue, and misses on it so far. */
+  request: number;
+  misses: number;
+}
+
+/** The approve stamp is held this long, for good and bad code alike. */
+export const HOLD = 520;
+/** Longer than any act of the world. */
+export const ACT = 2900;
+
+const isDecided = (screen: Screen) => screen !== 'intro' && screen !== 'review' && screen !== 'end';
+
+/**
+ * Tells the world what happened, and when. The rules it keeps:
+ *
+ * - The canvas changes height together with the decision that explains it, after the hold. The world
+ *   chooses the floor of a low strip when the height changes, so it must know the decision by then.
+ * - An event replaces the one before it, so nothing follows a decision until that has played out.
+ * - Whatever cannot be told as an event, such as decisions from another tab, is shown at once.
+ */
+export function createDirector(world: World, canvas: HTMLCanvasElement, first: Scene) {
+  let shown = first;
+  let next = first;
+  let hold = 0;
+  let queue = 0;
+  let free = 0;
+  let size = '';
+
+  /** Changing the size clears the canvas, so it happens only when there is something to change. */
+  const fit = () => {
+    const now = `${canvas.clientWidth} ${canvas.clientHeight} ${devicePixelRatio}`;
+    if (now === size) return;
+    size = now;
+    world.resize();
+  };
+
+  const play = () => {
+    hold = 0;
+    clearTimeout(queue);
+    const before = shown;
+    const { screen, state, request, misses } = next;
+    canvas.className = `at-${screen}`;
+    fit();
+
+    if (isNextDecision(before.state, state)) {
+      const decision = state.decisions.at(-1)!;
+      world.apply({ type: 'decision', decision, health: state.health });
+      free = performance.now() + ACT;
+      shown = { ...before, state: { ...state, ended: false } };
+    }
+    const wait = free - performance.now();
+    if (wait > 0) {
+      queue = window.setTimeout(play, wait);
+      return;
+    }
+    if (state.ended && !shown.state.ended && isSamePast(shown.state, state)) {
+      world.apply({ type: 'shift-ended', survived: state.health > 0 });
+      free = performance.now() + ACT;
+    } else if (screen === 'review') {
+      if (shown.screen !== 'review' || shown.request !== request)
+        world.apply({ type: 'review-started' });
+      else if (misses > shown.misses) world.apply({ type: 'miss' });
+    }
+    // Does nothing after an event that already said the same.
+    world.setState(state);
+    shown = next;
+  };
+
+  canvas.className = `at-${first.screen}`;
+  fit();
+
+  return {
+    fit,
+    show(scene: Scene) {
+      const decided = isDecided(scene.screen) && !isDecided(next.screen);
+      next = scene;
+      if (hold !== 0) return;
+      if (decided) hold = window.setTimeout(play, HOLD);
+      else play();
+    },
+    stop() {
+      clearTimeout(hold);
+      clearTimeout(queue);
+    },
+  };
+}
+
+const isSamePast = (a: WorldState, b: WorldState) =>
+  a.seed === b.seed &&
+  a.name === b.name &&
+  a.decisions.every(({ id }, index) => id === b.decisions[index]?.id);
+
+/** Whether `b` is `a` and one decision more. */
+const isNextDecision = (a: WorldState, b: WorldState) =>
+  b.decisions.length === a.decisions.length + 1 && isSamePast(a, b);

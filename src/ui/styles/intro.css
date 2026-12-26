@@ -1,32 +1,22 @@
 .intro {
   display: grid;
-  align-items: center;
-  max-width: 46rem;
-  min-height: 100dvh;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: var(--space-32) var(--space-48);
+  max-width: 1228px;
   margin: 0 auto;
-  padding: var(--space-16) 1.25rem var(--space-24) var(--space-12);
+  padding: var(--space-32) var(--space-24);
+  color: var(--on-desk);
 }
 
 .intro h1 {
-  font-size: clamp(2rem, 1.1rem + 4.6vw, 3.75rem);
+  font: 700 clamp(min(2.75rem, 12.5vw), 5.2vw, 4rem) / 1 var(--display);
+  letter-spacing: -0.02em;
 }
 
-.rates {
-  border-top: 1px solid var(--rule);
-}
-
-.rates > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-16);
-  padding: 0.3rem 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.rates dd {
-  font-weight: 700;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.intro .lead {
+  max-width: 54ch;
+  margin: var(--space-16) 0 var(--space-24);
+  font-size: var(--text-16);
 }
 
 .start {
@@ -36,6 +26,115 @@
   gap: var(--space-12) var(--space-16);
 }
 
-.start p {
-  flex: 1 1 14rem;
+.start button {
+  min-height: 56px;
+  padding: 10px 28px;
+  border-color: var(--lamp);
+  border-radius: var(--radius-button);
+  background: var(--lamp);
+  color: var(--ink);
+  font: 600 var(--text-20)/1.2 var(--display);
+}
+
+.start button:hover {
+  background: #ffd670;
+}
+
+.start :focus-visible {
+  outline-color: #fff;
+}
+
+.intro .sheet {
+  gap: var(--space-4);
+  align-self: start;
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  box-shadow:
+    4px 4px 0 var(--canary),
+    8px 8px 0 var(--mint),
+    12px 12px 0 var(--pink);
+  color: var(--ink);
+}
+
+.intro table {
+  margin-bottom: var(--space-12);
+  border-collapse: collapse;
+}
+
+.intro caption {
+  padding-bottom: 6px;
+  font: 700 var(--text-20)/1.2 var(--display);
+  text-align: left;
+}
+
+.intro :is(th, td) {
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: left;
+}
+
+.intro td {
+  padding-left: var(--space-12);
+  font: 700 var(--text-16)/1.5 var(--display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.intro label {
+  font: 600 var(--text-16)/1.5 var(--display);
+}
+
+.intro input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-12);
+  border: 2px solid var(--form);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: var(--text-16) var(--body);
+}
+
+/* On a short laptop the title gives way, so that the button is there without scrolling. */
+@media (min-width: 700px) and (max-height: 760px) {
+  .intro {
+    padding-top: var(--space-16);
+  }
+
+  .intro h1 {
+    font-size: var(--text-44);
+  }
+
+  .intro .lead {
+    margin: var(--space-12) 0 var(--space-16);
+  }
+}
+
+@media (max-width: 1099px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 699px) {
+  .intro {
+    gap: var(--space-24);
+    padding: var(--space-12) 21px var(--space-24) var(--space-12);
+  }
+
+  .intro .lead {
+    margin: var(--space-12) 0 var(--space-16);
+  }
+
+  .intro .sheet {
+    padding: var(--space-16);
+    box-shadow:
+      3px 3px 0 var(--canary),
+      6px 6px 0 var(--mint),
+      9px 9px 0 var(--pink);
+  }
+
+  .start button {
+    width: 100%;
+  }
 }

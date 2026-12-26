@@ -1,0 +1,78 @@
+/* The company under the bar. Both the slot and the canvas in it get their height from the screen. */
+
+.at-proof,
+.at-receipt {
+  height: 130px;
+}
+
+.at-intro {
+  height: 300px;
+}
+
+.at-review {
+  height: 96px;
+}
+
+.at-outage {
+  height: 240px;
+}
+
+.at-end {
+  height: 220px;
+}
+
+@media (max-width: 699px) {
+  .at-intro,
+  .at-end {
+    height: 200px;
+  }
+
+  .at-review {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) and (max-height: 760px) {
+  .at-review {
+    height: 52px;
+  }
+}
+
+.world {
+  position: relative;
+  overflow: hidden;
+  font-family: var(--display);
+}
+
+/* The canvas grows a moment after the slot does, so it stands on the same ground. */
+.world :is(div, canvas, svg) {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+}
+
+.world :is(div, svg) {
+  height: 100%;
+}
+
+.world canvas {
+  opacity: 0;
+}
+
+.drawn canvas {
+  opacity: 1;
+}
+
+.drawn svg {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawn canvas {
+    transition: opacity 400ms;
+  }
+
+  .drawn svg {
+    transition: visibility 0s 400ms;
+  }
+}
