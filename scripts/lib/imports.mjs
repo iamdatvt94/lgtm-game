@@ -727,7 +727,7 @@ function isPattern(zone) {
 }
 
 /**
- * `react` for `react/jsx-runtime`, `@codemirror/view` for `@codemirror/view/x`, and `node:*` for
+ * `react` for `react/jsx-runtime`, `@playwright/test` for `@playwright/test/x`, and `node:*` for
  * every module built into Node.
  * @param {string} specifier
  */

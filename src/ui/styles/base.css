@@ -34,8 +34,6 @@
 
   /* Colours of the first design. Remove each one with the last rule that uses it. */
   --yellow: #f7e697;
-  --added: #dff0c4;
-  --removed: #fbdad6;
 
   /* Type. A size is named after its pixels at the browser's default text size. */
   --display:

@@ -17,8 +17,8 @@
       "id": "first-screen",
       "name": "First screen: HTML, JS, CSS",
       "target": 30,
-      "limit": 232.4,
-      "note": "Measured 230.17 kB (230,166 bytes) when the check was added. It holds React, CodeMirror (133.00 kB, fetched while the first screen shows) and the puzzle content (about 19 kB). Each new puzzle adds about 0.7 kB here, until puzzle content is a file of its own. A pull request that adds puzzles may have to raise this limit, and must say so.",
+      "limit": 104.2,
+      "note": "Measured 103.18 kB when CodeMirror was removed; it was 231.33 kB just before. It holds React and the puzzle content, with the diff of each puzzle that the build makes (about 24 kB together, 5 kB of it diffs). Each new puzzle adds about 0.9 kB here, until puzzle content is a file of its own. A pull request that adds puzzles may have to raise this limit, and must say so.",
       "files": ["index.html", "favicon.svg"],
       "sources": ["index.html", "src/ui/"],
       "chunks": []
