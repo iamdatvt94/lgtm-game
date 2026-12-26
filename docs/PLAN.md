@@ -37,12 +37,15 @@ and wrong calls only, because amounts would tell others which requests are buggy
 
 ## Architecture
 
-| Folder        | Job                                                       | May import       |
-| ------------- | --------------------------------------------------------- | ---------------- |
-| `src/engine`  | Run and compare code in the sandbox                       | `puzzles/types`  |
-| `src/puzzles` | Puzzle content, plus the tests that prove it              | `engine` (tests) |
-| `src/game`    | Pure shift state: reducer, money, daily order, share text | `puzzles`        |
-| `src/ui`      | React components                                          | everything       |
+| Folder         | Job                                                       | May import       |
+| -------------- | --------------------------------------------------------- | ---------------- |
+| `src/engine`   | Run and compare code in the sandbox                       | `puzzles/types`  |
+| `src/puzzles`  | Puzzle content, plus the tests that prove it              | `engine` (tests) |
+| `src/game`     | Pure shift state: reducer, money, daily order, share text | `puzzles`        |
+| `src/world`    | The 3D company, drawn from facts it is given              | Three.js only    |
+| `src/drawings` | Pure helpers that describe pictures as plain data         | types only       |
+| `src/sound`    | Sound effects, made in the browser                        | nothing          |
+| `src/ui`       | React components                                          | everything       |
 
 There is no backend, account, analytics or AI call. The build is a folder of static files.
 
