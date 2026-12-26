@@ -116,6 +116,8 @@ Error messages are not compared.
 
 Resource limits count as behavior. Each call has 32 MiB of memory, a budget of about 1 million loop steps, and a stack for about 100 nested calls of a small function, or 50 through a callback such as `map`. A function that runs out throws or times out, so a correct change that recurses or loops much more than the reference would lose on large input. The limit in `accepts` must rule that out. Test a `clean` puzzle at the largest size that `accepts` allows, or that fits in the 2,000 characters a player can type. The sandbox also has no `eval` or `Function`.
 
+Some built-ins can run for seconds while they use almost none of the step budget. A regular expression with a large counted repetition, such as `(){99999}`, is one. Only the wall-clock limit of the page stops such a call, and that limit differs between machines. If your code hands text from the player to a built-in like `RegExp`, limit that text in `accepts`, and measure the slowest input that `accepts` allows.
+
 Return only plain data: primitives, arrays, plain objects, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. The sandbox has no `Date`, and `Math.random()` always returns the same number.
 
 ### 5. Prove the verdict
