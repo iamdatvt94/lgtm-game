@@ -1,0 +1,23 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const url = 'http://localhost:4317';
+
+export default defineConfig({
+  testDir: 'tests/e2e',
+  forbidOnly: !!process.env.CI,
+  workers: 2,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    ...devices['Desktop Chrome'],
+    // Uses the installed Chrome. CI can set PLAYWRIGHT_CHANNEL=chromium after `playwright install`.
+    channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome',
+    baseURL: url,
+    trace: 'retain-on-failure',
+  },
+  webServer: {
+    command: 'pnpm build && pnpm preview --port 4317 --strictPort',
+    url,
+    // Never test a stale build left running in another terminal.
+    reuseExistingServer: false,
+  },
+});
