@@ -61,7 +61,7 @@ export const locationCount: Puzzle = {
   verdict: 'bug',
   breakingInput: '[[1, 101], [2, 1]]',
   explanation:
-    'Multiplying the aisle by 100 leaves room for shelves up to 99, but shelves go up to 120. Aisle 1 shelf 101 and aisle 2 shelf 1 both become 201 and are counted once.',
+    'Multiplying the aisle by 100 leaves room for shelves up to 100, but shelves go up to 120. Aisle 1 shelf 101 and aisle 2 shelf 1 both become 201 and are counted once.',
   incident: 'Warehouse misplaces 800 shelves, insists they are "logically adjacent"',
   incidentCost: 60_000,
 };
