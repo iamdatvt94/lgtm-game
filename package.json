@@ -14,13 +14,15 @@
     "@lezer/highlight": "^1.2.5",
     "quickjs-emscripten-core": "^0.32.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "fast-check": "^5.0.1",
     "oxlint": "^1.99.0",
@@ -44,6 +46,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:world": "playwright test -c tests/world",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
   }
 }

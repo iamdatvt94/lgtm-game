@@ -1,0 +1,232 @@
+import {
+  Mesh,
+  NeutralToneMapping,
+  OrthographicCamera,
+  PCFShadowMap,
+  Scene,
+  WebGLRenderer,
+  type BufferGeometry,
+} from 'three';
+import { actFor, type Act } from './acts';
+import { drawCondition, drawMark, markPlace } from './build/marks';
+import { drawDesk, drawOutside, DESK_Y } from './build/outside';
+import { drawRooms } from './build/rooms';
+import { drawShell } from './build/shell';
+import { buildCast, groundCast, rest } from './cast';
+import { frame, VIEWS } from './framing';
+import { Kit } from './kit';
+import { createLights } from './lights';
+import { createMaterials } from './materials';
+import { ease, span } from './motion';
+import { createContacts, createCotton, createRain, createSheets } from './particles';
+import {
+  mixLook,
+  planHistory,
+  planLayout,
+  planLook,
+  type History,
+  type Look,
+  type Mark,
+} from './plan';
+import { Rig } from './rig';
+import { after, same } from './state';
+import type { WorldEvent, WorldState } from './types';
+import { drawConfetti, drawCotton } from './weather';
+
+const MAX_PIXEL_RATIO = 1.5;
+
+export type Stage = ReturnType<typeof createStage>;
+
+/** The scene without a clock: it draws the moment it is asked for. `createWorld` supplies time. */
+export function createStage(
+  canvas: HTMLCanvasElement,
+  initial: WorldState,
+  reducedMotion: boolean,
+) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true });
+  // A world that used this canvas before leaves blending switched on; Three.js assumes it is off.
+  renderer.resetState();
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+
+  let state = initial;
+  let layout = planLayout(state.seed);
+  let set = build();
+  let act: { event: Act; start: number; before: Look } | null = null;
+
+  /** Everything the seed decides. Only a different company needs a new one. */
+  function build() {
+    const scene = new Scene();
+    const camera = new OrthographicCamera();
+    const materials = createMaterials(layout);
+    const lights = createLights(scene, layout, materials);
+
+    // Only the outside throws shadows from the desk lamp. It never changes, so they are baked once.
+    const outer = new Kit();
+    drawShell(outer, layout);
+    drawOutside(outer, layout);
+    drawDesk(outer, layout);
+    const outside = new Mesh(outer.geometry(), materials.solid);
+    outside.castShadow = true;
+    renderer.shadowMap.needsUpdate = true;
+    const inner = new Kit(VIEWS);
+    drawRooms(inner, layout);
+    const inside = new Mesh(inner.geometry(), materials.solid);
+    const halos = new Mesh(outer.haloGeometry(inner), materials.halo);
+
+    const desk = new Mesh(deskGeometry(), materials.desk);
+    desk.position.set(layout.width / 2, DESK_Y, 0);
+
+    const rig = new Rig();
+    const cast = buildCast(rig, layout);
+    const actors = rig.build(materials.solid);
+
+    const empty = () => new Mesh(new Kit().geometry(), materials.solid);
+    const condition = empty();
+    const conditionHalos = new Mesh(new Kit().haloGeometry(), materials.halo);
+    const newest = empty();
+    const newestHalos = new Mesh(new Kit().haloGeometry(), materials.halo);
+
+    const cotton = createCotton(materials.solid);
+    const sheets = createSheets(materials.sheet);
+    const contacts = createContacts(materials.contact);
+    const rain = createRain(layout, materials.rain);
+
+    for (const mesh of [desk, outside, inside, condition, newest]) mesh.receiveShadow = true;
+    // The camera always sees the whole company, so culling would only cost time.
+    const meshes = [desk, outside, inside, condition, newest, contacts.mesh, actors, cotton.mesh, sheets.mesh, rain, halos, conditionHalos, newestHalos]; // prettier-ignore
+    for (const mesh of meshes) mesh.frustumCulled = false;
+    scene.add(...meshes);
+    newest.add(newestHalos);
+
+    return {
+      scene, camera, materials, lights, cast, condition, conditionHalos, newest, newestHalos, contacts, cotton, sheets, rain,
+      mark: null as Mark | null,
+      ...facts(),
+      dispose() {
+        for (const mesh of meshes) mesh.geometry.dispose();
+        for (const pieces of [cotton, sheets, contacts]) pieces.mesh.dispose();
+        actors.skeleton.dispose();
+        lights.dispose();
+        materials.dispose();
+      },
+    }; // prettier-ignore
+  }
+
+  function facts(): { history: History; look: Look } {
+    return { history: planHistory(state.decisions), look: planLook(state, layout) };
+  }
+
+  /** Redraws everything the decisions and the health decide. */
+  function furnish(): void {
+    Object.assign(set, facts());
+    const { history, look } = set;
+    const latest = state.decisions.at(-1)?.id;
+    set.mark = history.marks.find(({ id, kind }) => id === latest && kind !== 'repair') ?? null;
+
+    const kit = new Kit(VIEWS);
+    drawCondition(kit, layout, look, history);
+    for (const mark of history.marks) {
+      if (mark !== set.mark) kit.at(...markPlace(layout, mark), () => drawMark(kit, layout, mark));
+    }
+    // The newest mark is its own mesh, so an act can make it grow.
+    const own = new Kit(VIEWS);
+    if (set.mark) {
+      drawMark(own, layout, set.mark);
+      set.newest.position.set(...markPlace(layout, set.mark));
+    }
+    replace(set.condition, kit.geometry());
+    replace(set.newest, own.geometry());
+    replace(set.conditionHalos, kit.haloGeometry());
+    replace(set.newestHalos, own.haloGeometry());
+    set.newest.visible = set.mark !== null;
+  }
+
+  function resize(): void {
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (width === 0 || height === 0) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
+    renderer.setSize(width, height, false);
+    renderer.getDrawingBufferSize(set.materials.uniforms.uViewport.value);
+    frame(set.camera, layout, width / height);
+  }
+
+  function show(next: WorldState): void {
+    const moved = next.seed !== state.seed;
+    state = next;
+    act = null;
+    if (moved) {
+      set.dispose();
+      layout = planLayout(state.seed);
+      set = build();
+      resize();
+    }
+    furnish();
+  }
+
+  furnish();
+  resize();
+
+  return {
+    renderer,
+    resize,
+
+    /** Whether anything changed. */
+    setState(next: WorldState): boolean {
+      if (same(state, next)) return false;
+      show(next);
+      return true;
+    },
+
+    apply(event: WorldEvent, now: number): void {
+      const before = set.look;
+      const next = after(state, event);
+      if (next !== state) show(next);
+      act = reducedMotion ? null : { event: actFor(event), start: now, before };
+    },
+
+    /** Draws the picture at a moment, in seconds. Says whether an act is still running. */
+    draw(now: number): boolean {
+      const time = act ? now - act.start : 0;
+      if (act && time >= act.event.length) act = null;
+
+      const { cast, cotton, sheets, newest, mark, history, materials } = set;
+      const change = act ? ease(span(time, ...act.event.change)) : 1;
+      const look = mixLook(act?.before ?? set.look, set.look, change);
+      const idle = reducedMotion ? 0 : now;
+      cotton.clear();
+      sheets.clear();
+      newest.scale.setScalar(1);
+      rest(cast, layout, look, idle);
+      drawCotton(cotton, layout, look, history, idle);
+      drawConfetti(sheets, layout, act ? 0 : look.dawn);
+      act?.event.play(time, { cast, layout, history, look, cotton, sheets, newest: mark && { mark, mesh: newest } }); // prettier-ignore
+
+      groundCast(set.contacts, cast);
+      set.lights.set(look);
+      materials.uniforms.uTime.value = idle;
+      set.rain.visible = look.rain > 0;
+      renderer.render(set.scene, set.camera);
+      return act !== null;
+    },
+
+    dispose(): void {
+      set.dispose();
+      renderer.dispose();
+    },
+  };
+}
+
+function deskGeometry(): BufferGeometry {
+  const kit = new Kit();
+  // Far enough to leave the frame in every direction.
+  kit.poly([[-60, 0, 30], [60, 0, 30], [60, 0, -60], [-60, 0, -60]], 0x2f5349);
+  return kit.geometry();
+} // prettier-ignore
+
+function replace(mesh: Mesh, geometry: BufferGeometry): void {
+  mesh.geometry.dispose();
+  mesh.geometry = geometry;
+}
