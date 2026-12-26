@@ -48,7 +48,10 @@ export function createTicker(
   };
 
   const observer = new IntersectionObserver((entries) => {
-    onScreen = entries.at(-1)!.isIntersecting;
+    const visible = entries.at(-1)!.isIntersecting;
+    // The first report comes even if nothing changed, and may come after the first picture.
+    if (visible === onScreen) return;
+    onScreen = visible;
     wake();
   });
   observer.observe(canvas);
