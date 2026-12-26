@@ -35,6 +35,11 @@ const VERTEX_BODY = /* glsl */ `
   vGlow = glow.x * uCircuit[int(glow.y + 0.5)];
 `;
 
+/**
+ * `roomAt` finds the room a point stands in, or -1, so walls and visitors alike are lit by the right
+ * lamp. `roomLight` is that room's ceiling lamp, which never leaks into the room next door, and
+ * `corners` is the shade that gathers where walls meet.
+ */
 const FRAGMENT_HEAD = /* glsl */ `
   uniform vec3 uRoomMin[${ROOMS.length}];
   uniform vec3 uRoomMax[${ROOMS.length}];
@@ -45,7 +50,6 @@ const FRAGMENT_HEAD = /* glsl */ `
   varying vec3 vPlace;
   varying vec3 vFacing;
 
-  /** The room this point stands in, or -1: walls and visitors alike are lit by the right lamp. */
   int roomAt(vec3 place) {
     for (int i = 0; i < ${ROOMS.length}; i++) {
       if (all(greaterThan(place, uRoomMin[i])) && all(lessThan(place, uRoomMax[i]))) return i;
@@ -53,7 +57,6 @@ const FRAGMENT_HEAD = /* glsl */ `
     return -1;
   }
 
-  /** Light from the room's own ceiling lamp. It never leaks into the room next door. */
   vec3 roomLight(int room, vec3 normal) {
     vec3 low = uRoomMin[room];
     vec3 high = uRoomMax[room];
@@ -64,7 +67,6 @@ const FRAGMENT_HEAD = /* glsl */ `
     return uRoomLight[room] * facing / (0.5 + 0.55 * far);
   }
 
-  /** Corners gather shade. */
   float corners(int room, vec3 normal) {
     vec3 gap = vPlace - uRoomMin[room] + abs(normal);
     vec3 shade = mix(vec3(0.62, 0.5, 0.62), vec3(1.0), smoothstep(0.0, 0.5, gap));
@@ -100,7 +102,7 @@ export function createMaterials(layout: Layout) {
       value: rooms.map(({ x, y, width }) => new Vector3(x + width, y + STOREY - SLAB, DEPTH)),
     },
     uRoomLight: { value: rooms.map(() => new Color()) },
-    uCircuit: { value: new Array<number>(CIRCUITS).fill(1) },
+    uCircuit: { value: Array.from({ length: CIRCUITS }, () => 1) },
     uViewport: { value: new Vector2(1, 1) },
     // Compared with the finished pixel, so it must not be converted to linear light.
     uPage: { value: new Vector3(...[16, 8, 0].map((shift) => ((PAGE >> shift) & 255) / 255)) },
@@ -162,6 +164,7 @@ export function createMaterials(layout: Layout) {
       }`,
   });
 
+  // `fall` holds the top and bottom of a drop's path, its phase, and its place in the queue to fall.
   const rain = new ShaderMaterial({
     uniforms,
     transparent: true,
@@ -169,7 +172,7 @@ export function createMaterials(layout: Layout) {
     vertexShader: /* glsl */ `
       uniform float uTime;
       uniform float uRain;
-      attribute vec4 fall; // top, bottom, phase, order
+      attribute vec4 fall;
       varying float vAlpha;
       void main() {
         float along = fract(fall.z + uTime * 0.9);

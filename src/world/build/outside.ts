@@ -121,13 +121,6 @@ export function drawDesk(kit: Kit, layout: Layout): void {
   }, { ry: -0.25 });
 
   kit.at(width + 11.4, DESK_Y, 0.9, () => drawForms(kit, 3), { ry: -0.35 });
-
-  // A paper clip, for scale.
-  kit.at(width + 5.2, DESK_Y + 0.05, 3.7, () => {
-    const wire: Point[] = [[0, 0, 0], [1.5, 0, 0], [1.75, 0, 0.25], [1.5, 0, 0.5], [-0.2, 0, 0.5], [-0.4, 0, 0.3], [-0.2, 0, 0.12], [1.3, 0, 0.12]];
-    wire.slice(1).forEach((point, index) => kit.bar(wire[index]!, point, 0.07, 0xc9d6cf));
-  }, { ry: 0.4 });
-  kit.box(width + 9.4, DESK_Y, 3.4, [1.5, 0.42, 0.75], PINK, 0.1);
 } // prettier-ignore
 
 /** A pad of forms like the ones on the page. */

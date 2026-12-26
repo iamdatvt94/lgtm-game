@@ -31,37 +31,43 @@ test('a seed always plans the same company, and other seeds plan others', async 
   expect(new Set(companies).size).toBe(200);
 });
 
+test('neighbouring seeds do not run related companies', () => {
+  const layouts = Array.from({ length: 200 }, (_, seed) => planLayout(seed));
+  const towerLeft = layouts.map(({ storeys }) => storeys[2]!.x === storeys[1]!.x);
+  const changes = towerLeft.filter((left, seed) => left !== towerLeft[seed - 1]).length;
+  expect(changes).toBeGreaterThan(70);
+  expect(changes).toBeLessThan(130);
+});
+
 test('a known seed keeps its company across releases', () => {
   const { name, rooms, towerRoof, pet, growth, damage } = planLayout(1);
-  expect({ name, office: rooms.office.x, towerRoof, pet, growth, damage }).toMatchInlineSnapshot(`
-    {
-      "damage": [
-        "rack-left",
-        "rack-right",
-        "archive-leak",
-        "roof",
-        "lab-window",
-        "shipping-wall",
-        "agents-wall",
-      ],
-      "growth": [
-        "parasol",
-        "vines",
-        "lights",
-        "duck",
-        "beehive",
-        "planter",
-        "solar",
-        "tree",
-        "flag",
-        "greenhouse",
-      ],
-      "name": "PINGHAUS",
-      "office": 0.7121175582055002,
-      "pet": "vacuum",
-      "towerRoof": "tank",
-    }
-  `);
+  expect({ name, office: rooms.office.x, towerRoof, pet, growth, damage }).toEqual({
+    name: 'LOOPOPS',
+    office: 0,
+    towerRoof: 'sawtooth',
+    pet: 'vacuum',
+    growth: [
+      'vines',
+      'beehive',
+      'solar',
+      'lights',
+      'greenhouse',
+      'duck',
+      'planter',
+      'parasol',
+      'tree',
+      'flag',
+    ],
+    damage: [
+      'shipping-wall',
+      'roof',
+      'agents-wall',
+      'rack-right',
+      'rack-left',
+      'lab-window',
+      'archive-leak',
+    ],
+  });
 });
 
 test('rooms never overlap and stay inside their storey', async () => {

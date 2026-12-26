@@ -12,7 +12,10 @@ function hash(text: string): number {
   for (let index = 0; index < text.length; index++) {
     value = Math.imul(value ^ text.charCodeAt(index), 16777619);
   }
-  return value >>> 0;
+  // Without this last mix, seeds 1 and 2 would run companies that look like sisters.
+  value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
+  value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
+  return (value ^ (value >>> 16)) >>> 0;
 }
 
 /** Naming each use keeps one new prop from reshuffling every other one. */
