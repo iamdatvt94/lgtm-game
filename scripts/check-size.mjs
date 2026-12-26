@@ -4,10 +4,18 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { format, measure, passes } from './lib/size.mjs';
+import { format, measure, passes, validateBudgets } from './lib/size.mjs';
 
 /** @type {import('./lib/size.mjs').Budgets} */
 const budgets = JSON.parse(readFileSync(join(import.meta.dirname, 'size-budgets.json'), 'utf8'));
+const mistakes = validateBudgets(budgets);
+if (mistakes.length > 0) {
+  for (const mistake of mistakes) console.error(mistake);
+  console.error(
+    '\nThe size check failed, because its data file has a mistake. Nothing was measured.',
+  );
+  process.exit(1);
+}
 const dist = resolve(process.argv[2] ?? join(import.meta.dirname, '..', 'dist'));
 
 /**

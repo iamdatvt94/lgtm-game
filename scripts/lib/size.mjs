@@ -9,7 +9,7 @@
  * @property {number} limit What the check enforces today.
  * @property {string} [note] Where the limit comes from, for people.
  * @property {string[]} files Files in `dist` that the manifest does not list, by exact path.
- * @property {string[]} sources Source files, or folders ending in `/`, whose built files belong here.
+ * @property {string[]} sources Source files, or folders ending in `/`, whose built files belong here. `*` stands for one name.
  * @property {string[]} chunks Names of built chunks, without the hash, that belong here.
  *
  * @typedef {object} Budgets
@@ -40,6 +40,94 @@
 const BUDGETS_FILE = 'scripts/size-budgets.json';
 
 /**
+ * Finds the mistakes in size-budgets.json. A limit that is missing or is not a number must stop
+ * the check, because every size compares as "not over" against it.
+ * @param {unknown} budgets
+ * @returns {string[]} One line for each mistake. Empty when the file is right.
+ */
+export function validateBudgets(budgets) {
+  /** @type {string[]} */
+  const wrong = [];
+  const isObject = (/** @type {unknown} */ value) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+  const isText = (/** @type {unknown} */ value) => typeof value === 'string' && value !== '';
+  /**
+   * @param {string} where
+   * @param {object} value
+   * @param {string[]} known
+   */
+  const onlyKeys = (where, value, known) => {
+    for (const key of Object.keys(value)) {
+      if (!known.includes(key)) wrong.push(`${where} has the unknown key '${key}'.`);
+    }
+  };
+
+  if (!isObject(budgets)) return [`${BUDGETS_FILE} must hold one object.`];
+  const file = /** @type {Record<string, unknown>} */ (budgets);
+  onlyKeys('The file', file, ['about', 'manifest', 'groups']);
+  if (!isText(file['manifest']))
+    wrong.push("The file needs 'manifest': the path of Vite's manifest.");
+  const groups = Array.isArray(file['groups']) ? file['groups'] : [];
+  if (groups.length === 0) wrong.push("The file needs 'groups': a list with at least one group.");
+
+  /** @type {Set<unknown>} */
+  const ids = new Set();
+  for (const [place, value] of groups.entries()) {
+    if (!isObject(value)) {
+      wrong.push(`Group ${place + 1} must be an object.`);
+      continue;
+    }
+    const group = /** @type {Record<string, unknown>} */ (value);
+    const where = isText(group['id']) ? `The group '${group['id']}'` : `Group ${place + 1}`;
+    onlyKeys(where, group, ['id', 'name', 'target', 'limit', 'note', 'files', 'sources', 'chunks']);
+    if (!isText(group['id'])) wrong.push(`${where} needs 'id': a short name.`);
+    else if (ids.has(group['id'])) wrong.push(`${where} is there twice.`);
+    ids.add(group['id']);
+    if (!isText(group['name'])) wrong.push(`${where} needs 'name': the words for the table.`);
+    for (const key of ['target', 'limit']) {
+      const number = group[key];
+      if (typeof number !== 'number' || !Number.isFinite(number) || number <= 0) {
+        const has = number === undefined ? 'It has none' : `It has ${JSON.stringify(number)}`;
+        wrong.push(`${where} needs '${key}': a number of kB above 0. ${has}.`);
+      }
+    }
+    if (group['note'] !== undefined && typeof group['note'] !== 'string') {
+      wrong.push(`${where} has a 'note' that is not text.`);
+    }
+    for (const key of ['files', 'sources', 'chunks']) {
+      const list = group[key];
+      if (!Array.isArray(list) || !list.every(isText)) {
+        wrong.push(`${where} needs '${key}': a list of names, which may be empty.`);
+      } else if (list.some((name) => name.includes('\\'))) {
+        wrong.push(`${where} has a backslash in '${key}'. Write paths with /.`);
+      }
+    }
+  }
+  return wrong.map((line) => `${BUDGETS_FILE}: ${line}`);
+}
+
+/**
+ * Says how exactly a rule in `sources` names a source file: 0 when it does not name it, and a
+ * higher number for a more exact rule. A folder counts its names, so `src/ui/lanes/` beats
+ * `src/ui/`. A file path beats every folder, and a path without `*` beats one with `*`.
+ * @param {string} rule
+ * @param {string} source
+ */
+function exactness(rule, source) {
+  const wanted = rule.split('/');
+  const given = source.split('/');
+  if (rule.endsWith('/')) {
+    wanted.pop();
+    const inside = given.length > wanted.length && wanted.every((name, at) => name === given[at]);
+    return inside ? wanted.length * 100 : 0;
+  }
+  const same =
+    wanted.length === given.length &&
+    wanted.every((name, at) => name === '*' || name === given[at]);
+  return same ? wanted.length * 100 + 50 - wanted.filter((name) => name === '*').length : 0;
+}
+
+/**
  * Puts every file of the build into one group and adds up the sizes.
  *
  * A built file belongs to the group whose `sources` or `chunks` name it. A file that no rule
@@ -51,6 +139,9 @@ const BUDGETS_FILE = 'scripts/size-budgets.json';
  * @returns {Report}
  */
 export function measure({ sizes, manifest, budgets }) {
+  const mistakes = validateBudgets(budgets);
+  if (mistakes.length > 0) return { rows: [], notLoaded: [], problems: mistakes };
+
   /** @type {string[]} */
   const problems = [];
   /** Group ids for each file. More than one is a problem, reported below. @type {Map<string, Set<string>>} */
@@ -68,14 +159,19 @@ export function measure({ sizes, manifest, budgets }) {
     const files = keys.flatMap((key) => manifest[key]?.file ?? []);
     const before = loads.get(chunk.file) ?? [];
     loads.set(chunk.file, [...before, ...files, ...(chunk.css ?? []), ...(chunk.assets ?? [])]);
-    for (const group of budgets.groups) {
-      const bySource = group.sources.some((source) =>
-        source.endsWith('/') ? chunk.src?.startsWith(source) : chunk.src === source,
-      );
-      if (bySource || (chunk.name !== undefined && group.chunks.includes(chunk.name))) {
-        named.add(chunk.file);
-        give(chunk.file, group.id);
-      }
+    // The most exact rule wins. Two groups with rules that are equally exact both get the file,
+    // and that is reported below.
+    const scores = budgets.groups.map((group) => {
+      const byName = chunk.name !== undefined && group.chunks.includes(chunk.name);
+      const src = chunk.src;
+      const bySource = src === undefined ? [] : group.sources.map((rule) => exactness(rule, src));
+      return Math.max(byName ? Infinity : 0, ...bySource);
+    });
+    const best = Math.max(...scores);
+    if (best === 0) continue;
+    named.add(chunk.file);
+    for (const [place, group] of budgets.groups.entries()) {
+      if (scores[place] === best) give(chunk.file, group.id);
     }
   }
   for (const group of budgets.groups) {
@@ -130,7 +226,8 @@ export function measure({ sizes, manifest, budgets }) {
   const rows = budgets.groups.map((group) => {
     const files = filesOf.get(group.id) ?? [];
     const bytes = files.reduce((sum, file) => sum + file.bytes, 0);
-    return { group, files, bytes, over: bytes > toBytes(group.limit) };
+    // Written so that a limit that is not a number can never pass.
+    return { group, files, bytes, over: !(bytes <= toBytes(group.limit)) };
   });
   return { rows, notLoaded, problems };
 }

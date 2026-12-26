@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { format, measure, passes, type Budgets, type Chunk } from './lib/size.mjs';
+import { format, measure, passes, validateBudgets, type Budgets, type Chunk } from './lib/size.mjs';
 
 /** The real groups and rules. The limits are replaced, so the tests do not depend on today's sizes. */
 const real: Budgets = JSON.parse(
@@ -9,6 +9,7 @@ const real: Budgets = JSON.parse(
 const limits: Record<string, number> = {
   'first-screen': 100,
   puzzles: 30,
+  'interface-later': 25,
   engine: 260,
   world: 200,
 };
@@ -72,6 +73,7 @@ describe('grouping', () => {
     expect(bytesOf(report)).toEqual({
       'first-screen': 700 + 200 + 60_000 + 2_000 + 30_000,
       puzzles: 0,
+      'interface-later': 0,
       engine: 2_500 + 8_000 + 230_000,
       world: 0,
     });
@@ -87,7 +89,7 @@ describe('grouping', () => {
 
   it('passes a group that is not in the build yet', () => {
     expect(passes(report)).toBe(true);
-    expect(report.rows.map((row) => row.over)).toEqual([false, false, false, false]);
+    expect(report.rows.map((row) => row.over)).toEqual([false, false, false, false, false]);
     expect(format(report)).toContain('ok, not in the build yet');
   });
 
@@ -132,6 +134,227 @@ describe('grouping', () => {
   });
 });
 
+describe('the interface that loads afterwards', () => {
+  /** The build as it will be when the first screen loads lanes, sound and drawings with import(). */
+  const later = {
+    sizes: {
+      ...sizes,
+      'assets/index-LLLL.js': 9_000,
+      'assets/index-LLLL.css': 1_000,
+      'assets/chime-MMMM.js': 2_000,
+      'assets/drawing-NNNN.js': 3_000,
+      'assets/spans-OOOO.js': 4_000,
+    },
+    manifest: {
+      ...manifest,
+      'index.html': {
+        ...entry,
+        dynamicImports: [
+          'src/ui/diffEditor.ts',
+          'src/ui/lanes/index.tsx',
+          'src/sound/chime.ts',
+          'src/puzzles/first/drawing.ts',
+        ],
+      },
+      'src/ui/lanes/index.tsx': {
+        file: 'assets/index-LLLL.js',
+        name: 'index',
+        src: 'src/ui/lanes/index.tsx',
+        css: ['assets/index-LLLL.css'],
+      },
+      'src/sound/chime.ts': {
+        file: 'assets/chime-MMMM.js',
+        name: 'chime',
+        src: 'src/sound/chime.ts',
+      },
+      'src/puzzles/first/drawing.ts': {
+        file: 'assets/drawing-NNNN.js',
+        name: 'drawing',
+        src: 'src/puzzles/first/drawing.ts',
+        imports: ['_spans-OOOO.js'],
+      },
+      '_spans-OOOO.js': { file: 'assets/spans-OOOO.js', name: 'spans' },
+    } satisfies Record<string, Chunk>,
+  };
+
+  it('takes a file built from a folder inside src/ui, because the longer folder wins', () => {
+    const report = measure({ ...later, budgets });
+    expect(report.problems).toEqual([]);
+    expect(bytesOf(report)).toEqual({
+      'first-screen': 92_900,
+      puzzles: 0,
+      'interface-later': 9_000 + 1_000 + 2_000 + 3_000 + 4_000,
+      engine: 240_500,
+      world: 0,
+    });
+    expect(passes(report)).toBe(true);
+  });
+
+  it('takes the drawing of a puzzle, because a file rule beats the folder src/puzzles', () => {
+    const files = measure({ ...later, budgets }).rows[2]?.files.map(({ file }) => file);
+    expect(files).toContain('assets/drawing-NNNN.js');
+    expect(files).toContain('assets/spans-OOOO.js');
+  });
+
+  it('leaves the rest of a puzzle in the puzzle group', () => {
+    const report = measure({
+      budgets,
+      sizes: { ...later.sizes, 'assets/index-IIII.js': 17_000 },
+      manifest: {
+        ...later.manifest,
+        'src/puzzles/first/index.ts': {
+          file: 'assets/index-IIII.js',
+          name: 'index',
+          src: 'src/puzzles/first/index.ts',
+        },
+      },
+    });
+    expect(report.problems).toEqual([]);
+    expect(bytesOf(report).puzzles).toBe(17_000);
+    expect(bytesOf(report)['interface-later']).toBe(19_000);
+  });
+
+  it('fails when it grows past its limit', () => {
+    const report = measure({
+      ...later,
+      budgets,
+      sizes: { ...later.sizes, 'assets/index-LLLL.js': 15_001 },
+    });
+    expect(bytesOf(report)['interface-later']).toBe(25_001);
+    expect(passes(report)).toBe(false);
+    expect(format(report)).toContain('Interface, loaded afterwards is over its limit by 1 byte.');
+  });
+
+  it('lets a rule for one file beat a rule for its folder', () => {
+    const exact = {
+      ...budgets,
+      groups: budgets.groups.map((group) =>
+        group.id === 'first-screen'
+          ? { ...group, sources: [...group.sources, 'src/ui/lanes/index.tsx'] }
+          : group,
+      ),
+    };
+    const report = measure({ ...later, budgets: exact });
+    expect(report.problems).toEqual([]);
+    expect(bytesOf(report)['first-screen']).toBe(92_900 + 10_000);
+    expect(bytesOf(report)['interface-later']).toBe(9_000);
+  });
+
+  it('lets a rule without * beat a rule with *', () => {
+    const exact = {
+      ...budgets,
+      groups: budgets.groups.map((group) =>
+        group.id === 'puzzles'
+          ? { ...group, sources: [...group.sources, 'src/puzzles/first/drawing.ts'] }
+          : group,
+      ),
+    };
+    const report = measure({ ...later, budgets: exact });
+    expect(report.problems).toEqual([]);
+    expect(bytesOf(report).puzzles).toBe(7_000);
+  });
+
+  it('lets a rule by chunk name beat every rule by source', () => {
+    const exact = {
+      ...budgets,
+      groups: budgets.groups.map((group) =>
+        group.id === 'first-screen' ? { ...group, chunks: ['chime'] } : group,
+      ),
+    };
+    const report = measure({ ...later, budgets: exact });
+    expect(report.problems).toEqual([]);
+    expect(bytesOf(report)['first-screen']).toBe(92_900 + 2_000);
+  });
+
+  it('fails when two groups name a source equally exactly', () => {
+    const twice = {
+      ...budgets,
+      groups: budgets.groups.map((group) =>
+        group.id === 'world' ? { ...group, sources: [...group.sources, 'src/ui/lanes/'] } : group,
+      ),
+    };
+    const report = measure({ ...later, budgets: twice });
+    expect(passes(report)).toBe(false);
+    expect(report.problems).toEqual([
+      'assets/index-LLLL.css is in more than one group: interface-later, world. Give it one rule in scripts/size-budgets.json.',
+      'assets/index-LLLL.js is in more than one group: interface-later, world. Give it one rule in scripts/size-budgets.json.',
+    ]);
+  });
+});
+
+describe('the data file', () => {
+  /** The real file with one group changed. */
+  const withGroup = (change: (group: Record<string, unknown>) => void): unknown => {
+    const copy = structuredClone(real) as unknown as { groups: Record<string, unknown>[] };
+    change(copy.groups[0] ?? {});
+    return copy;
+  };
+
+  it('is right as it is', () => {
+    expect(validateBudgets(real)).toEqual([]);
+  });
+
+  it('needs a limit and a target that are numbers above 0', () => {
+    const bad: unknown[] = [undefined, null, '230', 0, -1, Number.NaN, Number.POSITIVE_INFINITY];
+    for (const key of ['limit', 'target']) {
+      for (const value of bad) {
+        const broken = withGroup((group) => {
+          if (value === undefined) Reflect.deleteProperty(group, key);
+          else group[key] = value;
+        });
+        const [first, ...rest] = validateBudgets(broken);
+        expect(rest).toEqual([]);
+        expect(first).toMatch(
+          new RegExp(
+            `^scripts/size-budgets.json: The group 'first-screen' needs '${key}': a number`,
+          ),
+        );
+      }
+    }
+  });
+
+  it('does not pass a build when a limit is missing, however small the build is', () => {
+    const broken = withGroup((group) => Reflect.deleteProperty(group, 'limit')) as Budgets;
+    const report = measure({ sizes, manifest, budgets: broken });
+    expect(passes(report)).toBe(false);
+    expect(report.rows).toEqual([]);
+    expect(format(report)).toContain("The group 'first-screen' needs 'limit'");
+  });
+
+  it('may not have a key that the check does not know', () => {
+    expect(validateBudgets({ ...real, group: [] })).toEqual([
+      "scripts/size-budgets.json: The file has the unknown key 'group'.",
+    ]);
+    expect(validateBudgets(withGroup((group) => (group['limt'] = 1)))).toEqual([
+      "scripts/size-budgets.json: The group 'first-screen' has the unknown key 'limt'.",
+    ]);
+  });
+
+  it('needs every other part of a group', () => {
+    const cases: [(group: Record<string, unknown>) => void, RegExp][] = [
+      [(group) => Reflect.deleteProperty(group, 'id'), /Group 1 needs 'id'/],
+      [(group) => (group['id'] = 'engine'), /The group 'engine' is there twice/],
+      [(group) => (group['name'] = ''), /needs 'name'/],
+      [(group) => (group['note'] = 5), /has a 'note' that is not text/],
+      [(group) => Reflect.deleteProperty(group, 'sources'), /needs 'sources'/],
+      [(group) => (group['files'] = 'index.html'), /needs 'files'/],
+      [(group) => (group['chunks'] = [5]), /needs 'chunks'/],
+      [(group) => (group['sources'] = ['src\\ui\\']), /has a backslash in 'sources'/],
+    ];
+    for (const [change, message] of cases) {
+      expect(validateBudgets(withGroup(change)).join('\n')).toMatch(message);
+    }
+    expect(validateBudgets({ ...real, groups: [] }).join('\n')).toMatch(/needs 'groups'/);
+    expect(validateBudgets({ ...real, manifest: undefined }).join('\n')).toMatch(
+      /needs 'manifest'/,
+    );
+    expect(validateBudgets([])).toEqual(['scripts/size-budgets.json must hold one object.']);
+    expect(validateBudgets({ ...real, groups: [5] }).join('\n')).toMatch(
+      /Group 1 must be an object/,
+    );
+  });
+});
+
 describe('limits', () => {
   it('fails when a group is one byte over its limit, and not at the limit', () => {
     const at = { ...sizes, 'assets/index-AAAA.js': 60_000 + 7_100 };
@@ -140,7 +363,7 @@ describe('limits', () => {
     const over = { ...sizes, 'assets/index-AAAA.js': 60_000 + 7_101 };
     const report = measure({ sizes: over, manifest, budgets });
     expect(passes(report)).toBe(false);
-    expect(report.rows.map((row) => row.over)).toEqual([true, false, false, false]);
+    expect(report.rows.map((row) => row.over)).toEqual([true, false, false, false, false]);
     expect(format(report)).toContain('First screen: HTML, JS, CSS is over its limit by 1 byte.');
   });
 
@@ -251,10 +474,11 @@ describe('a file that fits no group', () => {
 describe('the table', () => {
   it('shows each group with its size, limit and target', () => {
     const lines = format(measure({ sizes, manifest, budgets })).split('\n');
-    expect(lines.slice(2, 7)).toEqual([
+    expect(lines.slice(2, 8)).toEqual([
       'Group                             Measured      Limit     Target',
       'First screen: HTML, JS, CSS       92.90 kB  100.00 kB   30.00 kB  ok, but above the target',
       'Puzzle content, in its own file          -   30.00 kB   30.00 kB  ok, not in the build yet',
+      'Interface, loaded afterwards             -   25.00 kB   25.00 kB  ok, not in the build yet',
       'Engine                           240.50 kB  260.00 kB  260.00 kB  ok',
       'World code, loaded afterwards            -  200.00 kB  200.00 kB  ok, not in the build yet',
     ]);
