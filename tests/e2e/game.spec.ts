@@ -263,7 +263,7 @@ for (const textSize of ['100%', '200%']) {
   });
 }
 
-test('a phone shows the balance and its last change at all times', async ({ page }) => {
+test('a phone shows the balance at all times, and it never moves', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startShift(page);
@@ -271,7 +271,6 @@ test('a phone shows the balance and its last change at all times', async ({ page
   await probe(page, miss!);
   const funds = page.locator('.funds');
   await expect(funds).toContainText('$248,000');
-  await expect(funds).toContainText('-$2,000');
   await expect(funds).toBeInViewport({ ratio: 1 });
   expect(await funds.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
 });

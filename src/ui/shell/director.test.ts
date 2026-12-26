@@ -1,0 +1,129 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { World, WorldDecision, WorldState } from '../../world';
+import { after, same } from '../../world/state';
+import { ACT, createDirector, HOLD, type Scene } from './director';
+
+const decide = (...outcomes: WorldDecision['outcome'][]): WorldDecision[] =>
+  outcomes.map((outcome, index) => ({ id: `1/${index}`, outcome }));
+const at = (scene: Partial<Scene>, state: Partial<WorldState> = {}): Scene => ({
+  screen: 'review',
+  request: 0,
+  misses: 0,
+  ...scene,
+  state: { seed: 1, name: 'HEXERY', health: 0.6, decisions: [], ended: false, ...state },
+});
+
+/** Keeps the facts as the real world does, and writes down what it is told. */
+function stage(first: Scene) {
+  const told: string[] = [];
+  let state = first.state;
+  const world: World = {
+    apply(event) {
+      told.push(event.type === 'decision' ? `decision ${event.decision.id}` : event.type);
+      state = after(state, event);
+    },
+    setState(next) {
+      if (!same(state, next)) told.push('jump');
+      state = next;
+    },
+    resize: () => told.push('resize'),
+    dispose() {},
+  };
+  const heights: Record<string, number> = { intro: 300, review: 96, outage: 240, end: 220 };
+  const canvas = {
+    className: '',
+    clientWidth: 1000,
+    get clientHeight(): number {
+      return heights[canvas.className.slice(3)] ?? 130;
+    },
+  };
+  const director = createDirector(world, canvas as unknown as HTMLCanvasElement, first);
+  told.length = 0;
+  return { told, director, state: () => state };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', globalThis);
+  vi.stubGlobal('devicePixelRatio', 1);
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+test.each([
+  ['caught', 'proof'],
+  ['shipped-clean', 'receipt'],
+  ['blocked', 'receipt'],
+  ['shipped-bug', 'outage'],
+] as const)('%s: nothing changes before the hold ends, then height and event come together', (outcome, screen) => {
+  const { told, director } = stage(at({}));
+  // The screen changes first, and the log is saved a moment later.
+  director.show(at({ screen }));
+  director.show(at({ screen }, { decisions: decide(outcome), health: 0.5 }));
+  vi.advanceTimersByTime(HOLD - 1);
+  expect(told).toEqual([]);
+  vi.advanceTimersByTime(1);
+  expect(told).toEqual(['resize', 'decision 1/0']);
+}); // prettier-ignore
+
+test('a decision that was not saved is never told', () => {
+  const { told, director } = stage(at({}));
+  director.show(at({ screen: 'outage' }));
+  vi.advanceTimersByTime(HOLD + ACT);
+  expect(told).toEqual(['resize']);
+});
+
+test('the next review waits for the decision to play out, even after a quick press', () => {
+  const { told, director } = stage(at({}));
+  const decided = { decisions: decide('caught') };
+  director.show(at({ screen: 'proof' }, decided));
+  vi.advanceTimersByTime(HOLD - 10);
+  director.show(at({ request: 1 }, decided));
+  vi.advanceTimersByTime(10);
+  expect(told).toEqual(['decision 1/0']);
+  vi.advanceTimersByTime(ACT - 1);
+  expect(told).toEqual(['decision 1/0']);
+  vi.advanceTimersByTime(1);
+  expect(told).toEqual(['decision 1/0', 'review-started']);
+});
+
+test('a miss is told once, and never on top of a decision', () => {
+  const { told, director } = stage(at({}));
+  director.show(at({ misses: 1 }));
+  director.show(at({ misses: 1 }));
+  expect(told).toEqual(['miss']);
+});
+
+test.each([
+  ['survived', 0.6],
+  ['bankrupt', 0],
+])('the end of a shift that %s follows its last decision', (_, health) => {
+  const { told, director, state } = stage(at({}));
+  const last = { decisions: decide('blocked'), health };
+  director.show(at({ screen: 'receipt' }, last));
+  vi.advanceTimersByTime(HOLD);
+  const end = at({ screen: 'end' }, { ...last, ended: true });
+  director.show(end);
+  expect(told).toEqual(['resize', 'decision 1/0', 'resize']);
+  vi.advanceTimersByTime(ACT);
+  expect(told.slice(3)).toEqual(['shift-ended']);
+  expect(same(state(), end.state)).toBe(true);
+});
+
+test('what another tab did meanwhile is shown without a play', () => {
+  const { told, director } = stage(at({}));
+  director.show(at({ request: 2 }, { decisions: decide('caught', 'blocked') }));
+  expect(told).toEqual(['review-started', 'jump']);
+});
+
+test('a new name is a jump, and nothing is told after stop', () => {
+  const { told, director } = stage(at({ screen: 'intro' }));
+  director.show(at({ screen: 'intro' }, { name: 'ACME' }));
+  expect(told).toEqual(['jump']);
+  director.show(at({ screen: 'proof' }, { name: 'ACME', decisions: decide('caught') }));
+  director.stop();
+  vi.advanceTimersByTime(HOLD + ACT);
+  expect(told).toEqual(['jump']);
+});
