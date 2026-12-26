@@ -1,0 +1,45 @@
+/* Stands in for the bench. */
+#root {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  gap: var(--space-16);
+  padding: var(--space-16);
+}
+
+section {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  max-width: 1180px;
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  border: 1px solid var(--machine-line);
+  border-radius: var(--radius-machine);
+  background: var(--machine);
+  color: var(--on-desk);
+}
+
+.slip {
+  padding: var(--space-8) 0;
+  background: var(--paper);
+}
+
+form {
+  display: flex;
+  gap: var(--space-8);
+}
+
+form > * {
+  min-height: 44px;
+}
+
+@media (max-width: 699.98px) {
+  #root {
+    padding: var(--space-12) 0;
+  }
+
+  section {
+    padding-inline: var(--space-12);
+    border-inline: 0;
+  }
+}

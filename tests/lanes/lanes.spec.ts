@@ -1,0 +1,292 @@
+import { expect, test, type Page } from '@playwright/test';
+import { SCENARIOS } from '../../src/ui/lanes/preview/scenarios';
+
+const names = Object.keys(SCENARIOS);
+
+let problems: string[];
+test.beforeEach(({ page }) => {
+  problems = [];
+  page.on('console', (message) => {
+    // This also catches a style that the policy refuses.
+    if (message.type() === 'error') problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+});
+test.afterEach(() => expect(problems).toEqual([]));
+
+const events = (page: Page) =>
+  page.evaluate(() => (window as unknown as { events: string[] }).events);
+const lanes = (page: Page) => page.locator('.lanes');
+const run = (page: Page) => page.getByRole('button', { name: 'Run' });
+
+/** Text that leaves its drawing, or stands on another text of the same drawing. */
+const collisions = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    for (const svg of document.querySelectorAll('.lanes div > svg, .sketch > svg')) {
+      const name = svg.closest('section')!.dataset.scenario;
+      const edge = svg.getBoundingClientRect();
+      const texts = [...svg.querySelectorAll('text')].map((text) => ({
+        text: text.textContent,
+        box: text.getBoundingClientRect(),
+      }));
+      for (const [index, { text, box }] of texts.entries()) {
+        if (box.left < edge.left - 1 || box.right > edge.right + 1) {
+          found.push(`${name}: "${text}" leaves the paper`);
+        }
+        for (const other of texts.slice(index + 1)) {
+          const wide = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+          const high = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+          // Boxes of letters are taller than the letters.
+          if (wide > 2 && high > box.height / 2)
+            found.push(`${name}: "${text}" on "${other.text}"`);
+        }
+      }
+    }
+    return found;
+  });
+
+test('each scenario ends in its own state', async ({ page }) => {
+  await page.goto('lanes.html');
+  for (const name of names) {
+    const card = page.locator(`[data-scenario="${name}"]`);
+    const state = SCENARIOS[name]!.result.kind === 'same' ? 'match' : 'split';
+    await expect(card.locator('.lanes')).toHaveAttribute('data-state', state);
+    const [old, now] = await card.evaluate((element) => {
+      const paper = element.querySelector('.lanes div > svg')!.getBoundingClientRect();
+      const lane = (isNew: boolean) =>
+        [...element.querySelectorAll('.lanes [data-show] text:not(.place)')]
+          .filter((one) => {
+            const box = one.getBoundingClientRect();
+            return box.top + box.height / 2 > paper.top + paper.height / 2 === isNew;
+          })
+          .map((one) => one.textContent)
+          .join(' ');
+      return [lane(false), lane(true)];
+    });
+    // Marks are shapes, so they have no text.
+    if (old || now) expect(old === now, `${name}: ${old} | ${now}`).toBe(state === 'match');
+  }
+});
+
+for (const [label, width, height, query] of [
+  ['1280 px', 1280, 900, ''],
+  ['a short laptop', 1280, 700, ''],
+  ['360 px', 360, 740, ''],
+  ['evidence at 1280 px', 1280, 900, '?size=evidence'],
+  ['evidence at 360 px', 360, 740, '?size=evidence'],
+] as const) {
+  test(`fits ${label}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(`lanes.html${query}`);
+    await expect(lanes(page).first()).toBeVisible();
+    expect(await collisions(page)).toEqual([]);
+    const scroll = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scroll).toBeLessThanOrEqual(width);
+  });
+}
+
+test('the lanes have the height of the design', async ({ page }) => {
+  for (const [width, height, query, lane] of [
+    [1280, 900, '', 44],
+    [1280, 700, '', 35],
+    [360, 740, '', 30],
+    [1280, 900, '&size=evidence', 56],
+    [360, 740, '&size=evidence', 34],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`lanes.html?only=value-split${query}`);
+    const box = await page.locator('rect.old').first().boundingBox();
+    expect(box!.height).toBeCloseTo(lane, 0);
+  }
+});
+
+for (const width of [1280, 360]) {
+  test(`text at 200% fits ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.addInitScript(() =>
+      addEventListener('DOMContentLoaded', () => {
+        document.documentElement.style.fontSize = '200%';
+      }),
+    );
+    await page.goto('lanes.html');
+    const lane = await page.locator('rect.old').first().boundingBox();
+    // On a phone the whole drawing grows as far as its columns still fit.
+    expect(lane!.height).toBeGreaterThan(width === 1280 ? 87 : 38);
+    expect(await collisions(page)).toEqual([]);
+  });
+}
+
+test('a new width lays the lanes out again', async ({ page }) => {
+  await page.goto('lanes.html?only=marks-split');
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.locator('.lanes div > svg')).toHaveAttribute('viewBox', /^0 0 336 /);
+  expect(await collisions(page)).toEqual([]);
+});
+
+test('the lanes print, then part, and keep their height', async ({ page }) => {
+  await page.goto('lanes.html?only=list-split&play');
+  await expect(lanes(page)).toHaveAttribute('data-state', 'blank');
+  const height = (await lanes(page).boundingBox())!.height;
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+  expect((await lanes(page).boundingBox())!.height).toBe(height);
+  await expect.poll(() => events(page)).toEqual(['run', 'print 1', 'split', 'end']);
+});
+
+test('a match prints every item and does not part', async ({ page }) => {
+  await page.goto('lanes.html?only=marks-match&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'match');
+  await expect.poll(async () => (await events(page)).at(-1)).toBe('end');
+  expect(await events(page)).not.toContain('split');
+  expect(await events(page)).toContain('print 4');
+});
+
+/** Makes printing last until something skips it. */
+const freeze = (page: Page) =>
+  page.addInitScript(() => {
+    performance.now = () => 0;
+  });
+
+test('nothing on the paper tells the result before the lanes part', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  const at = (time: number) =>
+    page.evaluate((now) => {
+      for (const animation of document.getAnimations()) {
+        animation.pause();
+        animation.currentTime = now;
+      }
+      const count = (selector: string) =>
+        [
+          ...document.querySelectorAll(
+            `.lanes [data-show] ${selector}, .lanes ${selector}[data-show]`,
+          ),
+        ].filter((one) => getComputedStyle(one.closest('[data-show]')!).opacity === '1').length;
+      const tops = [...document.querySelectorAll('rect.old')].map(
+        (rect) => rect.getBoundingClientRect().top,
+      );
+      return {
+        marks: count('.yes') + count('.no'),
+        hot: count('.hot'),
+        place: count('.place'),
+        isJoined: Math.max(...tops) - Math.min(...tops) < 0.5,
+      };
+    }, time);
+  expect(await at(119)).toEqual({ marks: 0, hot: 0, place: 0, isJoined: true });
+  expect(await at(121)).toEqual({ marks: 2, hot: 0, place: 0, isJoined: true });
+  expect(await at(439)).toEqual({ marks: 8, hot: 0, place: 0, isJoined: true });
+  expect(await at(500)).toEqual({ marks: 8, hot: 2, place: 0, isJoined: false });
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+});
+
+for (const how of ['a key', 'a press']) {
+  test(`${how} skips to the end`, async ({ page }) => {
+    await freeze(page);
+    await page.goto('lanes.html?only=marks-split&play');
+    await run(page).click();
+    await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+    if (how === 'a key') {
+      const input = page.getByRole('textbox');
+      await input.focus();
+      await page.keyboard.press('x');
+      await expect(input).toHaveValue('x');
+    } else {
+      await page.locator('h2').click();
+    }
+    await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+    await expect(page.locator('.place')).toHaveCSS('opacity', '1');
+    await expect.poll(() => events(page)).toEqual(['run', 'split', 'end']);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+}
+
+test('the press that skips does nothing else', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  const runs = async () => (await events(page)).filter((event) => event === 'run').length;
+  const approve = page.getByRole('button', { name: 'Approve' });
+  await run(page).click();
+
+  await approve.hover();
+  await page.mouse.down();
+  await expect.poll(() => events(page)).toEqual(['run', 'split', 'end']);
+  await page.mouse.up();
+  expect(await events(page)).toEqual(['run', 'split', 'end']);
+  await approve.click();
+  expect((await events(page)).at(-1)).toBe('approve');
+
+  await page.getByRole('textbox').focus();
+  await page.keyboard.press('Enter');
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await page.keyboard.press('Enter');
+  await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+  expect(await runs()).toBe(2);
+  await page.keyboard.press('Enter');
+  expect(await runs()).toBe(3);
+});
+
+test('holding the Enter that runs does not skip', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await page.evaluate(() => {
+    const held = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true });
+    document.body.dispatchEvent(held);
+  });
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+});
+
+test('reduced motion shows the final state at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('lanes.html?only=marks-split&play');
+  const seen = page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const paper = document.querySelector<HTMLElement>('.lanes')!;
+        document
+          .querySelector('form')!
+          .addEventListener('submit', () =>
+            requestAnimationFrame(() =>
+              resolve(`${paper.dataset.state} ${document.getAnimations().length}`),
+            ),
+          );
+      }),
+  );
+  await run(page).click();
+  expect(await seen).toBe('split 0');
+  await expect.poll(() => events(page)).toEqual(['run', 'split', 'end']);
+});
+
+test('one sentence says the result at once, and the picture is hidden', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  await expect(page.locator('.lanes-said')).toHaveText('');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await expect(page.locator('.lanes-said')).toHaveText(
+    'The old code returned [true, true, true, false] and the new code returned [true, true, true, true], different from request 4.',
+  );
+  const exposed = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('svg')].filter((svg) => !svg.closest('[aria-hidden=true]'))
+        .length,
+  );
+  expect(exposed).toBe(0);
+});
+
+test('strange text stays text', async ({ page }) => {
+  await page.goto('lanes.html');
+  await expect(lanes(page).first()).toBeVisible();
+  await expect(page.locator('main img')).toHaveCount(0);
+  const text = async (name: string) =>
+    (await page.locator(`[data-scenario="${name}"] .lanes .out`).allTextContents()).join(' ');
+  expect(await text('hostile')).toContain('<img');
+  expect(await text('hostile')).toContain('\\u202e');
+  expect(await text('strange')).toContain('\\u00a0');
+  expect(await text('lookalike')).toContain('\\u0430');
+});
