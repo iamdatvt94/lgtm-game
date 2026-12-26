@@ -1,0 +1,72 @@
+{
+  "about": [
+    "Size limits for the built site. `pnpm check:size` reads this file after `pnpm build`.",
+    "Sizes are gzip at the default level, in kB of 1000 bytes. Vite prints slightly larger numbers, because it uses another gzip.",
+    "`target` is the goal in docs/ARCHITECTURE.md. `limit` is what CI enforces today.",
+    "A limit starts at the measured size plus 1 %, rounded down to 0.1 kB, or at the target when the group is already under it.",
+    "Lower a limit in the pull request that makes its group smaller. Say why in the pull request if you raise one.",
+    "`sources` are source files, or folders ending in `/`: the files built from them belong to the group. `*` stands for one name.",
+    "When rules of two groups name the same source, the more exact rule wins: a longer folder beats a shorter one, a file beats a folder, and a name in `chunks` beats both.",
+    "A group gets a built file by `sources` only when the file's own entry is one of them. Code that another file imports in the normal way is built into that file, and counts for its group.",
+    "`chunks` are names of built chunks without the hash. `files` are files in dist that have no source, such as index.html.",
+    "A built file that no rule names belongs to the group of the files that load it. A file that fits no group fails the check."
+  ],
+  "manifest": ".vite/manifest.json",
+  "groups": [
+    {
+      "id": "first-screen",
+      "name": "First screen: HTML, JS, CSS",
+      "target": 30,
+      "limit": 232.4,
+      "note": "Measured 230.17 kB (230,166 bytes) when the check was added. It holds React, CodeMirror (133.00 kB, fetched while the first screen shows) and the puzzle content (about 19 kB). Each new puzzle adds about 0.7 kB here, until puzzle content is a file of its own. A pull request that adds puzzles may have to raise this limit, and must say so.",
+      "files": ["index.html", "favicon.svg"],
+      "sources": ["index.html", "src/ui/"],
+      "chunks": []
+    },
+    {
+      "id": "puzzles",
+      "name": "Puzzle content, in its own file",
+      "target": 30,
+      "limit": 30,
+      "files": [],
+      "sources": ["src/puzzles/"],
+      "chunks": []
+    },
+    {
+      "id": "interface-later",
+      "name": "Interface, loaded afterwards",
+      "target": 25,
+      "limit": 25,
+      "note": "From docs/design/SPEC.md: the lanes, drawings, sound, outcomes and museum. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen.",
+      "files": [],
+      "sources": [
+        "src/ui/lanes/",
+        "src/ui/outcomes/",
+        "src/ui/museum/",
+        "src/drawings/",
+        "src/sound/",
+        "src/puzzles/*/drawing.ts"
+      ],
+      "chunks": []
+    },
+    {
+      "id": "engine",
+      "name": "Engine",
+      "target": 260,
+      "limit": 260,
+      "note": "Measured 250.19 kB when the check was added, which is under the target.",
+      "files": [],
+      "sources": ["src/engine/"],
+      "chunks": []
+    },
+    {
+      "id": "world",
+      "name": "World code, loaded afterwards",
+      "target": 200,
+      "limit": 200,
+      "files": [],
+      "sources": ["src/world/"],
+      "chunks": []
+    }
+  ]
+}

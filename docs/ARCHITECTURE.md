@@ -51,7 +51,7 @@ These are targets. The check starts at the size measured when it is added. The p
 
 ## Imports, checked in CI
 
-`src/world` imports only Three.js and its own files. Only `src/ui` may import `src/world`, and only its types and `src/world/name.ts`, which does not load Three.js, may be imported statically. `src/drawings` and `src/sound` import nothing from other folders. `src/puzzles/*/drawing.ts` may import only `src/drawings`, and only `src/ui` collects those files. `src/game` may also import types from `src/engine/types.ts`. Tests and the build plugin may import `src/puzzles` and `src/engine`. Otherwise the table in `AGENTS.md` applies.
+`src/world` imports only Three.js and its own files. Only `src/ui` may import `src/world`, and only its types and `src/world/name.ts`, which does not load Three.js, may be imported statically. `src/drawings` and `src/sound` import nothing from other folders. `src/puzzles/*/drawing.ts` may import only `src/drawings`, and only `src/ui` collects those files. `src/game` may also import types from `src/engine/types.ts`. Tests and the build plugin may import `src/puzzles` and `src/engine`. Browser tests in `tests/e2e` may also import `src/game`, and tests in `tests/world` may import `src/world`. Otherwise the table in `AGENTS.md` applies.
 
 ## Diff
 
