@@ -42,7 +42,7 @@ test('neighbouring seeds do not run related companies', () => {
 test('a known seed keeps its company across releases', () => {
   const { name, rooms, towerRoof, pet, growth, damage } = planLayout(1);
   expect({ name, office: rooms.office.x, towerRoof, pet, growth, damage }).toEqual({
-    name: 'LOOPOPS',
+    name: 'LOOPISH',
     office: 0,
     towerRoof: 'sawtooth',
     pet: 'vacuum',

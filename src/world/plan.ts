@@ -1,3 +1,4 @@
+import { companyName } from './name';
 import { random } from './random';
 import type { WorldDecision, WorldState } from './types';
 
@@ -120,9 +121,6 @@ export interface Flat {
   exposed: number;
 }
 
-const NAMES_START = ['BIT', 'LOOP', 'NULL', 'MERGE', 'HEX', 'PING', 'FORK', 'CRON', 'DIFF', 'YAK'];
-const NAMES_END = ['CO', 'LY', 'IO', 'WORKS', 'HAUS', 'OPS', 'INC', 'ERY'];
-const LONGEST_NAME = 8;
 /** Enough of the city to buy for months. */
 const FEWEST_PURCHASES = 12;
 
@@ -149,11 +147,6 @@ export function planLayout(seed: number): Layout {
     width: roomWidth,
   });
 
-  const name = random(seed, 'name');
-  const names = NAMES_START.flatMap((start) => NAMES_END.map((end) => start + end)).filter(
-    ({ length }) => length <= LONGEST_NAME,
-  );
-
   const decor = random(seed, 'decor');
   const darkens: RoomKind[] = ['server', 'archive', 'shipping', 'agents', 'lab'];
 
@@ -169,7 +162,7 @@ export function planLayout(seed: number): Layout {
 
   return {
     seed,
-    name: name.pick(names),
+    name: companyName(seed),
     scheme: decor(),
     rooms: {
       server: room('server', 0, serverFirst ? 0 : archiveWidth, serverWidth),

@@ -121,6 +121,9 @@ function drawTally(kit: Kit, room: Room, count: number, colour: number): void {
   });
 }
 
+const SIGN_BOARD = 0x15231f;
+const SIGN_SIDE = 0x4a2c12;
+
 /** The company's name, on the roof terrace beside the tower. */
 function drawSign(kit: Kit, layout: Layout, lit: number): void {
   const upper = layout.storeys[1]!;
@@ -141,9 +144,14 @@ function drawSign(kit: Kit, layout: Layout, lit: number): void {
     kit.bar([x, 2 * STOREY, z - 0.1], [x, y + dot * 5, z - 0.1], 0.05, STEEL_DARK);
     kit.bar([x, 2 * STOREY, z - 0.75], [x, y + dot * 3, z - 0.1], 0.04, STEEL_DARK);
   }
-  for (const rail of [0.6, 4.2]) {
-    kit.box(from + space / 2, y + dot * rail, z - 0.07, [space - 0.2, 0.04, 0.04], STEEL_DARK);
-  }
+  // A dark board behind, so the letters stand out against whatever the city has become.
+  kit.box(
+    left + (columns * dot) / 2,
+    y - dot * 0.7,
+    z - 0.1,
+    [columns * dot + 0.16, dot * 6.4, 0.04],
+    SIGN_BOARD,
+  );
   letters.forEach(({ left: start, width, strokes }, index) => {
     const off = dark.has(index);
     const x = left + (start + width / 2) * dot;
@@ -155,13 +163,7 @@ function drawSign(kit: Kit, layout: Layout, lit: number): void {
       () => {
         for (const [column, row, rows] of strokes) {
           const across = (column + 0.5 - width / 2) * dot;
-          kit.box(
-            across,
-            row * dot,
-            0,
-            [dot, dot * rows, 0.12],
-            off ? 0x4a564f : [0xb8742c, 0.55, 'sign'],
-          );
+          kit.box(across, row * dot, 0, [dot, dot * rows, 0.12], off ? 0x2c3631 : SIGN_SIDE);
           kit.tile(
             across,
             row * dot,
@@ -174,7 +176,7 @@ function drawSign(kit: Kit, layout: Layout, lit: number): void {
       },
       { rz: off ? (index % 2 ? 0.16 : -0.16) : 0 },
     );
-    if (!off) kit.halo(x, y + dot * 2.5, z + 0.1, dot * 6, 0x3a240a, 'sign');
+    if (!off) kit.halo(x, y + dot * 2.5, z + 0.1, dot * 5, 0x241606, 'sign');
   });
 }
 
@@ -622,9 +624,9 @@ export function growthPlace(layout: Layout, growth: Growth): Point {
     case 'greenhouse':
       return [ground.x + ground.width / 2, ground.y + 0.03, 0.75];
     case 'solar':
-      return [terrace + space * 0.28, roof, 0.7];
+      return [terrace + space * (towerLeft ? 0.28 : 0.56), roof, 0.7];
     case 'parasol':
-      return [terrace + space * 0.74, roof, 0.95];
+      return [terrace + space * (towerLeft ? 0.78 : 0.22), roof, 0.6];
     case 'beehive':
       return [ground.x + 0.36, ground.y + 0.03, 2.2];
     case 'duck':
@@ -668,13 +670,14 @@ function drawGrowth(kit: Kit, layout: Layout, growth: Growth): void {
       kit.halo(0, 0.5, 0.1, 1.05, 0x1f4a24, 'always');
       return;
     case 'solar':
+      // Up on a frame, to clear the sign.
       for (const x of [-0.42, 0.42]) {
-        kit.at(x, 0.12, 0, () => {
+        kit.at(x, 1.05, 0, () => {
           kit.box(0, 0, 0, [0.76, 0.04, 0.72], 0x274f74, 0.01);
           for (const line of [-0.19, 0, 0.19]) kit.box(line, 0.04, 0, [0.015, 0.004, 0.7], 0x9fc6dd);
           for (const line of [-0.17, 0.17]) kit.box(0, 0.04, line, [0.74, 0.004, 0.015], 0x9fc6dd);
         }, { rx: 0.5 });
-        kit.box(x, 0, -0.2, [0.05, 0.3, 0.05], STEEL);
+        kit.box(x, 0, -0.2, [0.05, 1.23, 0.05], STEEL);
       }
       return;
     case 'lights': {
