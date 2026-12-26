@@ -10,6 +10,8 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
 
   'quiet-hours': ['-1, 9, 17', '24, 9, 17', '14, -1, 17', '14, 24, 17', '14, 9, -1', '14, 9, 24'],
 
+  'permission-flags': ['-1, 5', '256, 5', '13, -1', '13, 256'],
+
   'location-count': [
     '[[0, 1]]',
     '[[41, 1]]',
@@ -20,6 +22,31 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
     'Array(51).fill([1, 1])',
   ],
 
+  'user-settings': [
+    '{ alerts: { email: true, sms: false } }, {}',
+    '{ dark: false, alerts: { email: true } }, {}',
+    '{ dark: false, alerts: { sms: false } }, {}',
+    '{ dark: false }, {}',
+    '{ dark: false, alerts: {} }, {}',
+    '{ dark: false, alerts: { email: true, sms: false }, beta: true }, {}',
+    '{ dark: false, alerts: { email: true, sms: false, push: true } }, {}',
+    '{ alerts: { email: true, sms: false }, dark: false }, {}',
+    '{ dark: false, alerts: { sms: false, email: true } }, {}',
+    '{ dark: 0, alerts: { email: true, sms: false } }, {}',
+    '{ dark: false, alerts: { email: "true", sms: false } }, {}',
+    '{ dark: false, alerts: { email: true, sms: false } }, { beta: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: { push: true } }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: { sms: true, email: true } }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: {}, dark: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { dark: 1 }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: { sms: null } }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: [] }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { email: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, null',
+    '{ dark: false, alerts: { email: true, sms: false } }, []',
+  ],
+
   'worst-dip': ['[-1000001]', '[1000001]', 'Array(51).fill(1)'],
 
   'basket-discount': [
@@ -28,6 +55,21 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
     'Array(21).fill(100), 10',
     '[1000], -1',
     '[1000], 101',
+  ],
+
+  'role-table': [
+    '"", "view"',
+    '"viewer", ""',
+    '"x".repeat(21), "view"',
+    '"viewer", "x".repeat(21)',
+    '"Viewer", "view"',
+    '"viewer", "View"',
+    '"viewer2", "view"',
+    '"viewer", "view-all"',
+    '"view er", "view"',
+    '"viewer", " view"',
+    '"viewer", "view.all"',
+    '"viewer", ["view"]',
   ],
 
   'maintenance-windows': [

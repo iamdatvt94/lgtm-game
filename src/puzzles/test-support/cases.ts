@@ -36,6 +36,33 @@ const requestTimes = fc
     return times;
   });
 
+const flag = fc.boolean();
+
+/** Every word the role rules use, names that built-in objects use, and names nobody defined. */
+const memberName = fc.oneof(
+  fc.constantFrom('viewer', 'editor', 'owner'),
+  fc.constantFrom('view', 'comment', 'edit', 'invite', 'close_workspace'),
+  fc.constantFrom(
+    ...[Object.prototype, Object, Function.prototype]
+      .flatMap((holder) => Object.getOwnPropertyNames(holder))
+      .filter((name) => /^[a-z_]{1,20}$/.test(name)),
+  ),
+  fc.constantFrom('a', '_', 'views', 'vie', 'owners', 'x'.repeat(20), '_'.repeat(20)),
+  fc.string({
+    unit: fc.constantFrom(...'abcdefghijklmnopqrstuvwxyz_'),
+    minLength: 1,
+    maxLength: 20,
+  }),
+);
+
+/** Sets of permissions: any, none, all, a single one, and all but one. */
+const permissionSet = fc.oneof(
+  fc.integer({ min: 0, max: 255 }),
+  fc.constantFrom(0, 255),
+  fc.constantFrom(1, 2, 4, 8, 16, 32, 64, 128),
+  fc.constantFrom(254, 253, 251, 247, 239, 223, 191, 127),
+);
+
 /** Keyed by puzzle id. Required for every `clean` puzzle, recommended for the others. */
 export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   'shipping-fee': {
@@ -53,11 +80,56 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
     },
   },
 
+  'permission-flags': {
+    args: fc.oneof(
+      fc.tuple(permissionSet, permissionSet),
+      // A user who holds all, some or none of what is needed, with or without extras.
+      fc
+        .tuple(permissionSet, permissionSet, permissionSet)
+        .map(([need, drop, extra]) => [(need & ~drop) | extra, need]),
+      permissionSet.map((same) => [same, same]),
+    ),
+    // Reads the binary digits as text, so that no arithmetic on bits is shared with the puzzle.
+    oracle: (have: number, need: number) => {
+      const held = have.toString(2).padStart(8, '0');
+      const needed = need.toString(2).padStart(8, '0');
+      return [...needed].every((digit, i) => digit === '0' || held[i] === '1');
+    },
+  },
+
   'location-count': {
     args: fc.tuple(
       fc.array(fc.tuple(int(1, 40, 2, 3), int(1, 120, 2, 99, 100, 101)), { maxLength: 50 }),
     ),
     oracle: (scans: number[][]) => new Set(scans.map((scan) => scan.join('/'))).size,
+  },
+
+  'user-settings': {
+    args: fc.tuple(
+      fc.tuple(flag, flag, flag).map(([dark, email, sms]) => ({ dark, alerts: { email, sms } })),
+      fc
+        .tuple(fc.option(flag), fc.option(fc.tuple(fc.option(flag), fc.option(flag))))
+        .map(([dark, alerts]) => ({
+          ...(dark !== null && { dark }),
+          ...(alerts && {
+            alerts: {
+              ...(alerts[0] !== null && { email: alerts[0] }),
+              ...(alerts[1] !== null && { sms: alerts[1] }),
+            },
+          }),
+        })),
+    ),
+    // Names each of the three settings in turn, where the puzzle loops over keys.
+    oracle: (
+      defaults: { dark: boolean; alerts: { email: boolean; sms: boolean } },
+      user: { dark?: boolean; alerts?: { email?: boolean; sms?: boolean } },
+    ) => ({
+      dark: 'dark' in user ? user.dark : defaults.dark,
+      alerts: {
+        email: user.alerts && 'email' in user.alerts ? user.alerts.email : defaults.alerts.email,
+        sms: user.alerts && 'sms' in user.alerts ? user.alerts.sms : defaults.alerts.sms,
+      },
+    }),
   },
 
   'worst-dip': {
@@ -89,6 +161,22 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
       const hundredths = sum * percentOff + 50;
       return sum - (hundredths - (hundredths % 100)) / 100;
     },
+  },
+
+  'role-table': {
+    args: fc.tuple(memberName, memberName),
+    oracle: (role: string, action: string) =>
+      new Set([
+        'viewer view',
+        'editor view',
+        'editor comment',
+        'editor edit',
+        'owner view',
+        'owner comment',
+        'owner edit',
+        'owner invite',
+        'owner close_workspace',
+      ]).has(`${role} ${action}`),
   },
 
   'maintenance-windows': {
