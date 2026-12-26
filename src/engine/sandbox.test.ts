@@ -23,6 +23,9 @@ const run = (input: string, overrides: Partial<JudgeRequest> = {}) =>
 /** Leaves the wrapper around the player's text, so the text decides what the wrapper returns. */
 const breakOut = (expression: string) => `]))(), (() => (x => ${expression})([`;
 
+const UNCHECKED =
+  'The nesting of that input cannot be checked. Use fewer brackets, above all after a / or a template.';
+
 describe('judge', () => {
   it('reports equal behaviour', () => {
     expect(run('[1, 2]')).toEqual({
@@ -160,21 +163,78 @@ describe('judge', () => {
   it.each([
     ['brackets', '['.repeat(900)],
     ['objects', '({a:'.repeat(60)],
-    ['a regular expression that looks like a string', `/"/, ${'['.repeat(60)}`],
-    ['a comment that looks like a string', `/* " */ ${'['.repeat(60)}`],
-    ['an HTML comment that looks like a string', `<!-- "\n${'['.repeat(60)}`],
-    ['a template that looks like a string', `\`"\`, ${'['.repeat(60)}`],
+    ['a block comment that looks like a string', `/* " */ ${'['.repeat(60)}`],
+    ['a line comment that looks like a string', `// "\n${'['.repeat(60)}`],
+    ['a line comment that a carriage return ends', `// "\r${'['.repeat(60)} "`],
+    ['a line comment that a rare line break ends', `// "\u2028${'['.repeat(60)}`],
     ['closing brackets in strings', '[")", '.repeat(60)],
-    ['closing brackets in regular expressions', String.raw`[/\)/, `.repeat(60)],
+    ['closing brackets in block comments', '[/* ] */ '.repeat(60)],
+    ['closing brackets in line comments', '[// ]\n'.repeat(60)],
   ])('refuses text nested too deeply behind %s', (_name, input) => {
     expect(run(input)).toEqual({ kind: 'invalid', reason: 'That input is nested too deeply.' });
   });
+
+  it.each([
+    ['a regular expression that looks like a string', `/"/, ${'['.repeat(60)} "`],
+    ['a regular expression that looks like a comment', `/[/*]/, ${'['.repeat(60)} /* */`],
+    ['an HTML comment that looks like a string', `<!-- "\n${'['.repeat(60)} "`],
+    ['an HTML comment after a block comment', `/* */ --> "\n${'['.repeat(60)} "`],
+    ['a template that looks like a string', `\`"\`, ${'['.repeat(60)} "`],
+    ['closing brackets in regular expressions', String.raw`[/\)/, `.repeat(60)],
+    ['a division', `1 / 2, ${'[1], '.repeat(60)}`],
+    ['a comment that does not end', `/* ${'['.repeat(60)}`],
+  ])('says that it cannot check many brackets behind %s', (_name, input) => {
+    expect(run(input)).toEqual({ kind: 'invalid', reason: UNCHECKED });
+  });
+
+  it('never lets deep code through, whatever comes before it', async () => {
+    const tokens = ['/*', '*/', '//', '/', '*', '\\', '"', "'", '`', '<!--', '-->', '<', '!', '-'];
+    tokens.push(
+      '\n',
+      '\r',
+      '\u2028',
+      '\u2029',
+      '\u0085',
+      '[',
+      ']',
+      '(',
+      ')',
+      '{',
+      '}',
+      '1',
+      ',',
+      ' ',
+    );
+    const text = (maxLength: number) =>
+      fc.array(fc.constantFrom(...tokens), { maxLength }).map((parts) => parts.join(''));
+    let reached = 0;
+    await fc.assert(
+      fc.property(text(8), text(3), (start, end) => {
+        const deep = `${start}${'['.repeat(51)}globalThis.reached = true${']'.repeat(51)}${end}`;
+        // QuickJS itself says whether the brackets were code. The text is short enough to be safe.
+        const context = quickjs.newContext();
+        context.evalCode(`[\n${deep}\n]`).dispose();
+        const isCode = context.getProp(context.global, 'reached').consume(context.dump) === true;
+        context.dispose();
+        if (!isCode) return;
+        reached++;
+        expect(['That input is nested too deeply.', UNCHECKED]).toContain(
+          (run(deep) as { reason?: string }).reason,
+        );
+      }),
+      { seed: 1, numRuns: 2_000 },
+    );
+    expect(reached).toBeGreaterThan(100);
+  }, 30_000);
 
   it.each([
     ['the deepest nesting', '['.repeat(49) + ']'.repeat(49)],
     ['many shallow lists', `[${'[1, 2], '.repeat(200)}]`],
     ['brackets and slashes in strings', `["${'('.repeat(60)}", '${'[/'.repeat(60)}']`],
     ['dates', `[${'["2024/01/02"], '.repeat(100)}]`],
+    ['many lists after a block comment', `/* it's [ */ [${'[1], '.repeat(100)}]`],
+    ['many lists after a line comment', `// it's [\n[${'[1], '.repeat(100)}]`],
+    ['many lists with comments', `[${'[1 /* ( */], // {\n'.repeat(90)}]`],
   ])('accepts %s', (_name, input) => {
     expect(run(input).kind).toBe('same');
   });

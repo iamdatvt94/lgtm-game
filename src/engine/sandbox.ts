@@ -96,24 +96,33 @@ function sameOutcome(a: Outcome, b: Outcome): boolean {
 
 const invalid = (reason: string) => ({ kind: 'invalid', reason }) as const;
 
-/** The start of a script up to its first regular expression, template or comment. */
-const SIMPLE_CODE = /^(?:(?!<!--|-->)[^"'/`]|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')*/s;
-const STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/gs;
+/**
+ * The start of a script up to its first regular expression, template, division or HTML comment.
+ * A comment can be skipped, because the text before it is only strings, comments and code without
+ * a slash. There `/*` and `//` always start a comment, which ends at the first end mark or line break.
+ */
+const SIMPLE_CODE =
+  /^(?:(?!<!--|-->)[^"'/`]|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\*.*?\*\/|\/\/[^\n\r\u2028\u2029]*)*/s;
+const STRING_OR_COMMENT =
+  /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\/\*.*?\*\/|\/\/[^\n\r\u2028\u2029]*/gs;
 
 /**
- * Whether brackets in JavaScript text may nest too deeply. The QuickJS parser recurses for each
- * bracket without checking its stack limit. Finding the end of a regular expression, template or
- * comment takes a real parser, so after the first one every opening bracket counts as nested.
+ * Why brackets in JavaScript text may nest too deeply, if they may. The QuickJS parser recurses for
+ * each bracket without checking its stack limit. Finding the end of a regular expression or template
+ * takes a real parser, so after the first one every opening bracket counts as nested.
  */
-function nestsTooDeeply(text: string): boolean {
+function nestingProblem(text: string): string | undefined {
   const simple = SIMPLE_CODE.exec(text)?.[0] ?? '';
   let depth = 0;
-  for (const character of simple.replace(STRING, '')) {
+  for (const character of simple.replace(STRING_OR_COMMENT, '')) {
     if ('([{'.includes(character)) depth++;
     else if (')]}'.includes(character)) depth = Math.max(0, depth - 1);
-    if (depth > MAX_NESTING) return true;
+    if (depth > MAX_NESTING) return 'That input is nested too deeply.';
   }
-  return depth + (text.slice(simple.length).match(/[([{]/g)?.length ?? 0) > MAX_NESTING;
+  const unchecked = text.slice(simple.length).match(/[([{]/g)?.length ?? 0;
+  return depth + unchecked > MAX_NESTING
+    ? 'The nesting of that input cannot be checked. Use fewer brackets, above all after a / or a template.'
+    : undefined;
 }
 
 /** One token that `__serialize` can write. Sticky, so that a check stops at the first mismatch. */
@@ -173,7 +182,8 @@ export function judge(
   if (text.length > MAX_INPUT_LENGTH) {
     return invalid(`Keep the input under ${MAX_INPUT_LENGTH} characters.`);
   }
-  if (nestsTooDeeply(text)) return invalid('That input is nested too deeply.');
+  const problem = nestingProblem(text);
+  if (problem !== undefined) return invalid(problem);
 
   let args: ReturnType<typeof readArguments>;
   try {
