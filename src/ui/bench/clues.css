@@ -1,4 +1,18 @@
-/* What a run left behind. Loaded with the sandbox. */
+/* What changes with a run, and what it leaves behind. Loaded with the sandbox. */
+
+.running .run,
+.running .decide button {
+  cursor: progress;
+}
+
+.running .run {
+  opacity: 0.7;
+}
+
+.plain .copies,
+.plain .drawn-input {
+  display: none;
+}
 
 .note code {
   color: var(--quiet-on-desk);
@@ -49,6 +63,14 @@
 }
 
 @media (max-width: 1099.98px) {
+  .bench.ran {
+    grid-template-areas: 'typed run' 'copies decide' 'note clues';
+  }
+
+  .bench.spent {
+    grid-template: 'copies decide' 'note clues' / minmax(0, 1fr) min(21.25rem, 46%);
+  }
+
   .clues {
     grid-area: clues;
   }
@@ -56,6 +78,14 @@
 
 /* One row that scrolls sideways, so that the clues do not push the code away. */
 @media (max-width: 699.98px) {
+  .bench.ran {
+    grid-template-areas: 'copies copies' 'note note' 'typed run' 'clues clues' 'decide decide';
+  }
+
+  .bench.spent {
+    grid-template: 'copies' 'note' 'clues' 'decide' / minmax(0, 1fr);
+  }
+
   .clues {
     display: flex;
     overflow-x: auto;
