@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The game's policy, without the inline styles it is about to lose. Vite only builds index.html, so this page never ships. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LGTM: the company, on its own</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./src/world/preview/preview.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <form id="controls"></form>
+    <script type="module" src="./src/world/preview/main.ts"></script>
+  </body>
+</html>
