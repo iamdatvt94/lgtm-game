@@ -28,6 +28,8 @@ export interface Content {
   parts: Part[];
   /** Says which item differs, if there is room. */
   place?: string;
+  /** The paper is too narrow for all of it, so something should show the full text. */
+  isCut: boolean;
 }
 
 /** `size` for text of this many ems in `room`: the largest that fits, else the smallest. */

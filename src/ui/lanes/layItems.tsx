@@ -1,5 +1,5 @@
 import { columns } from './layout';
-import type { ItemLanes } from './model';
+import type { Item, ItemLanes } from './model';
 import { SIDES, sizeFor, type Content, type Part, type Side } from './parts';
 import { fit, fitPair, keepSpaces, textWidth, whole } from './text';
 
@@ -11,7 +11,10 @@ export function layItems(
   const count = Math.max(lanes.old.length, lanes.new.length);
   const at = lanes.at;
   const cells = lanes.kind === 'marks' ? layMarks(count, width) : layCells(lanes, at, width);
-  const parts: Part[] = [];
+  // Only the end of the list fits. It would tell at once that the lanes part late, so the list starts
+  // to print from its beginning, as one that matches does, and is swapped when the lanes part.
+  const isLate = at !== null && cells[0]!.index > 0;
+  const parts: Part[] = isLate ? layStart(lanes.old, count, at, width) : [];
 
   for (const [row, side] of SIDES.entries()) {
     const items = row === 0 ? lanes.old : lanes.new;
@@ -33,8 +36,9 @@ export function layItems(
       const radius = Math.min(lane * 0.27, cell.width * 0.42);
       parts.push({
         side,
-        index: printsWith(cell, cells[0]!, at),
+        index: cell.index,
         x: cell.x,
+        isHot: isLate && cell.index <= at,
         draw: (y) =>
           lanes.kind === 'marks' ? (
             <Mark
@@ -45,13 +49,14 @@ export function layItems(
               width={cell.width}
             />
           ) : (
-            <text className={`out s${cell.size}`} x={cell.x} y={y + 5}>
-              {keepSpaces(cell.texts[row]!)}
-            </text>
+            <CellText text={cell.texts[row]!} x={cell.x} y={y} size={cell.size} />
           ),
       });
     }
-    if (lanes.kind === 'list') parts.push(...brackets(cells, row, items.length, at, side));
+    if (lanes.kind === 'list') {
+      for (const part of brackets(cells, row, items.length, at, side))
+        parts.push({ ...part, isHot: isLate && part.index <= at });
+    }
   }
 
   const first = (at === null ? undefined : cells.find(({ index }) => index === at)) ?? cells[0]!;
@@ -67,15 +72,39 @@ export function layItems(
   const place = [`Different from ${name}`, name.charAt(0).toUpperCase() + name.slice(1)].find(
     (text) => text.length * (lane > 50 ? 7.9 : 6.9) <= room,
   );
-  return { bend, parts, ...(place && { place }) };
+  const isCut =
+    lanes.kind === 'list' &&
+    (cells.length < count ||
+      cells.some(({ index, texts }) =>
+        [lanes.old, lanes.new].some((items, row) => {
+          const { text } = items[index] ?? {};
+          return text !== undefined && texts[row]!.includes('…') && !text.includes('…');
+        }),
+      ));
+  return { bend, parts, isCut, ...(place && { place }) };
 }
 
-/**
- * When only the end of a list fits, its first cell prints at the start, as in every other list. The
- * cell that differs still waits for its turn.
- */
-const printsWith = (cell: Cell, first: Cell, at: number | null): number =>
-  cell === first && cell.index !== at ? 0 : cell.index;
+/** The start of a list that parts at an item further on. Up to there, both lanes print the same. */
+function layStart(items: Item[], count: number, at: number, width: number): Part[] {
+  const cells = layCells({ kind: 'list', old: items, new: items, each: '' }, null, width);
+  const early = cells.filter(({ index }) => index < at);
+  return SIDES.flatMap((side, row) => [
+    ...early.map(({ index, x, size, texts }): Part => ({
+      side,
+      index,
+      x,
+      isUnmarked: true,
+      draw: (y) => <CellText text={texts[row]!} x={x} y={y} size={size} />,
+    })),
+    ...brackets(early, row, count, null, side).map((part) => ({ ...part, isUnmarked: true })),
+  ]);
+}
+
+const CellText = ({ text, x, y, size }: { text: string; x: number; y: number; size: number }) => (
+  <text className={`out s${size}`} x={x} y={y + 5}>
+    {keepSpaces(text)}
+  </text>
+);
 
 /** The smallest radius at which the two marks are easy to tell apart. */
 const HOT_MARK = 7;

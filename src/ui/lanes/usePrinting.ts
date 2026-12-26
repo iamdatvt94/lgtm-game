@@ -27,6 +27,7 @@ export function usePrinting(
   /** Changes when the picture is laid out again. */
   layout: unknown,
   events: PrintingEvents,
+  skipIn?: RefObject<HTMLElement | null>,
 ): boolean {
   const latest = useRef(events);
   const started = useRef(0);
@@ -72,7 +73,7 @@ export function usePrinting(
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     reduced.addEventListener('change', finish);
-    const stopSkip = onSkip(finish);
+    const stopSkip = onSkip(finish, skipIn);
     const stopListening = () => {
       reduced.removeEventListener('change', finish);
       stopSkip();

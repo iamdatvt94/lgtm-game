@@ -1,11 +1,11 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import type { Drawing } from '../../drawings';
 import { timing, type Timing } from './layout';
 import { layItems, Mark } from './layItems';
 import { layText } from './layText';
-import { describeResult, lanesOf } from './model';
+import { lanesOf } from './model';
 import type { Lanes as LanesPrint, LanesResult } from './model';
-import { SIDES, type Bend, type Side } from './parts';
+import { SIDES, type Bend, type Content, type Side } from './parts';
 import { fit } from './text';
 import { usePrinting, type PrintingEvents } from './usePrinting';
 import { useSize } from './useSize';
@@ -19,13 +19,19 @@ export interface LanesProps extends PrintingEvents {
   size?: 'bench' | 'evidence';
   /** Prints the result item by item. Without it, the final state shows at once. */
   play?: boolean;
+  /** Where a key or a press skips the printing. Without it, anywhere on the page. */
+  skipIn?: RefObject<HTMLElement | null> | undefined;
 }
 
 /**
  * The two carbon copies: what the old code returned on canary, and the new code on mint. They are
- * joined while they agree, and part at the first difference. Any key or press skips to the end.
+ * joined while they agree, and part at the first difference. A key or a press skips to the end.
+ *
+ * They are only a picture. Who shows them also says the result in words, and shows the full text when
+ * the picture has `data-cut`.
  */
-export function Lanes({ result, drawing, size = 'bench', play = false, ...events }: LanesProps) {
+export function Lanes(props: LanesProps) {
+  const { result, drawing, size = 'bench', play = false, skipIn, ...events } = props;
   const paper = useRef<HTMLDivElement>(null);
   const { width, phone, short } = useSize(paper);
   const large = size === 'evidence';
@@ -40,18 +46,21 @@ export function Lanes({ result, drawing, size = 'bench', play = false, ...events
       lanes,
       timing: timing(count, lanes.at),
       splits: lanes.at !== null,
-      said: describeResult(result, drawing),
     };
   }, [result, drawing]);
-  const printing = usePrinting(paper, play ? run : null, `${width} ${lane}`, events);
+  const printing = usePrinting(paper, play ? run : null, `${width} ${lane}`, events, skipIn);
 
   const lanes = run?.lanes;
+  const content = lanes && width > 0 ? layOut(lanes, width, lane) : null;
   const state = !run ? 'blank' : printing ? 'printing' : run.splits ? 'split' : 'match';
   return (
-    <div className={large && !phone ? 'lanes large' : 'lanes'} data-state={state}>
-      <p className="lanes-said">{run?.said}</p>
+    <div
+      className={large && !phone ? 'lanes large' : 'lanes'}
+      data-state={state}
+      data-cut={content?.isCut || undefined}
+    >
       <div className="lanes-paper" ref={paper} aria-hidden="true">
-        {width > 0 && <Copies run={run} width={width} lane={lane} isPrinting={printing} />}
+        {width > 0 && <Copies {...{ run, content, width, lane }} isPrinting={printing} />}
       </div>
       {large && lanes?.kind === 'marks' && (
         <div className="lanes-key" aria-hidden="true">
@@ -81,22 +90,26 @@ interface Run {
   timing: Timing;
 }
 
+const layOut = (lanes: LanesPrint, width: number, lane: number): Content =>
+  lanes.kind === 'text' ? layText(lanes, width, lane) : layItems(lanes, width, lane);
+
 const HOLES = 16;
 const DASH = 8;
 
-function Copies(props: { run: Run | null; width: number; lane: number; isPrinting: boolean }) {
-  const { run, width, lane, isPrinting } = props;
+function Copies(props: {
+  run: Run | null;
+  content: Content | null;
+  width: number;
+  lane: number;
+  isPrinting: boolean;
+}) {
+  const { run, content, width, lane, isPrinting } = props;
   const gap = Math.round(lane * 0.62);
   // Whole numbers, so that the edges of the paper are sharp.
   const middle = Math.ceil(lane + gap / 2 + 2);
   const height = middle * 2;
   const holes = lane > 36;
 
-  const content =
-    run &&
-    (run.lanes.kind === 'text'
-      ? layText(run.lanes, width, lane)
-      : layItems(run.lanes, width, lane));
   const at = run?.lanes.at ?? null;
   const bend = at === null || !content ? null : content.bend;
 

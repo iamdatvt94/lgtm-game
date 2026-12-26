@@ -184,6 +184,19 @@ export const SCENARIOS: Record<string, Scenario> = {
     names: ['text'],
     result: different('"x"', `"${LONG}old end"`, `"${LONG}new end"`),
   },
+  'long-list-match': {
+    title: 'A list wider than the paper, match',
+    names: ['names'],
+    result: same(
+      list(12, (i) => `"name-${i}"`),
+      list(12, (i) => `"name-${i}"`),
+    ),
+  },
+  'long-text-match': {
+    title: 'Long text, match',
+    names: ['text'],
+    result: same('"x"', `"${LONG}old end"`),
+  },
   'very-long': {
     title: 'Part after the 200 characters of a drawing',
     names: ['text'],
