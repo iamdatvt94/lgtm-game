@@ -50,6 +50,7 @@ test('nothing tells a miss before the print ends', async ({ page }) => {
   const told = await during();
   expect(told.length).toBeGreaterThan(5);
   expect([...new Set(told)]).toHaveLength(1);
+  expect(told[0]).not.toContain('The copies');
   expect(told[0]).toContain('$250,000');
   expect(told[0]).toContain('3 tries left');
   await expect(status(page)).toContainText('$2,000 charged. 2 tries left.');
@@ -65,6 +66,7 @@ test('nothing tells a proof before the lanes part', async ({ page }) => {
   const told = await during();
   expect(told.length).toBeGreaterThan(5);
   expect([...new Set(told)]).toHaveLength(1);
+  expect(told[0]).not.toContain('The copies');
   expect(told[0]).not.toContain('slip');
   await expectBalance(page, balance + 20_000);
 });
