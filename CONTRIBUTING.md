@@ -43,7 +43,7 @@ Create `src/puzzles/<id>/index.ts`, where `<id>` is in kebab-case and matches th
 ```ts
 import type { Puzzle } from '../types';
 
-export const puzzle: Puzzle = {
+export const lastItems: Puzzle = {
   id: 'last-items',
   title: 'Simplify lastItems',
   agent: 'tidy-bot',
@@ -123,7 +123,8 @@ Return only plain data: primitives, arrays, plain objects, `Map` and `Set`. Resu
 Run `pnpm test`.
 
 - For a `bug` puzzle, the tests run `breakingInput` and require it to break the change.
-- For a `clean` puzzle, add a [fast-check](https://fast-check.dev/) generator that produces valid arguments. The tests use it to compare `after` with `reference`, and tell you if the generator is missing. Make it reach the edge cases a player would try, such as empty arrays, duplicates and limits.
+- For every puzzle, add inputs just outside the spec to `outsideSpec` in `src/puzzles/test-support/outside-spec.ts`. Cover both ends of each limit. The tests require `accepts` to refuse every one of them.
+- For a `clean` puzzle, add a [fast-check](https://fast-check.dev/) generator that produces valid arguments to `fuzzCases` in `src/puzzles/test-support/cases.ts`. The tests use it to compare `after` with `reference`, and tell you if the generator is missing. Make it reach the edge cases a player would try, such as empty arrays, duplicates and limits.
 
 Then play your puzzle with `pnpm dev`, and ask someone who has not seen the answer to try it.
 
