@@ -69,7 +69,7 @@ Each phase is a branch, reviewed by someone who did not write it, and merged whe
 
 ## Not now
 
-Accounts, leaderboards, a server, AI-generated puzzles, languages other than JavaScript, sound.
+Accounts, leaderboards, a server, AI-generated puzzles, languages other than JavaScript.
 
 ## Decide after launch
 
