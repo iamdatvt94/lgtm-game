@@ -64,6 +64,27 @@ it('reports a hang in puzzle code as a failure', async () => {
   await expect(hanging).rejects.toThrow('stopped responding');
 });
 
+it('does not take a verdict that arrives after a request was stopped', async () => {
+  const engine = create();
+  const verdict: JudgeResult = {
+    kind: 'different',
+    input: '1',
+    expected: { type: 'timeout' },
+    actual: { type: 'throw', message: '' },
+  };
+  const input = engine.judge(request);
+  workers[0]!.reply({ id: 0, running: 'input' });
+  vi.advanceTimersByTime(3_000);
+  workers[0]!.reply({ id: 0, result: verdict });
+  expect((await input).kind).toBe('invalid');
+
+  const puzzle = engine.judge(request);
+  workers[1]!.reply({ id: 1, running: 'puzzle' });
+  vi.advanceTimersByTime(15_000);
+  workers[1]!.reply({ id: 1, result: verdict });
+  await expect(puzzle).rejects.toThrow('stopped responding');
+});
+
 it('replaces a worker that reports an error', async () => {
   const engine = create();
   const failing = engine.judge(request);
