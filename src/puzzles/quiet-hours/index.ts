@@ -25,6 +25,7 @@ const accepts = `function accepts(...args) {
 
 export const quietHours: Puzzle = {
   id: 'quiet-hours',
+  since: 1,
   title: 'Remove the special cases from isQuiet',
   agent: 'Branchless Dave',
   spec: `Tells whether notifications are muted at a given hour. Hours are whole numbers from 0 to 23.

@@ -50,6 +50,7 @@ const accepts = `function accepts(...args) {
 
 export const seatMap: Puzzle = {
   id: 'seat-map',
+  since: 2,
   title: 'Build the seat map without the nested loops',
   agent: 'Loopless Lou',
   spec: `Builds the seat map for one screening. Returns a list of rows. Each row is a list with one number per seat: 1 if the seat is taken, 0 if it is free.

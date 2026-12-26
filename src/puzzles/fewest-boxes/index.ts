@@ -46,6 +46,7 @@ const accepts = `function accepts(...args) {
 
 export const fewestBoxes: Puzzle = {
   id: 'fewest-boxes',
+  since: 1,
   title: 'Pack boxes without the lookup table',
   agent: 'Boxworth',
   spec: `Returns the smallest number of boxes that hold exactly the given number of items.

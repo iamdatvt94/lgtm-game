@@ -30,6 +30,7 @@ const accepts = `function accepts(...args) {
 
 export const matchCount: Puzzle = {
   id: 'match-count',
+  since: 2,
   title: 'Count search matches with a regular expression',
   agent: 'Greppy',
   spec: `Counts how many times a search term appears in a line of text. The number is shown next to each search result.

@@ -43,6 +43,7 @@ const accepts = `function accepts(...args) {
 
 export const tabCompletion: Puzzle = {
   id: 'tab-completion',
+  since: 2,
   title: 'Tab completion: sort the names and compare two of them',
   agent: 'Sortimer',
   spec: `Returns what the Tab key fills in on the command line: the longest text that every name in the list starts with.

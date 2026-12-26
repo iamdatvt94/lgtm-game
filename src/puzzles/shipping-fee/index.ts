@@ -32,6 +32,7 @@ const accepts = `function accepts(...args) {
 
 export const shippingFee: Puzzle = {
   id: 'shipping-fee',
+  since: 1,
   title: 'Name the magic numbers in shippingFee',
   agent: 'Tidy McRefactor',
   spec: `Returns the shipping fee for an order. All amounts are whole cents.

@@ -2,6 +2,13 @@
 export interface Puzzle {
   /** Kebab-case and equal to the folder name. */
   id: string;
+  /**
+   * Number of the first daily shift that may use this puzzle: a whole number, 1 or more. It must
+   * still be in the future when the puzzle is merged, or a shift that is being played changes.
+   */
+  since: number;
+  /** Number of the first daily shift that may not use it: a whole number greater than `since`. */
+  retired?: number;
   title: string;
   /** The AI agent that opened the pull request. */
   agent: string;

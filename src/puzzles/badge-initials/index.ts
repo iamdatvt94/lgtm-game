@@ -38,6 +38,7 @@ const accepts = `function accepts(...args) {
 
 export const badgeInitials: Puzzle = {
   id: 'badge-initials',
+  since: 2,
   title: 'Build badge initials with a chain of string methods',
   agent: 'Method Chain Mei',
   spec: `Returns the initials printed on a conference badge: the first letter of each word of the name, in upper case, in the order of the words, with nothing between them.

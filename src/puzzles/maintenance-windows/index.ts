@@ -52,6 +52,7 @@ const accepts = `function accepts(...args) {
 
 export const maintenanceWindows: Puzzle = {
   id: 'maintenance-windows',
+  since: 1,
   title: 'Merge maintenance windows by counting open ones',
   agent: 'Sweepy',
   spec: `Combines maintenance windows into the shortest list that covers the same time.

@@ -39,6 +39,7 @@ const accepts = `function accepts(...args) {
 
 export const seatPricing: Puzzle = {
   id: 'seat-pricing',
+  since: 2,
   title: 'Move the seat prices into a table',
   agent: 'Lookup Larry',
   spec: `Returns the monthly charge for a team, in whole cents. The price of a seat depends on its position in the team:

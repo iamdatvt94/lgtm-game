@@ -49,6 +49,7 @@ const accepts = `function accepts(...args) {
 
 export const rateLimit: Puzzle = {
   id: 'rate-limit',
+  since: 1,
   title: 'Rate limiter: stop storing every request',
   agent: 'Memory Marie',
   spec: `Decides which requests from one client are allowed. Returns a list with true (allowed) or false (refused) for each request, in order.
