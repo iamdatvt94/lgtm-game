@@ -7,6 +7,7 @@ import { judge, MAX_INPUT_LENGTH } from '../engine/sandbox';
 import { puzzles } from './index';
 import { fuzzCases } from './test-support/cases';
 import { compile, valueOf } from './test-support/native';
+import { outsideSpec } from './test-support/outside-spec';
 import type { Puzzle } from './types';
 
 const SEED = 20_260_101;
@@ -46,9 +47,10 @@ describe('puzzle list', () => {
     expect(puzzles.map((puzzle) => puzzle.id).sort()).toEqual(folders.sort());
   });
 
-  it('has no fuzz case without a puzzle', () => {
+  it('has no test data without a puzzle', () => {
     const ids = puzzles.map((puzzle) => puzzle.id);
-    expect(Object.keys(fuzzCases).filter((id) => !ids.includes(id))).toEqual([]);
+    const keys = [...Object.keys(fuzzCases), ...Object.keys(outsideSpec)];
+    expect(keys.filter((id) => !ids.includes(id))).toEqual([]);
   });
 });
 
@@ -132,6 +134,22 @@ describe.each(puzzles.map((puzzle) => [puzzle.id, puzzle] as const))('%s', (id, 
       replaceEachPart(example, 'Array(1e5).fill(1)'),
     );
     for (const args of huge) expect(verdictOn(args), `accepted: ${args}`).not.toBe(true);
+  });
+
+  it('rejects input just outside its spec', () => {
+    const inputs = outsideSpec[id];
+    if (!inputs?.length) {
+      expect.fail(
+        `Puzzle "${id}" needs inputs just outside its spec. Add "${id}" to outsideSpec in src/puzzles/test-support/outside-spec.ts.`,
+      );
+    }
+    const accepts = compile(puzzle.accepts, 'accepts');
+    for (const input of inputs) {
+      // Asking accepts directly makes sure the input was refused by a rule, not by a typing error.
+      const reason = valueOf(accepts(`[${input}]`));
+      expect(reason, `accepts allows: ${input}`).toEqual(expect.stringMatching(/\S/));
+      expect(run(input), input).toEqual({ kind: 'invalid', reason });
+    }
   });
 
   if (puzzle.verdict === 'clean' && !fuzz) {
