@@ -16,3 +16,4 @@
 - [ ] The spec settles every input that `accepts` allows
 - [ ] `exampleInput` does not reveal the bug
 - [ ] The tests prove the verdict: a `breakingInput` for `bug`, a generator for `clean`
+- [ ] Inputs just outside the spec are listed in `outsideSpec`, and each is rejected
