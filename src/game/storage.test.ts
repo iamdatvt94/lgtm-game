@@ -88,6 +88,7 @@ describe('a save from an earlier build', () => {
     const storage = memory(text);
     const without = [puzzles[0]!, puzzles[2]!];
     expect(loadDaily(without, storage)).toBeNull();
+    expect(storage().getItem('lgtm.daily')).toBe(text);
     // A build that has the puzzle again still reads the save.
     expect(loadDaily(puzzles, storage)).toEqual(shift);
   });
