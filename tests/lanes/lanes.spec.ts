@@ -126,6 +126,40 @@ for (const width of [1280, 360]) {
   });
 }
 
+for (const size of ['bench', 'evidence']) {
+  test(`no empty strip under the lanes: ${size}`, async ({ page }) => {
+    await page.goto(`lanes.html?only=value-split&size=${size}`);
+    const height = (selector: string) =>
+      page.locator(selector).evaluate((element) => element.getBoundingClientRect().height);
+    const drawn = await height('.lanes-paper > svg');
+    expect(await height('.lanes-paper')).toBeCloseTo(drawn, 1);
+    expect(await height('.lanes')).toBeCloseTo(drawn, 1);
+  });
+}
+
+test('forced colours keep the paper, the machine and the text on them', async ({ page }) => {
+  await page.goto('lanes.html?only=marks-split&size=evidence');
+  const colours = () =>
+    page.evaluate(() => {
+      const of = (selector: string, property: string) =>
+        getComputedStyle(document.querySelector(selector)!).getPropertyValue(property);
+      return [
+        of('.lanes', 'background-color'),
+        of('.sketch', 'background-color'),
+        of('.lanes .place', 'fill'),
+        of('rect.old', 'fill'),
+        of('.sketch text', 'fill'),
+        of('.lanes-key', 'color'),
+        of('.lanes-key .yes', 'fill'),
+        of('.lanes-key .no', 'stroke'),
+      ];
+    });
+  const normal = await colours();
+  await page.emulateMedia({ forcedColors: 'active' });
+  expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+  expect(await colours()).toEqual(normal);
+});
+
 test('a new width lays the lanes out again', async ({ page }) => {
   await page.goto('lanes.html?only=marks-split');
   await page.setViewportSize({ width: 360, height: 740 });

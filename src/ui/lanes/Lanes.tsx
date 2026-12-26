@@ -47,7 +47,7 @@ export function Lanes({ result, drawing, size = 'bench', play = false, ...events
   return (
     <div className={large && !phone ? 'lanes large' : 'lanes'} data-state={state}>
       <p className="lanes-said">{run?.said}</p>
-      <div ref={paper} aria-hidden="true">
+      <div className="lanes-paper" ref={paper} aria-hidden="true">
         {width > 0 && <Copies run={run} width={width} lane={lane} />}
       </div>
       {large && lanes?.kind === 'marks' && (

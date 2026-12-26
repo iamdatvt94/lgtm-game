@@ -5,6 +5,8 @@
   /* The drawing measures this box, so the drawing must not widen it. */
   min-width: 0;
   overflow: hidden;
+  /* Paper and machine keep their colours, like a photo, and so does the text on them. */
+  forced-color-adjust: none;
 }
 
 .lanes {
@@ -15,12 +17,10 @@
   background: var(--paper);
 }
 
-:is(.lanes, .sketch) > svg {
+:is(.lanes-paper, .sketch) > svg {
   display: block;
   width: 100%;
   height: auto;
-  /* Paper keeps its colours, like a photo. */
-  forced-color-adjust: none;
 }
 
 .lanes-said {
@@ -92,6 +92,11 @@
 
 .lanes .bracket {
   font-weight: 400;
+}
+
+/* The text without its mark, which makes room for the marked one when the lanes part. */
+.lanes .unmarked {
+  opacity: 0;
 }
 
 .lanes .changed {
@@ -230,6 +235,6 @@
 @media (forced-colors: active) {
   .lanes,
   .sketch {
-    border: 1px solid;
+    border: 1px solid CanvasText;
   }
 }
