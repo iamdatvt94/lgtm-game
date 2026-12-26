@@ -19,6 +19,7 @@ export function puzzleDiffs() {
       filter: { id: REQUEST },
       async handler(id) {
         const file = id.slice(0, -'?diff'.length);
+        // Vite marks `runnerImport` as experimental, so check this when you upgrade Vite.
         // Runs the file again on every load, so that an edit shows at once in development.
         const { module, dependencies } =
           /** @type {{ module: Record<string, Puzzle>, dependencies: string[] }} */ (

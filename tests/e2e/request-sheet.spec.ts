@@ -31,25 +31,39 @@ test('copying the diff gives the new code only', async ({ page, context }) => {
   });
 });
 
-test('changed lines are marked by a sign and by words', async ({ page }) => {
+test('changed lines are marked by a sign and by words, and show all the code', async ({ page }) => {
   await startShift(page);
   const { before, after } = await onDesk(page);
-  const lines = page.getByRole('list', { name: 'Changes, line by line' }).getByRole('listitem');
-  const read = (kind: string) =>
-    lines.evaluateAll(
-      (items, name) =>
-        items.filter((item) => item.className === name).map((item) => item.textContent),
-      kind,
-    );
+  const items = page.getByRole('list', { name: 'Changes, line by line' }).getByRole('listitem');
+  const lines = await items.evaluateAll((nodes) =>
+    nodes.map((node) => ({ kind: node.className, text: node.textContent })),
+  );
+  /** The code of one version. Every changed line must start with its sign and its word. */
+  const version = (changed: string, prefix: string) =>
+    lines
+      .filter(({ kind }) => kind === 'same' || kind === changed)
+      .map(({ kind, text }) => {
+        if (kind === 'same') return text;
+        expect(text.slice(0, prefix.length)).toBe(prefix);
+        return text.slice(prefix.length);
+      })
+      .join('\n');
 
-  const removed = await read('removed');
-  const added = await read('added');
-  const same = await read('same');
-  expect(removed.length + added.length).toBeGreaterThan(0);
-  for (const line of removed) expect(line).toMatch(/^−Removed: /);
-  for (const line of added) expect(line).toMatch(/^\+Added: /);
-  expect(removed.length + same.length).toBe(before.split('\n').length);
-  expect(added.length + same.length).toBe(after.split('\n').length);
+  expect(lines.some(({ kind }) => kind !== 'same')).toBe(true);
+  expect(version('removed', '−Removed: ')).toBe(before);
+  expect(version('added', '+Added: ')).toBe(after);
+});
+
+test('the request shows the whole spec and the signature with its types', async ({ page }) => {
+  await startShift(page);
+  const { spec, fn, params } = await onDesk(page);
+  const [lead, ...rules] = spec.split(/\n+/);
+  await expect(page.locator('.request .must p')).toHaveText(lead!);
+  await expect(page.locator('.request .rules li')).toHaveText(
+    rules.map((rule) => rule.replace(/^- /, '')),
+  );
+  const signature = params.map(({ name, type }) => `${name}: ${type}`).join(', ');
+  await expect(page.locator('.request .rules code')).toHaveText(`${fn}(${signature})`);
 });
 
 test('the request reads in the same order on every screen', async ({ page }) => {

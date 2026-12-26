@@ -187,8 +187,11 @@ Live drawings need values before Run, but player input must never be evaluated i
 subset of JavaScript literals, so it never disagrees with the sandbox:
 
 - decimal numbers without leading zeros or `_`, with an optional single minus sign
-- strings with only the escapes `\n`, `\t`, `\\`, `\'` and `\"`
-- `true`, `false`, `null`, `undefined`, `NaN`, `Infinity`, and arrays of these
+- strings with only the escapes that the sandbox itself writes: `\n`, `\t`, `\r`, `\b`, `\f`, `\\`, `\"`, `\u` with four
+  digits, and also `\'`
+- `true`, `false`, `null`, `undefined`, `NaN`, `Infinity`, and arrays and objects of these. A key is a plain name, a
+  string or `["a string"]`, and never `__proto__`
+- at most 2,000 characters and 10 levels
 
 Anything else gives `null`, shows the "Still typing" sentence, and still runs in the sandbox. A test compares the
 parser with the sandbox's canonical `input` on generated text. The engine returns results as text, and the same parser
@@ -198,9 +201,9 @@ reads them, never `eval` or `Function`.
 // src/drawings/types.ts
 export interface Drawing {
   /** Draws what the player typed, before Run. Arguments are NOT validated. */
-  input?(...args: any[]): Sketch | null;
+  input?(...args: unknown[]): Sketch | null;
   /** Draws one returned value. Called once per lane. */
-  output?(value: any): Print | null;
+  output?(value: unknown): Print | null;
 }
 export type Sketch =
   | { kind: 'timeline'; at: number[]; unit: string; ruler?: number; aside?: string }
@@ -251,7 +254,7 @@ PR 1 lands first. PRs 2 to 7 then run in parallel and own the files listed. PRs 
 | 1   | Tokens, base styles, `Drawing` types; split `styles.css` into one file per component                               | `src/ui/styles/*`, `src/drawings/types.ts`              | none                            |
 | 2   | Literal parser, helpers, automatic drawing, tests                                                                  | `src/drawings/*` except types                           | 1                               |
 | 3   | `Sketch` and `Lanes` renderers, printing and skipping                                                              | `src/ui/lanes/*`                                        | 1                               |
-| 4   | Request sheet and diff: new order, canary and mint, gutter. Hidden words such as "Removed" stay out of copied text | `RequestSheet`, `Diff`, `diffEditor`, their CSS         | 1                               |
+| 4   | Request sheet and diff: new order, canary and mint, gutter. Hidden words such as "Removed" stay out of copied text | `RequestSheet`, `Diff`, their CSS                       | 1                               |
 | 5   | Sound                                                                                                              | `src/sound/*`                                           | none                            |
 | 6   | Bar, world slot, intro, company name                                                                               | `src/ui/shell/*`, `Intro`                               | 1, world API                    |
 | 7   | Museum pages                                                                                                       | `src/ui/museum/*`                                       | 1, 3, and the decision log (#8) |
