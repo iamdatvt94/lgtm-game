@@ -1,0 +1,548 @@
+/* Carbon-copy paperwork on a dark green desk. White, yellow and pink are the three copies. */
+:root {
+  --desk: #24403a;
+  --on-desk: #e6eee8;
+  --paper: #fcfdf9;
+  --yellow: #f7e697;
+  --pink: #f7cdd2;
+  --ink: #18231f;
+  --form: #14564a;
+  --rule: #8fb3a8;
+  --red: #a31526;
+  --added: #dff0c4;
+  --removed: #fbdad6;
+  --sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: 1rem/1.5 var(--sans);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+pre {
+  margin: 0;
+}
+
+/* Leaves the stamp or the desk bar in view when a heading receives focus. */
+:is(h1, h2)[tabindex] {
+  scroll-margin-top: 9rem;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+code,
+pre,
+textarea {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid #1d4fc4;
+  outline-offset: 2px;
+}
+
+/* Paper */
+
+.sheet {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+  padding: 1rem 1.25rem 1.5rem;
+  background: var(--paper);
+  /* The other two copies, still attached underneath. */
+  box-shadow:
+    4px 4px 0 var(--yellow),
+    8px 8px 0 var(--pink);
+}
+
+.sheet > * {
+  min-width: 0;
+}
+
+.sheet.canary {
+  background: var(--yellow);
+  box-shadow: 4px 4px 0 var(--pink);
+}
+
+.sheet.pink {
+  background: var(--pink);
+  box-shadow: none;
+}
+
+.form-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--form);
+  color: var(--form);
+  font-size: 0.875rem;
+}
+
+.lead {
+  max-width: 60ch;
+  font-size: 1.0625rem;
+}
+
+/* Buttons */
+
+button {
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--form);
+  border-radius: 0;
+  background: transparent;
+  color: var(--form);
+  font: 700 1rem/1.25 var(--sans);
+  cursor: pointer;
+}
+
+button:hover {
+  background: #14564a1f;
+}
+
+button.primary {
+  background: var(--form);
+  color: var(--paper);
+}
+
+button.primary:hover {
+  background: #0c3d34;
+}
+
+/* Buttons also lock for a moment when a screen appears. That should not flicker. */
+.running button {
+  border-style: dashed;
+  cursor: progress;
+}
+
+/* Intro and final report */
+
+.intro,
+.report {
+  display: grid;
+  align-items: center;
+  max-width: 46rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 1.5rem 0.75rem;
+}
+
+.intro h1 {
+  font-size: clamp(2rem, 1.1rem + 4.6vw, 3.75rem);
+}
+
+.rates {
+  border-top: 1px solid var(--rule);
+}
+
+.rates > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rates dd {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.start,
+.share > div,
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.start p {
+  flex: 1 1 14rem;
+}
+
+/* Review desk */
+
+.desk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem 0;
+  color: var(--on-desk);
+}
+
+.funds {
+  margin-left: auto;
+}
+
+.funds b {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.funds span {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gain {
+  background: var(--yellow);
+}
+
+.loss {
+  background: var(--pink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .funds span {
+    transform-origin: right;
+    animation: land 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem) scale(1.8);
+    }
+  }
+}
+
+@media (max-width: 59.99rem) {
+  .desk-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 0 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--desk);
+    font-size: 0.875rem;
+  }
+
+  .desk-bar strong,
+  .shift-name {
+    display: none;
+  }
+
+  .funds b {
+    font-size: 1.125rem;
+  }
+}
+
+.desk {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem 2rem 0.75rem;
+}
+
+@media (min-width: 60rem) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    align-items: start;
+  }
+
+  .slip {
+    position: sticky;
+    top: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+  }
+}
+
+.fields {
+  border: 1px solid var(--rule);
+}
+
+.fields > div {
+  padding: 0.4rem 0.75rem 0.6rem;
+}
+
+.fields > div + div {
+  border-top: 1px solid var(--rule);
+}
+
+.fields dd {
+  max-width: 75ch;
+  white-space: pre-line;
+}
+
+dt,
+label {
+  color: var(--form);
+  font-size: 0.875rem;
+}
+
+.slip form {
+  display: grid;
+  gap: 0.6rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px dashed var(--rule);
+}
+
+textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 2px solid var(--form);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  /* Below 16px, iOS zooms the page when the field gets focus. */
+  font-size: 1rem;
+  resize: vertical;
+}
+
+.slip p {
+  font-size: 0.9375rem;
+}
+
+.probe-result:empty {
+  display: none;
+}
+
+.probe-result {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.comparison {
+  border: 1px solid currentcolor;
+}
+
+.comparison > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.comparison > div + div {
+  border-top: 1px solid var(--rule);
+}
+
+.comparison code {
+  white-space: pre-wrap;
+}
+
+.differs {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.decision {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.decision p + button {
+  margin-top: 0.6rem;
+}
+
+/* Verdict */
+
+.stamp {
+  justify-self: start;
+  padding: 0.1rem 0.7rem;
+  border: 4px double currentcolor;
+  color: var(--form);
+  font-weight: 800;
+  rotate: -3deg;
+}
+
+.slip .stamp {
+  /* One word that cannot wrap, so large text must still fit a narrow screen. */
+  font-size: min(1.75rem, 10vw);
+}
+
+.pink .stamp {
+  color: var(--red);
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.change b {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.incident {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: var(--red);
+  color: #fff;
+}
+
+.proof {
+  padding: 0.6rem;
+  border: 1px solid currentcolor;
+}
+
+/* Final report */
+
+.recap {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recap li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.recap span {
+  flex: 1 1 9rem;
+}
+
+.recap b {
+  flex: 0 1 5.5rem;
+}
+
+.recap b:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .recap span {
+    flex-basis: 100%;
+  }
+
+  .recap b {
+    flex: 1 1 auto;
+  }
+}
+
+.bad {
+  color: var(--red);
+}
+
+.share {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--form);
+}
+
+.after p {
+  flex: 1 1 100%;
+}
+
+/* Diff. The long selectors outrank the styles CodeMirror injects. */
+
+.diff {
+  border: 1px solid var(--rule);
+}
+
+.diff > :is(h3, pre) {
+  padding: 0.5rem 0.75rem;
+}
+
+.diff .cm-editor.cm-focused {
+  outline: none;
+}
+
+.diff .cm-scroller {
+  font: 0.875rem/1.6 var(--mono);
+}
+
+.diff .cm-content {
+  padding: 0.5rem 0;
+}
+
+.diff :is(.cm-line, .cm-deletedLine) {
+  position: relative;
+  padding: 0 0.75rem 0 1.75rem;
+}
+
+.diff .cm-deletedChunk {
+  padding: 0;
+  background: none;
+}
+
+.diff .cm-editor .cm-content .cm-changedLine {
+  background: var(--added);
+}
+
+.diff .cm-editor .cm-content .cm-deletedLine {
+  background: var(--removed);
+}
+
+.diff :is(.cm-changedLine, .cm-deletedLine)::before {
+  position: absolute;
+  left: 0.6rem;
+  content: '+';
+  font-weight: 700;
+}
+
+.diff .cm-deletedLine::before {
+  content: '−';
+}
+
+.diff .cm-editor .cm-content .cm-changedText {
+  background: #b4da84;
+}
+
+.diff .cm-editor .cm-content .cm-deletedText {
+  background: #f3aea7;
+}

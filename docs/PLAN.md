@@ -16,10 +16,15 @@ For each one you read the spec, the agent's message and the diff, then choose:
 | **Probe**: run an input, up to 3 misses | Break it: `+$20,000`      | Each miss: `-$2,000`   |
 | **Block without proof**                 | `-$10,000`                | `-$10,000`             |
 
-The company starts with $250,000. At $0 or less the shift ends early. Invalid input is free. A proof
-ends the review immediately. After three misses only Approve and Block remain.
+The company starts with $250,000. At $0 or less the shift ends early. A proof ends the
+review immediately. After three misses only Approve and Block remain.
 
-Everyone gets the same order on the same UTC date. The result can be copied as text without spoilers.
+Three probes are free and do not count as a miss: invalid input, an input already tried on the same
+request, and the example input. The example cannot reveal a bug, and running it teaches how probing
+works.
+
+Everyone gets the same order on the same UTC date. The result can be copied as text: right
+and wrong calls only, because amounts would tell others which requests are buggy.
 
 ## Rules that keep it honest
 
