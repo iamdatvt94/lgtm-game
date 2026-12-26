@@ -1,0 +1,53 @@
+{
+  "about": [
+    "Size limits for the built site. `pnpm check:size` reads this file after `pnpm build`.",
+    "Sizes are gzip at the default level, in kB of 1000 bytes. Vite prints slightly larger numbers, because it uses another gzip.",
+    "`target` is the goal in docs/ARCHITECTURE.md. `limit` is what CI enforces today.",
+    "A limit starts at the measured size plus 1 %, rounded down to 0.1 kB, or at the target when the group is already under it.",
+    "Lower a limit in the pull request that makes its group smaller. Say why in the pull request if you raise one.",
+    "`sources` are source files, or folders ending in `/`: the files built from them belong to the group.",
+    "`chunks` are names of built chunks without the hash. `files` are files in dist that have no source, such as index.html.",
+    "A built file that no rule names belongs to the group of the files that load it. A file that fits no group fails the check."
+  ],
+  "manifest": ".vite/manifest.json",
+  "groups": [
+    {
+      "id": "first-screen",
+      "name": "First screen: HTML, JS, CSS",
+      "target": 30,
+      "limit": 229.9,
+      "note": "Measured 227.70 kB when the check was added. It holds React, CodeMirror (133.00 kB, fetched while the first screen shows) and the puzzle content (about 17 kB).",
+      "files": ["index.html", "favicon.svg"],
+      "sources": ["index.html", "src/ui/"],
+      "chunks": []
+    },
+    {
+      "id": "puzzles",
+      "name": "Puzzle content, in its own file",
+      "target": 30,
+      "limit": 30,
+      "files": [],
+      "sources": ["src/puzzles/"],
+      "chunks": []
+    },
+    {
+      "id": "engine",
+      "name": "Engine",
+      "target": 260,
+      "limit": 260,
+      "note": "Measured 250.19 kB when the check was added, which is under the target.",
+      "files": [],
+      "sources": ["src/engine/"],
+      "chunks": []
+    },
+    {
+      "id": "world",
+      "name": "World code, loaded afterwards",
+      "target": 200,
+      "limit": 200,
+      "files": [],
+      "sources": ["src/world/"],
+      "chunks": []
+    }
+  ]
+}

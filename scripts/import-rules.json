@@ -1,0 +1,105 @@
+{
+  "about": [
+    "Who may import what. `pnpm check:imports` reads this file and fails when a file breaks a rule.",
+    "The rules come from the table in AGENTS.md and from 'Imports, checked in CI' in docs/ARCHITECTURE.md.",
+    "A zone is a folder or a file. A file may always import files of its own zone.",
+    "`mayImport` lists what else it may import. `how` is one of:",
+    "  any (the default), types (only `import type`), types-or-dynamic (`import type` or `import()`), none.",
+    "When two entries match, the longer `from` wins. `in: tests` limits an entry to test files.",
+    "`packages` lists the npm packages a zone may use. `*` means any package, `node:*` means the modules built into Node.",
+    "A zone whose folder does not exist yet simply has nothing to check.",
+    "A file under `everyFileNeedsARule` that is in no zone fails, so a new folder cannot arrive without a rule."
+  ],
+  "sourceExtensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
+  "skipFolders": [".git", "node_modules", "dist", "coverage", "test-results", "playwright-report"],
+  "everyFileNeedsARule": ["src", "tests"],
+  "tests": {
+    "about": [
+      "A file is a test when its name ends in one of `nameEndsWith`, or when one of its folders has a name in `folders`.",
+      "Tests may import `src/puzzles` and `src/engine` from any zone, and any package.",
+      "The browser tests have zones of their own: `tests/e2e` may also import `src/game`, and `tests/world` may import `src/world`.",
+      "A file that is not a test may not import a test."
+    ],
+    "nameEndsWith": [".test.ts", ".test.tsx", ".spec.ts"],
+    "folders": ["tests", "test-support"],
+    "mayImport": [{ "from": "src/puzzles" }, { "from": "src/engine" }],
+    "packages": "*"
+  },
+  "zones": [
+    {
+      "name": "src/engine",
+      "paths": ["src/engine"],
+      "mayImport": [{ "from": "src/puzzles/types.ts", "how": "types" }],
+      "packages": ["@jitl/quickjs-wasmfile-release-sync", "quickjs-emscripten-core"]
+    },
+    {
+      "name": "src/puzzles",
+      "paths": ["src/puzzles"],
+      "mayImport": [{ "from": "src/engine", "in": "tests" }, { "from": "src/drawings" }],
+      "packages": []
+    },
+    {
+      "name": "src/game",
+      "paths": ["src/game"],
+      "mayImport": [{ "from": "src/puzzles" }, { "from": "src/engine/types.ts", "how": "types" }],
+      "packages": []
+    },
+    {
+      "name": "src/ui",
+      "paths": ["src/ui"],
+      "mayImport": [{ "from": "src" }, { "from": "src/world", "how": "types-or-dynamic" }],
+      "packages": "*"
+    },
+    {
+      "name": "src/world",
+      "paths": ["src/world"],
+      "mayImport": [],
+      "packages": ["three"]
+    },
+    {
+      "name": "src/drawings",
+      "paths": ["src/drawings"],
+      "mayImport": [
+        { "from": "src", "how": "types" },
+        { "from": "src/world", "how": "none" }
+      ],
+      "packages": []
+    },
+    {
+      "name": "src/sound",
+      "paths": ["src/sound"],
+      "mayImport": [],
+      "packages": []
+    },
+    {
+      "name": "src/main.tsx, the entry",
+      "paths": ["src/main.tsx"],
+      "mayImport": [{ "from": "src/ui" }],
+      "packages": ["react", "react-dom"]
+    },
+    {
+      "name": "tests/e2e",
+      "paths": ["tests/e2e"],
+      "mayImport": [{ "from": "src/game" }],
+      "packages": "*"
+    },
+    {
+      "name": "tests/engine",
+      "paths": ["tests/engine"],
+      "mayImport": [],
+      "packages": "*"
+    },
+    {
+      "name": "tests/world",
+      "paths": ["tests/world"],
+      "mayImport": [{ "from": "src/world" }],
+      "packages": "*"
+    },
+    {
+      "name": "the build setup",
+      "paths": ["scripts", "vite.config.ts", "playwright.config.ts", "playwright.engine.config.ts"],
+      "mayImport": [{ "from": "src/puzzles" }, { "from": "src/engine" }],
+      "packages": "*"
+    }
+  ]
+}
