@@ -76,6 +76,7 @@ function direct(
   let set = build();
   let size = { width: 0, height: 0 };
   let cut = false;
+  let disposed = false;
   let act: { event: Act; start: number; before: Look } | null = null;
 
   /** Everything the seed decides. Only a different company needs a new one. */
@@ -219,7 +220,12 @@ function direct(
     async prepare(): Promise<void> {
       // Without this extension there is nothing to wait for, and Three.js would log a warning.
       if (!renderer.getContext().getExtension('KHR_parallel_shader_compile')) return;
-      await renderer.compileAsync(set.scene, set.camera);
+      // A new seed throws away the shaders being waited for, and brings its own.
+      let compiled;
+      while (compiled !== set && !disposed) {
+        compiled = set;
+        await renderer.compileAsync(compiled.scene, compiled.camera);
+      }
     },
 
     /** Whether anything changed. */
@@ -240,6 +246,8 @@ function direct(
       // A mark that was not there yet has nothing to pick up from.
       if (set.mark?.id !== mark) set.newest.scale.setScalar(0);
       if (set.drawn) set.blend.hold(set.drawn);
+      set.cotton.hold();
+      set.sheets.hold();
       act = reducedMotion ? null : { event: known, start: now, before };
     },
 
@@ -252,17 +260,25 @@ function direct(
       const { cast, cotton, sheets, newest, mark, history, materials } = set;
       const change = act ? ease(span(time, ...act.event.change)) : 1;
       let look = mixLook(act?.before ?? set.look, set.look, change);
+      const picked = act ? ease(span(time, 0, PICK_UP)) : 1;
       const idle = reducedMotion ? 0 : now;
       cotton.clear();
       sheets.clear();
       newest.scale.setScalar(1);
       materials.uniforms.uSpot.value.w = 0;
       rest(cast, layout, look, idle);
-      drawCotton(cotton, layout, look, history, idle);
+      drawCotton(cotton, layout, set.blend.look(look, picked), history, idle);
+      cotton.loosen();
+      sheets.loosen();
       drawConfetti(sheets, layout, act ? 0 : look.dawn);
       act?.event.play(time, { cast, layout, history, look, cotton, sheets, shine: set.shine, newest: mark && { mark, mesh: newest } }); // prettier-ignore
 
-      if (act) look = set.blend.towards(look, ease(span(time, 0, PICK_UP)));
+      if (act) {
+        look = set.blend.look(look, picked);
+        set.blend.move(picked);
+        cotton.fade(1 - picked);
+        sheets.fade(1 - picked);
+      }
       set.drawn = look;
 
       groundCast(set.contacts, cast);
@@ -274,6 +290,7 @@ function direct(
     },
 
     dispose(): void {
+      disposed = true;
       set.dispose();
       renderer.dispose();
     },

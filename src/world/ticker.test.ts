@@ -5,6 +5,8 @@ import { createTicker, type Pace } from './ticker';
 let lag = 16;
 let hidden = false;
 let changed: () => void;
+/** What the browser says about the canvas: at first in any case, then whenever it changes. */
+let report: (isIntersecting: boolean) => void;
 
 beforeEach(() => {
   lag = 16;
@@ -14,6 +16,9 @@ beforeEach(() => {
   vi.stubGlobal('requestAnimationFrame', (run: () => void) => setTimeout(run, lag));
   vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id));
   vi.stubGlobal('IntersectionObserver', class {
+    constructor(run: (entries: { isIntersecting: boolean }[]) => void) {
+      report = (isIntersecting) => run([{ isIntersecting }]);
+    }
     observe() {}
     disconnect() {}
   }); // prettier-ignore
@@ -30,8 +35,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function idling(ready: Promise<unknown> = Promise.resolve()) {
-  const draw = vi.fn<(seconds: number) => Pace>(() => 'idle');
+async function idling(ready: Promise<unknown> = Promise.resolve(), pace: Pace = 'idle') {
+  const draw = vi.fn<(seconds: number) => Pace>(() => pace);
   const ticker = createTicker({} as HTMLCanvasElement, ready, draw);
   /** Frames drawn in this many milliseconds. */
   const during = async (time: number) => {
@@ -59,6 +64,25 @@ test('stopping before it is ready is final', async () => {
   ticker.stop();
   settle();
   expect(await during(1000)).toBe(0);
+});
+
+test('a still picture is drawn once, however late the browser says it can be seen', async () => {
+  const { ticker, during } = await idling(Promise.resolve(), 'still');
+  expect(await during(100)).toBe(1);
+  report(true);
+  expect(await during(1000)).toBe(0);
+  ticker.wake();
+  expect(await during(1000)).toBe(1);
+});
+
+test('nothing is drawn while scrolled away, and what changed there is drawn on return', async () => {
+  const { ticker, during } = await idling(Promise.resolve(), 'still');
+  report(false);
+  expect(await during(1000)).toBe(0);
+  ticker.wake();
+  expect(await during(1000)).toBe(0);
+  report(true);
+  expect(await during(1000)).toBe(1);
 });
 
 test('idling stops where every frame is slow, and events still draw', async () => {
