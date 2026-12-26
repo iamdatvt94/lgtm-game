@@ -1,0 +1,46 @@
+name: Puzzle idea
+description: Suggest a pull request for players to review.
+labels: [puzzle]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issues are public, so anyone can read the answer you write here.** To keep the discussion short, you can open a pull request with the finished puzzle instead. CONTRIBUTING.md explains how. The answer will be public there too.
+  - type: textarea
+    id: spec
+    attributes:
+      label: What should the function do?
+      description: Include which inputs are valid, and what happens at the edges.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What does the agent change?
+      description: Code before and after, if you have it.
+      render: js
+    validations:
+      required: true
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Is the change buggy or clean?
+      options:
+        - Buggy
+        - Clean, but looks suspicious
+    validations:
+      required: true
+  - type: textarea
+    id: proof
+    attributes:
+      label: Proof (spoiler)
+      description: For a buggy change, a valid input that breaks it. For a clean change, why it is safe.
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you submit
+      options:
+        - label: I understand that this answer is public, and I have the right to share this code under the MIT License.
+          required: true
