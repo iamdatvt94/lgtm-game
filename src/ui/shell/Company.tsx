@@ -14,6 +14,8 @@ export interface CompanyProps {
   shift: GameState;
   /** Practice leaves no trace, so the company stays as the daily shift left it. */
   daily: GameState;
+  /** How often the player ran both versions. */
+  probes: number;
 }
 
 /** What Three.js asks for. The first request for a context decides, and this one comes first. */
@@ -25,7 +27,7 @@ const QUIET = 150;
  * The 3D company, or a cut-out of it. The page is complete with the cut-out: the 3D code comes when
  * the browser has nothing better to do, and may fail to come, fail to start, or stop at any time.
  */
-export function Company({ screen, name, log, shift, daily }: CompanyProps) {
+export function Company({ screen, name, log, shift, daily, probes }: CompanyProps) {
   const state = companyFacts(log, name, endingOf(daily));
   const [request, misses] =
     shift.status === 'intro' ? [0, 0] : [currentIndex(shift), shift.tried.length];
@@ -46,6 +48,10 @@ export function Company({ screen, name, log, shift, daily }: CompanyProps) {
     latest.current = { screen, state, request, misses };
     director.current?.show(latest.current);
   });
+
+  useEffect(() => {
+    if (probes > 0) director.current?.probe();
+  }, [probes]);
 
   useEffect(() => {
     const element = canvas.current!;

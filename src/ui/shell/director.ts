@@ -10,8 +10,11 @@ export interface Scene {
   misses: number;
 }
 
-/** The approve stamp is held this long, for good and bad code alike. */
-export const HOLD = 520;
+/**
+ * The page holds a decision back until its stamp or the lanes have told it, so there is no wait for
+ * that here. The screen can change a moment before the log is read again, and this bridges that.
+ */
+export const HOLD = 40;
 /** Longer than any act of the world. */
 export const ACT = 2900;
 
@@ -84,6 +87,10 @@ export function createDirector(world: World, canvas: HTMLCanvasElement, first: S
       if (hold !== 0) return;
       if (decided) hold = window.setTimeout(play, HOLD);
       else play();
+    },
+    /** The robots look up when both versions run. It never replaces a decision that still plays. */
+    probe() {
+      if (hold === 0 && performance.now() >= free) world.apply({ type: 'probing' });
     },
     stop() {
       clearTimeout(hold);

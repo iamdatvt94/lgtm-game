@@ -1,0 +1,529 @@
+/* The machine beside the paper. Here the player types an input, runs it, and decides. */
+
+.bench {
+  display: grid;
+  gap: 10px;
+  padding: var(--space-12) var(--space-16) var(--space-16);
+  border: 1px solid var(--machine-line);
+  border-radius: var(--radius-machine);
+  background: var(--machine);
+  color: var(--on-desk);
+}
+
+.bench :is(button, h2, .note b) {
+  font-family: var(--display);
+}
+
+.bench > *,
+.bench li {
+  min-width: 0;
+}
+
+.bench > form {
+  display: contents;
+}
+
+.bench :focus-visible {
+  outline-color: #fff;
+}
+
+.bench small {
+  display: block;
+  font: 400 var(--text-14) / 1.3 var(--body);
+}
+
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-12);
+}
+
+.ask label {
+  color: inherit;
+  font-size: var(--text-20);
+}
+
+.ask p {
+  color: var(--quiet-on-desk);
+  font-size: var(--text-14);
+}
+
+/* The slip of paper that holds the input and its drawing */
+.typed {
+  min-width: 0;
+  padding: var(--space-8) 0;
+  background: var(--paper);
+  color: var(--form);
+}
+
+.call {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 var(--space-12);
+  font: var(--text-16) / 1.5 var(--mono);
+}
+
+.call span {
+  max-width: 50%;
+  padding: 0.4375rem 0;
+}
+
+.call textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 7rem;
+  padding: 0.375rem var(--space-4);
+  border-width: 0 0 2px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.bench textarea:focus-visible {
+  outline-color: var(--focus);
+  outline-offset: -3px;
+}
+
+.drawn-input {
+  min-height: 6.5rem;
+  margin-top: var(--space-8);
+}
+
+.drawn-input p {
+  padding: var(--space-8) var(--space-12) 0;
+}
+
+.run {
+  min-height: 3.25rem;
+  padding: 0.375rem var(--space-12);
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: var(--ink);
+  font-size: var(--text-20);
+}
+
+.run:hover {
+  background: #ffd670;
+}
+
+.bench button {
+  border-radius: var(--radius-button);
+  font-weight: 600;
+}
+
+.narrow {
+  display: none;
+}
+
+.running .run,
+.running .decide button {
+  cursor: progress;
+}
+
+.running .run {
+  opacity: 0.7;
+}
+
+/* Room for the lanes from the start, so that nothing moves when they arrive or part. */
+.copies {
+  min-height: 7.5rem;
+}
+
+.plain .copies,
+.plain .drawn-input {
+  display: none;
+}
+
+.note {
+  min-height: 1.5rem;
+}
+
+.note code {
+  color: var(--quiet-on-desk);
+}
+
+/* The picture shows the whole result, unless it says that a part is cut. */
+.bench:has(.lanes:not([data-cut])) .full {
+  display: none;
+}
+
+.clues {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bench .clues button {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 2.125rem;
+  padding: 0.375rem var(--space-12);
+  border-width: 0 0 0 5px;
+  border-radius: 0;
+  background: var(--paper);
+  font: var(--text-14) / 1.35 var(--mono);
+  text-align: left;
+}
+
+.bench .clues button:hover {
+  background: #fff;
+}
+
+.spent .clues button {
+  cursor: default;
+}
+
+.clues span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clues span:first-child {
+  color: var(--ink);
+}
+
+.decide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--machine-line);
+}
+
+.decide h2 {
+  grid-column: 1 / -1;
+  font-size: var(--text-16);
+}
+
+/* Heard, but not seen, while the field above says what to do. */
+.bench:not(.spent) .decide h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.decide button {
+  min-height: 2.75rem;
+  padding: 0.375rem var(--space-8);
+  border-color: var(--on-desk);
+  color: var(--on-desk);
+}
+
+.decide button:hover {
+  background: #ffffff1a;
+}
+
+.decide .approve {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.decide .approve:hover {
+  background: #dfe9e2;
+}
+
+/* Approve stamps the part of the request that is on the screen. */
+.approval {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.approval .stamp {
+  position: sticky;
+  top: 40vh;
+  width: fit-content;
+  margin: 7rem var(--space-24) 0 auto;
+  padding: var(--space-12) 1.6rem var(--space-8);
+  border-radius: 3px;
+  background: var(--paper);
+  font: 700 var(--text-44) / 1.1 var(--display);
+  rotate: -6deg;
+}
+
+/* Beside the request: everything in one column that stays in view */
+@media (min-width: 1100px) {
+  .bench {
+    position: sticky;
+    top: var(--space-16);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+}
+
+/* Short laptops: the drawing and the lanes give way before the decision does. */
+@media (min-width: 1100px) and (max-height: 760px) {
+  .bench {
+    top: var(--space-8);
+    gap: var(--space-8);
+    max-height: calc(100vh - 1rem);
+    padding-block: var(--space-8) var(--space-12);
+  }
+
+  .drawn-input {
+    min-height: 4.125rem;
+  }
+
+  .copies {
+    min-height: 6rem;
+  }
+
+  .decide {
+    padding-top: var(--space-8);
+  }
+}
+
+/* Small screens: docked over the end of the page, so that the code and the controls are both in view.
+   The lanes take the place of the drawing, and the dock keeps its height. */
+@media (max-width: 1099.98px) {
+  .bench {
+    grid-template: 'typed run' 'typed decide' 1fr 'note clues' / minmax(0, 1fr) min(21.25rem, 46%);
+    gap: 10px var(--space-16);
+    padding: var(--space-12) var(--space-24);
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+
+  .bench.ran {
+    grid-template-areas: 'typed run' 'copies decide' 'note clues';
+  }
+
+  .bench.spent {
+    grid-template: 'copies decide' 'note clues' / minmax(0, 1fr) min(21.25rem, 46%);
+  }
+
+  .ask {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .typed {
+    grid-area: typed;
+  }
+
+  .run {
+    grid-area: run;
+  }
+
+  .copies {
+    grid-area: copies;
+  }
+
+  .note {
+    grid-area: note;
+  }
+
+  .clues {
+    grid-area: clues;
+    align-content: start;
+  }
+
+  .decide {
+    grid-area: decide;
+    align-content: start;
+    gap: var(--space-8);
+    padding: 0;
+    border: 0;
+  }
+
+  .drawn-input {
+    min-height: 7.625rem;
+  }
+
+  .ran .drawn-input,
+  .bench:not(.ran) .copies {
+    display: none;
+  }
+}
+
+@media (max-width: 1099.98px) and (min-height: 480.02px),
+  (max-width: 1099.98px) and (orientation: portrait) {
+  .bench {
+    position: fixed;
+    z-index: 2;
+    inset: auto 0 var(--keyboard, 0);
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  /* The dock must not cover the end of the page, or what has the focus. */
+  .desk:has(.bench) {
+    padding-bottom: calc(var(--dock, 15rem) + var(--space-24));
+  }
+
+  :root:has(.bench) {
+    scroll-padding-bottom: calc(var(--dock, 15rem) + var(--space-8));
+  }
+}
+
+@media (max-width: 699.98px) {
+  .bench {
+    grid-template: 'note note' 'typed run' 'clues clues' 'decide decide' / minmax(0, 1fr) min(
+        6.5rem,
+        42%
+      );
+    gap: var(--space-8);
+    padding: 10px var(--space-12) max(10px, env(safe-area-inset-bottom));
+  }
+
+  .bench.ran {
+    grid-template-areas: 'copies copies' 'note note' 'typed run' 'clues clues' 'decide decide';
+  }
+
+  .bench.spent {
+    grid-template: 'copies' 'note' 'clues' 'decide' / minmax(0, 1fr);
+  }
+
+  .typed {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    padding: 6px 0;
+  }
+
+  .call {
+    padding: 0 10px;
+  }
+
+  .call span {
+    display: none;
+  }
+
+  .call textarea {
+    max-height: 4rem;
+  }
+
+  .drawn-input {
+    min-height: 5.5rem;
+    margin: 0;
+  }
+
+  .drawn-input p {
+    padding: var(--space-4) 10px;
+    font-size: var(--text-14);
+  }
+
+  .run {
+    padding: var(--space-4);
+    font-size: var(--text-16);
+  }
+
+  .wide {
+    display: none;
+  }
+
+  .narrow {
+    display: block;
+  }
+
+  .copies {
+    min-height: 5.25rem;
+  }
+
+  .note {
+    min-height: 0;
+    font-size: var(--text-14);
+  }
+
+  .note:empty {
+    display: none;
+  }
+
+  /* One row that scrolls sideways, so that the clues do not push the code away. */
+  .clues {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .clues li {
+    flex: none;
+    max-width: 72%;
+  }
+
+  .bench .clues button {
+    display: block;
+    min-height: 2.75rem;
+    padding: var(--space-4) 10px;
+  }
+
+  .clues span {
+    display: block;
+  }
+
+  /* The keyboard is open: the rest of the screen belongs to the code. */
+  .typing :is(.clues, .decide) {
+    display: none;
+  }
+
+  .approval .stamp {
+    top: 30vh;
+    margin-right: var(--space-12);
+    font-size: min(var(--text-28), 9vw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .run:active,
+  .running .run {
+    translate: 0 4px;
+  }
+
+  .run {
+    transition: translate var(--time-press);
+  }
+
+  .approval .stamp {
+    animation: land var(--time-stamp) var(--ease-land) both;
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      rotate: -11deg;
+      scale: 1.7;
+    }
+
+    45% {
+      opacity: 1;
+    }
+  }
+
+  /* The bench becomes the slip with the result. Everything else changes at once. */
+  .bench,
+  .slip {
+    view-transition-name: bench;
+  }
+
+  ::view-transition-group(bench) {
+    overflow: clip;
+    animation-duration: var(--time-morph);
+  }
+
+  ::view-transition-old(bench),
+  ::view-transition-new(bench) {
+    height: 100%;
+    animation-duration: var(--time-morph);
+    object-fit: none;
+    object-position: top;
+  }
+
+  ::view-transition-old(root) {
+    display: none;
+  }
+
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

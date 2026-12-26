@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { currentDaily } from '../game/daily';
 import { loadLog, openLog } from '../game/logStorage';
 import { cleanName, loadName, saveName } from '../game/name';
@@ -10,6 +10,7 @@ import { puzzles } from '../puzzles';
 import { companyName } from '../world/name';
 import { FinalReport } from './FinalReport';
 import { Intro } from './Intro';
+import { loadPictures } from './bench/pictures';
 import { ReviewDesk } from './ReviewDesk';
 import { Bar } from './shell/Bar';
 import type { Screen } from './shell/facts';
@@ -62,8 +63,23 @@ export function App() {
     });
   };
 
-  const practising = practice.status !== 'intro';
-  const shift = practising ? practice : daily;
+  const [probes, setProbes] = useState(0);
+  // The first screen is complete without them, and the first run is better with them.
+  useEffect(() => void loadPictures().catch(() => {}), []);
+
+  // A decision is saved at once, but the page must not tell it before the lanes or the stamp do. Until
+  // then every part of the page shows how things were.
+  const now = { daily, practice, log };
+  const [held, setHeld] = useState<typeof now | null>(null);
+  const latest = useRef(now);
+  useLayoutEffect(() => {
+    latest.current = now;
+  });
+  const shown = held ?? now;
+
+  const practising = shown.practice.status !== 'intro';
+  const shift = practising ? shown.practice : shown.daily;
+  const dispatch = practising ? dispatchPractice : dispatchDaily;
 
   const screen = screenOf(shift);
   const request = shift.status === 'intro' ? 0 : currentIndex(shift);
@@ -85,7 +101,14 @@ export function App() {
   return (
     <>
       <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift} />
-      <WorldSlot screen={screen} name={company} log={log} shift={shift} daily={daily} />
+      <WorldSlot
+        screen={screen}
+        name={company}
+        log={shown.log}
+        shift={shift}
+        daily={shown.daily}
+        probes={probes}
+      />
       {shift.status === 'intro' ? (
         <Intro company={company} onRename={rename} onStart={startDaily} />
       ) : shift.status === 'finished' ? (
@@ -97,7 +120,16 @@ export function App() {
           onLeavePractice={() => dispatchPractice({ type: 'leave' })}
         />
       ) : (
-        <ReviewDesk shift={shift} dispatch={practising ? dispatchPractice : dispatchDaily} />
+        <ReviewDesk
+          shift={shift}
+          dispatch={dispatch}
+          commit={(action) => {
+            setHeld(latest.current);
+            dispatch(action);
+          }}
+          reveal={() => setHeld(null)}
+          onProbe={() => setProbes((count) => count + 1)}
+        />
       )}
     </>
   );

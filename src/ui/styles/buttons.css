@@ -20,9 +20,3 @@ button.primary {
 button.primary:hover {
   background: #0c3d34;
 }
-
-/* Buttons also lock for a moment when a screen appears. That should not flicker. */
-.running button {
-  border-style: dashed;
-  cursor: progress;
-}

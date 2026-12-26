@@ -36,7 +36,8 @@ function describeArgs(outcome: Outcome): string {
   return outcome.type === 'return' ? clip(outcome.args.slice(1, -1)) : 'Unknown: the call failed';
 }
 
-function clip(text: string): string {
+/** Short enough to show and to store. */
+export function clip(text: string): string {
   const extra = text.length - MAX_LENGTH;
   return extra > 0 ? `${text.slice(0, MAX_LENGTH)}… (${extra} more characters)` : text;
 }
