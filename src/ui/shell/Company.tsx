@@ -3,7 +3,7 @@ import type { DecisionLog } from '../../game/log';
 import { currentIndex, type GameState } from '../../game/shift';
 import { createDirector, type Scene } from './director';
 import { describe } from './describe';
-import { companyFacts, endingOf, type Screen } from './facts';
+import { companyFacts, type Screen } from './facts';
 import { StillCompany } from './StillCompany';
 
 export interface CompanyProps {
@@ -28,7 +28,7 @@ const QUIET = 150;
  * the browser has nothing better to do, and may fail to come, fail to start, or stop at any time.
  */
 export function Company({ screen, name, log, shift, daily, probes }: CompanyProps) {
-  const state = companyFacts(log, name, endingOf(daily));
+  const state = companyFacts(log, name, daily);
   const [request, misses] =
     shift.status === 'intro' ? [0, 0] : [currentIndex(shift), shift.tried.length];
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -71,7 +71,29 @@ export function Company({ screen, name, log, shift, daily, probes }: CompanyProp
           onDrawn: () => setDrawn(true),
           onLost: () => stop(),
         });
-        const directing = createDirector(world, element, latest.current);
+        let ended = false;
+        // Ready before the director starts, because starting can fail too.
+        stop = () => {
+          stop = () => {};
+          ended = true;
+          director.current?.stop();
+          director.current = null;
+          setDrawn(false);
+          try {
+            world.dispose();
+          } catch {
+            // Nothing uses it any more.
+          }
+        };
+        const directing = createDirector(world, element, latest.current, {
+          still,
+          onFail(error) {
+            // For developers and the browser tests. The player just sees the cut-out again.
+            console.error(error);
+            stop();
+          },
+        });
+        if (ended) return;
         director.current = directing;
 
         let timer = 0;
@@ -83,15 +105,12 @@ export function Company({ screen, name, log, shift, daily, probes }: CompanyProp
         observer.observe(element);
         // The pixel ratio can change without the size.
         addEventListener('resize', settle);
+        const leave = stop;
         stop = () => {
-          stop = () => {};
           clearTimeout(timer);
           observer.disconnect();
           removeEventListener('resize', settle);
-          directing.stop();
-          director.current = null;
-          world.dispose();
-          setDrawn(false);
+          leave();
         };
       } catch {
         // The cut-out is already there, and the game does not need more.
@@ -110,7 +129,7 @@ export function Company({ screen, name, log, shift, daily, probes }: CompanyProp
     };
   }, [still]);
 
-  const { label, list } = describe(state, screen);
+  const { label, list } = describe(state, screen, shift === daily);
   return (
     <>
       <div role="img" aria-label={label} className={drawn ? 'drawn' : undefined}>

@@ -256,14 +256,131 @@ test('a reload keeps the same company, from the first visit', async ({ page }) =
   expect(await seed()).toBe(first);
 });
 
-test('practice does not touch the company', async ({ page }) => {
+test('practice does not touch the company, nor repeat its old news', async ({ page }) => {
   await startShift(page);
   await finishShift(page);
   const words = await facts(page).allInnerTexts();
+  const label = (await picture(page).getAttribute('aria-label'))!;
+  expect(label).toMatch(/ at dawn\.$/);
+  const unchanged = async () => {
+    await expect(facts(page)).toHaveText(words);
+    await expect(picture(page)).toHaveAttribute('aria-label', label);
+  };
   await button(page, 'Practice in random order').click();
-  await decideCorrectly(page);
-  await nextButton(page).click();
-  await expect(facts(page)).toHaveText(words);
+  await unchanged();
+  while ((await onDesk(page)).verdict !== 'bug') {
+    await decideCorrectly(page);
+    await unchanged();
+    await nextButton(page).click();
+  }
+  await button(page, 'Approve').click();
+  await expect(page.getByText('You approved a bug.')).toBeVisible();
+  await unchanged();
+});
+
+test('names with every letter reach the roof, also after a reload', async ({ page }) => {
+  await page.goto('/');
+  await in3D(page);
+  for (const name of ['Vercel', 'JQV']) {
+    await field(page).fill('');
+    await field(page).pressSequentially(name);
+    await expect(barName(page)).toHaveText(name);
+    // Long enough for the new sign to be drawn.
+    await page.waitForTimeout(400);
+    await in3D(page);
+    await page.reload();
+    await in3D(page);
+    await expect(barName(page)).toHaveText(name);
+  }
+});
+
+for (const [part, breakIt] of [
+  [
+    'drawing',
+    () => {
+      const broken = () => {
+        throw new Error('broken on purpose');
+      };
+      Object.assign(WebGL2RenderingContext.prototype, { drawElements: broken, drawArrays: broken });
+    },
+  ],
+  [
+    'a change of size',
+    () => {
+      Object.defineProperty(document.querySelector('canvas'), 'width', {
+        get: () => 1,
+        set() {
+          throw new Error('broken on purpose');
+        },
+      });
+    },
+  ],
+] as const) {
+  test(`when ${part} breaks the world, the game goes on with the cut-out`, async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/');
+    await in3D(page);
+    await page.evaluate(breakIt);
+    await button(page, 'Start the shift').click();
+    await expect(slot(page).locator('.drawn')).toHaveCount(0);
+    await asCutOut(page);
+    await expect(title(page)).toBeFocused();
+    await decideCorrectly(page);
+    await expect(facts(page)).toHaveCount(2);
+    await nextButton(page).click();
+    await expect(page.getByText(`Request 2 of ${queueLength}`)).toBeVisible();
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('broken on purpose');
+    problems.length = 0;
+  });
+}
+
+test('a name that is not allowed changes nothing, and an invisible one counts as none', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const first = await barName(page).innerText();
+  await field(page).fill('Acme');
+  await field(page).fill('Ac\u0007me');
+  await expect(barName(page)).toHaveText('Acme');
+  await field(page).blur();
+  await expect(field(page)).toHaveValue('Acme');
+  expect(await page.evaluate((key) => localStorage.getItem(key), NAME_KEY)).toBe('Acme');
+
+  await field(page).fill('x'.repeat(MAX_NAME_LENGTH - 1) + '🚀');
+  await expect(barName(page)).toHaveText('x'.repeat(MAX_NAME_LENGTH - 1));
+  await field(page).fill('\u200b\u2060');
+  await expect(barName(page)).toHaveText(first);
+});
+
+test('the company reacts when storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    });
+  });
+  await startShift(page);
+  while ((await onDesk(page)).verdict !== 'bug') {
+    await decideCorrectly(page);
+    await nextButton(page).click();
+  }
+  await button(page, 'Approve').click();
+  await expect(picture(page)).toHaveAttribute('aria-label', /Smoke is coming out of one room\.$/);
+  await expect(facts(page).filter({ hasText: '1 outage has left a mark.' })).toHaveCount(1);
+});
+
+test('with forced colours the current slip still stands out from the page', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active', colorScheme: 'light' });
+  await startShift(page);
+  const [slip, paper] = await page.evaluate(() => [
+    getComputedStyle(document.querySelector('.slips .now path')!).fill,
+    getComputedStyle(document.body).backgroundColor,
+  ]);
+  expect(slip).not.toBe(paper);
 });
 
 test('a full shift needs only the keyboard', async ({ page }) => {

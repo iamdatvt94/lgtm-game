@@ -128,3 +128,25 @@
     background: var(--desk);
   }
 }
+
+/* The page may be white here, so a slip is an outline, and the current one is filled. */
+@media (forced-colors: active) {
+  .slips path:first-child {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 1.5;
+  }
+
+  .slips path,
+  .slips .waiting path {
+    stroke: CanvasText;
+  }
+
+  .slips .now path:first-child {
+    fill: CanvasText;
+  }
+
+  .slips .now path:not(:first-child) {
+    stroke: Canvas;
+  }
+}

@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { cleanName, loadName, MAX_NAME_LENGTH, NAME_KEY, saveName } from './name';
+import { cleanName, fitName, isBlank, loadName, MAX_NAME_LENGTH, NAME_KEY, saveName } from './name';
 
 function memory(initial: string | null = null) {
   const values = new Map<string, string>();
@@ -37,6 +37,9 @@ describe('cleanName', () => {
     ['a DEL character', 'Ac\u007fme', null],
     ['a C1 control character', 'Ac\u0085me', null],
     ['a line separator', 'Ac\u2028me', null],
+    ['only invisible characters', '\u200b\u2060\u3164\u2800\ufe0f', null],
+    ['half an emoji', 'Acme \ud83d', null],
+    ['a joined emoji', '👩‍🚀', '👩‍🚀'],
     ['a number', 7, null],
     ['null', null, null],
   ])('%s', (_name, value, expected) => {
@@ -57,6 +60,23 @@ describe('cleanName', () => {
   });
 });
 
+describe('fitName', () => {
+  it.each([
+    ['Acme', 'Acme'],
+    ['x'.repeat(40), 'x'.repeat(32)],
+    ['x'.repeat(31) + '🚀', 'x'.repeat(31)],
+    ['x'.repeat(29) + '👩‍🚀', 'x'.repeat(29)],
+  ])('cuts %s between characters', (text, name) => {
+    expect(fitName(text)).toBe(name);
+    expect(cleanName(fitName(text))).toBe(name);
+  });
+});
+
+it('knows which text cannot be seen', () => {
+  expect(['', ' ', '\u200b', '\u202e \u00ad'].every(isBlank)).toBe(true);
+  expect(['a', '.', '🚀', '\u0001'].some(isBlank)).toBe(false);
+});
+
 describe('the saved name', () => {
   it('is absent until the player chooses one', () => {
     expect(loadName(memory().storage)).toBeNull();
@@ -69,7 +89,7 @@ describe('the saved name', () => {
     expect(loadName(storage)).toBe('Acme');
   });
 
-  it.each([null, '', '   '])('is removed by %j', (blank) => {
+  it.each([null, '', '   ', '\u200b'])('is removed by %j', (blank) => {
     const { values, storage } = memory('Acme');
     expect(saveName(blank, storage)).toBe(true);
     expect(values.has(NAME_KEY)).toBe(false);

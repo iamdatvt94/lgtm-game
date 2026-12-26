@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { currentDaily } from '../game/daily';
 import { loadLog, openLog } from '../game/logStorage';
-import { cleanName, loadName, saveName } from '../game/name';
+import { cleanName, isBlank, loadName, saveName } from '../game/name';
 import { dailyQueue, puzzlesInEffect, shiftNumber, shuffledQueue } from '../game/queue';
 import { SHIFT_LENGTH } from '../game/rules';
 import { currentIndex, INTRO, reduce, type Action, type GameState } from '../game/shift';
@@ -93,7 +93,7 @@ export function App() {
 
   const rename = (name: string) => {
     const clean = cleanName(name);
-    if (clean === null && name.trim() !== '') return;
+    if (clean === null && !isBlank(name)) return;
     // When storage refuses, the name lasts until the page closes.
     saveName(clean);
     setChosenName(clean);

@@ -29,7 +29,8 @@ export default defineConfig({
   // and the deployment removes it, because the page never asks for it.
   build: {
     manifest: true,
-    // Every browser that runs WebGL 2 also knows `modulepreload`, so it needs no stand-in.
+    // `modulepreload` only saves time: a browser without it asks for the puzzles a moment later. So
+    // the page does not carry a stand-in for it.
     modulePreload: { polyfill: false },
     rolldownOptions: {
       output: {

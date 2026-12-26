@@ -18,7 +18,7 @@
       "name": "First screen: HTML, JS, CSS",
       "target": 30,
       "limit": 81.8,
-      "note": "Measured 81.06 kB when the puzzles got a file of their own and the bar, the world slot and the new intro arrived. Before that the group held the puzzles too: 103.18 kB, against 104.62 kB for both groups now.",
+      "note": "Measured 81.31 kB when the puzzles got a file of their own and the bar, the world slot and the new intro arrived. Before that the group held the puzzles too: 103.18 kB, against 104.87 kB for both groups now.",
       "files": ["index.html", "favicon.svg"],
       "sources": ["index.html", "src/ui/"],
       "chunks": []

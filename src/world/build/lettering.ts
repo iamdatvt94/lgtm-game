@@ -2,9 +2,9 @@
 const GLYPHS: Record<string, string> = {
   A: '111101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110',
   E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101',
-  I: '111010010010111', K: '101101110101101', L: '100100100100111', M: '1000111011101011000110001',
-  N: '1000111001101011001110001', O: '111101101101111', P: '110101110100100', R: '110101110101101',
-  S: '011100010001110', T: '111010010010010', U: '101101101101111', W: '1000110001101011101110001',
+  I: '111010010010111', J: '001001001101111', K: '101101110101101', L: '100100100100111', M: '1000111011101011000110001',
+  N: '1000111001101011001110001', O: '111101101101111', P: '110101110100100', Q: '111101101111001', R: '110101110101101',
+  S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '1000110001101011101110001',
   X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
   0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111',
   4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001010010',
@@ -50,8 +50,7 @@ const ROOF = 12;
 const PLAIN: Readonly<Record<string, string>> = { Đ: 'D', Ø: 'O', Ł: 'L', Æ: 'AE', Œ: 'OE' };
 
 /**
- * What the sign says for a name: as many whole words as fit, in the plain capitals and digits that
- * the sign maker has. A name with none of those gets the letters that every pull request here gets.
+ * What the sign says for a name: as many whole words as fit, using only what `GLYPHS` can spell. A name with none of those gets the letters that every pull request here gets.
  */
 export function roofName(name: string): string {
   const words = name
@@ -59,7 +58,8 @@ export function roofName(name: string): string {
     .replace(/[\p{M}'’.]/gu, '')
     .toUpperCase()
     .replace(/[ĐØŁÆŒ]/g, (letter) => PLAIN[letter]!)
-    .split(/[^A-Z0-9]+/)
+    .replace(/./gsu, (character) => (character in GLYPHS ? character : ' '))
+    .split(' ')
     .filter((word) => word !== '');
   let sign = (words.shift() ?? 'LGTM').slice(0, ROOF);
   for (const word of words) {

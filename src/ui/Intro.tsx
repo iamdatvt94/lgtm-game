@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatChange } from '../game/money';
-import { MAX_NAME_LENGTH } from '../game/name';
+import { fitName } from '../game/name';
 import { BLOCKED, BROKEN, MISS, SHIFT_LENGTH, SHIPPED } from '../game/rules';
 
 interface Props {
@@ -49,13 +49,14 @@ export function Intro({ company, onRename, onStart }: Props) {
         <label htmlFor="company">Name your company</label>
         <input
           id="company"
-          maxLength={MAX_NAME_LENGTH}
           autoComplete="off"
           spellCheck={false}
           value={draft ?? company}
           onChange={({ target }) => {
-            setDraft(target.value);
-            onRename(target.value);
+            // `maxLength` would cut an emoji in half.
+            const name = fitName(target.value);
+            setDraft(name);
+            onRename(name);
           }}
           // The field ends up with the name that is in use, also after a name that is not allowed.
           onBlur={() => setDraft(null)}

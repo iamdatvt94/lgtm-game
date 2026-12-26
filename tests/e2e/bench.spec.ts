@@ -1,8 +1,7 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   advanceTo,
   button,
-  expect,
   expectBalance,
   missesFor,
   onDesk,

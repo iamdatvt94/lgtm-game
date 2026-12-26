@@ -30,7 +30,7 @@ export interface WorldOptions {
   reducedMotion: boolean;
   /** The first picture has been drawn. Until then the canvas is transparent. */
   onDrawn?: () => void;
-  /** The GPU context is gone. The world has stopped; dispose of it and show something else. */
+  /** The GPU context is gone, or a picture could not be drawn. The world has stopped; dispose of it and show something else. */
   onLost: () => void;
 }
 

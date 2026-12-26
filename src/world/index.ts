@@ -19,11 +19,17 @@ export function createWorld(
   function begin() {
     try {
       return createTicker(canvas, stage.prepare(), (now) => {
-        const busy = stage.draw(now);
-        onDrawn?.();
-        onDrawn = undefined;
-        if (busy) return 'busy';
-        return reducedMotion ? 'still' : 'idle';
+        try {
+          const busy = stage.draw(now);
+          onDrawn?.();
+          onDrawn = undefined;
+          if (busy) return 'busy';
+          return reducedMotion ? 'still' : 'idle';
+        } catch (error) {
+          console.error(error);
+          lost();
+          return 'still';
+        }
       });
     } catch (error) {
       stage.dispose();

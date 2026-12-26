@@ -16,7 +16,8 @@ const at = (scene: Partial<Scene>, state: Partial<WorldState> = {}): Scene => ({
 });
 
 /** Keeps the facts as the real world does, and writes down what it is told. */
-function stage(first: Scene) {
+function stage(first: Scene, still = false) {
+  const onFail = vi.fn();
   const told: string[] = [];
   let state = first.state;
   const world: World = {
@@ -39,9 +40,12 @@ function stage(first: Scene) {
       return heights[canvas.className.slice(3)] ?? 130;
     },
   };
-  const director = createDirector(world, canvas as unknown as HTMLCanvasElement, first);
+  const director = createDirector(world, canvas as unknown as HTMLCanvasElement, first, {
+    still,
+    onFail,
+  });
   told.length = 0;
-  return { told, director, state: () => state };
+  return { told, director, world, onFail, state: () => state };
 }
 
 beforeEach(() => {
@@ -133,7 +137,7 @@ test.each([
 test('what another tab did meanwhile is shown without a play', () => {
   const { told, director } = stage(at({}));
   director.show(at({ request: 2 }, { decisions: decide('caught', 'blocked') }));
-  expect(told).toEqual(['review-started', 'jump']);
+  expect(told).toEqual(['jump', 'review-started']);
 });
 
 test('a new name is a jump, and nothing is told after stop', () => {
@@ -145,3 +149,57 @@ test('a new name is a jump, and nothing is told after stop', () => {
   vi.advanceTimersByTime(HOLD + ACT);
   expect(told).toEqual(['jump']);
 });
+
+test('with reduced motion nothing waits', () => {
+  const { told, director } = stage(at({}), true);
+  const decided = { decisions: decide('caught') };
+  director.show(at({ screen: 'proof' }, decided));
+  expect(told).toEqual(['resize', 'decision 1/0']);
+  director.show(at({ request: 1 }, decided));
+  expect(told.slice(2)).toEqual(['resize', 'review-started']);
+});
+
+test('a miss made while the last decision still plays is told afterwards', () => {
+  const { told, director } = stage(at({}));
+  const decided = { decisions: decide('caught') };
+  director.show(at({ screen: 'proof' }, decided));
+  vi.advanceTimersByTime(HOLD);
+  director.show(at({ request: 1 }, decided));
+  director.show(at({ request: 1, misses: 1 }, decided));
+  told.length = 0;
+  vi.advanceTimersByTime(ACT);
+  expect(told).toEqual(['miss']);
+});
+
+test('stop also forgets what waits for a decision to play out', () => {
+  const { told, director } = stage(at({}));
+  const decided = { decisions: decide('caught') };
+  director.show(at({ screen: 'proof' }, decided));
+  vi.advanceTimersByTime(HOLD);
+  director.show(at({ request: 1 }, decided));
+  told.length = 0;
+  director.stop();
+  vi.advanceTimersByTime(ACT * 2);
+  expect(told).toEqual([]);
+});
+
+test('a new shift changes the health before its first review is told', () => {
+  const { told, director } = stage(at({ screen: 'intro' }, { health: 0.1 }));
+  director.show(at({}, { health: 0.6 }));
+  expect(told).toEqual(['resize', 'jump', 'review-started']);
+});
+
+test.each(['apply', 'setState', 'resize'] as const)(
+  'a world whose %s throws is reported',
+  (call) => {
+    const { director, world, onFail } = stage(at({}));
+    world[call] = () => {
+      throw new Error('broken');
+    };
+    // The first call comes from the page, and the later one from a timer.
+    director.show(at({ request: 1, misses: 1 }, { health: 0.1 }));
+    director.show(at({ screen: 'proof', request: 1 }, { decisions: decide('caught') }));
+    vi.advanceTimersByTime(HOLD);
+    expect(onFail).toHaveBeenCalled();
+  },
+);
