@@ -141,7 +141,7 @@ describe('judge', () => {
     expect(performance.now() - start).toBeLessThan(1_000);
   });
 
-  it('passes only canonical text on, whatever the literal does', () => {
+  it('passes only canonical text on, whatever the literal does', async () => {
     const calls = '{ [{ toString: []["pop"] }]: 1 }';
     expect(run(breakOut(JSON.stringify(`[${calls}]`)))).toMatchObject({
       kind: 'same',
@@ -150,7 +150,7 @@ describe('judge', () => {
 
     const tokens = ['[', ']', '{ ', ' }', ', ', ': ', 'a: ', '-1', '1n', '"a"', '"__proto__"'];
     tokens.push('new Map(', 'new Set(', ')', 'toString: ', '["pop"]', '["constructor"]', 'NaN');
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...tokens), { maxLength: 9 }), (parts) => {
         const result = run(breakOut(JSON.stringify(`[${parts.join('')}]`)));
         if (result.kind === 'invalid') return;
