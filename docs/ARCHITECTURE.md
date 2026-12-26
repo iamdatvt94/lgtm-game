@@ -4,39 +4,59 @@ One agent proposed this design. Another challenged it by building and running th
 
 ## Decisions
 
-| Topic             | Decision                                  | Why                                                                                                   |
-| ----------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Language          | TypeScript                                | The heavy part, running player code, is already WebAssembly. A warm probe takes about 3 ms.           |
-| Interface library | Move from React to Preact                 | A trial cut the main chunk from 79.5 kB to 19.9 kB and passed every browser test.                     |
-| Diff              | Build it at build time, remove CodeMirror | A trial replaced a 131 kB chunk with about 0.7 kB. It also allows a stricter Content-Security-Policy. |
-| 3D company        | Plain Three.js, loaded after the game     | The game must be complete without it, and without WebGL.                                              |
-| Storage           | A decision log in localStorage            | Small and synchronous. IndexedDB is not kept any longer by browsers.                                  |
-| Server            | None                                      | Nothing needs one. Players can edit their own score, and nothing is competitive.                      |
+| Topic             | Decision                                  | Why                                                                                                                            |
+| ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Language          | TypeScript                                | The heavy part, running player code, is already WebAssembly. A warm probe took about 3 ms in Node; browsers were not measured. |
+| Interface library | Move from React to Preact                 | A trial cut the main chunk from 79.5 kB to 19.9 kB and passed every browser test on Preact 10.                                 |
+| Diff              | Build it at build time, remove CodeMirror | A trial replaced a 131 kB chunk with about 0.7 kB. It also allows a stricter Content-Security-Policy.                          |
+| 3D company        | Plain Three.js, loaded after the game     | The game must be complete without it, and without WebGL.                                                                       |
+| Storage           | A decision log in localStorage            | Small and synchronous. IndexedDB is not kept any longer by browsers.                                                           |
+| Server            | None                                      | Nothing needs one. Players can edit their own score, and nothing is competitive.                                               |
 
 Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system for renderers, signed saves.
 
 ## A company for every player
 
 - Everyone reviews the same pull requests on the same day. Only the company is personal, and it gives no advantage.
-- The log of decisions is the truth. The company is derived from a random seed and the log, and is never stored.
+- The log of decisions is the truth. The company is derived from a random 32-bit seed, created once and saved with the log, and the log itself. The company is never stored.
 - Every daily decision counts. Practice may animate the company but is never logged.
-- Each entry keeps the money it changed, because later rule changes must not rewrite the past.
+- The log lives in `src/game`, under its own key beside `lgtm.daily`. An entry is `{ shift, id, outcome, misses, delta }`. `outcome` is `caught`, `shipped-clean`, `shipped-bug` or `blocked`. `delta` is the total change to the balance, misses included. It is stored because later rule changes must not rewrite the past.
+- An entry is identified by `shift` and `id` together, because puzzles repeat. Entries are ordered by shift, then by position in that day's queue.
+- On load, before `lgtm.daily` can be replaced, add its decisions to the log, whatever day they belong to.
+- Check every field of a saved entry, as `storage.ts` does.
 - Before every write, read the log again and merge. The first decision wins. This protects players with two tabs.
 - A save that cannot be read is copied aside, never overwritten. A save from a newer version is read-only.
 
-The world receives facts only. It never receives the pull request under review, because it must not hint at the answer. After any event, `setState` with the same facts must give the same picture. An HTML list shows the same facts for people who cannot see the canvas.
+The world receives facts only. It never receives the pull request under review, because it must not hint at the answer. After any event, `setState` with the same facts must give the same picture. An HTML list shows the same facts for people who cannot see the canvas. `createWorld` throws without WebGL, and the decision ids passed to it are `shift/id`.
 
 ## Same puzzles for everyone
 
-Each puzzle gets a `since` shift, always in the future when it is added, and the list is sorted by id before it is shuffled. Otherwise a release at noon changes that day's shift. Retired puzzles stay in the build so old saves can still be read.
+`Puzzle` gets `since`, the first shift that may use it, and optional `retired`, the first shift that may not. The first eight use `since: 1`. A new puzzle uses a shift that is still in the future when it is merged; otherwise a release at noon changes that day's shift.
+
+The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` is absent or later, sorted by id before shuffling. Practice draws from the same set, so it cannot reveal a future puzzle. Retired puzzles stay in the build so old saves can still be read. A change to a puzzle's behaviour or verdict needs a new id; a typo fix does not.
 
 ## Budgets, checked in CI
 
-| Group                         | Limit  |
-| ----------------------------- | ------ |
-| First screen: HTML, JS, CSS   | 30 kB  |
-| Engine, loaded in advance     | 260 kB |
-| World code, loaded afterwards | 200 kB |
+| Group                                               | Limit  |
+| --------------------------------------------------- | ------ |
+| First screen: HTML, JS, CSS, without puzzle content | 30 kB  |
+| Puzzle content, in its own file                     | 30 kB  |
+| Engine                                              | 260 kB |
+| World code, loaded afterwards                       | 200 kB |
+
+These are targets. The check starts at the size measured when it is added. The pull request that removes CodeMirror or React lowers the limit. A group that does not exist yet passes.
+
+## Imports, checked in CI
+
+`src/world` imports only Three.js and its own files. Only `src/ui` may import `src/world`, and only its types may be imported statically. `src/game` may also import types from `src/engine/types.ts`. Tests and the build plugin may import `src/puzzles` and `src/engine`. Otherwise the table in `AGENTS.md` applies.
+
+## Diff
+
+Render tokens as text, never with `innerHTML`. Use `<ins>` and `<del>`, with `user-select: none` on `<del>`, so that copied text is the new code.
+
+## Preact
+
+Use Preact's own types, not `@types/react`, which allows APIs Preact may lack. Move focus in `useLayoutEffect`: with `useEffect`, focus arrives about a frame later than in React. With the React plugin, edits silently do not appear in development, so replace that plugin.
 
 ## Order of work
 
@@ -53,4 +73,4 @@ Steps 1 to 5 can run in parallel after the first playable game is merged.
 
 Before launch: steps 1 to 8, a test on real phones and in Safari and Firefox, and ten people who play it.
 
-After launch: export and import of a company, then a link to visit one. A shared company must not show which puzzles had bugs.
+After launch: export and import of a company, then a link to visit one. A shared company carries only the seed and the counts of good and bad results, because the same puzzles return on other days.
