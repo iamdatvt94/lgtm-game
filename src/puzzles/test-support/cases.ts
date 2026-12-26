@@ -36,11 +36,44 @@ const requestTimes = fc
     return times;
   });
 
+const DAY_MS = 86_400_000;
+
+/** Date.UTC is the calendar that JavaScript ships with. It reads no clock and no time zone. */
+const lastDayOf = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+/** Real dates only: a day past the end of its month becomes the last day of that month. */
+const dates = fc
+  .tuple(int(2000, 2199, 2023, 2024, 2096, 2100, 2104), int(1, 12, 2, 3), int(1, 31, 2, 28, 29, 30))
+  .map(([year, month, day]) => [year, month, Math.min(day, lastDayOf(year, month))]);
+
+/** Half of the times are spread over the day. The other half sit on, or right next to, a slot start. */
+const slotTimes = fc.oneof(
+  fc.tuple(int(0, 1439, 1, 720), int(1, 240, 2, 7, 15, 30, 60)),
+  fc
+    .tuple(int(1, 240, 2, 7, 15, 30, 60), fc.nat(), fc.constantFrom(-1, 0, 0, 1))
+    .map(([slot, count, nudge]) => {
+      const start = (count % (Math.floor(1439 / slot) + 1)) * slot;
+      return [Math.min(1439, Math.max(0, start + nudge)), slot];
+    }),
+);
+
 /** Keyed by puzzle id. Required for every `clean` puzzle, recommended for the others. */
 export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   'shipping-fee': {
     args: fc.tuple(int(0, 1_000_000, 4999, 5000, 5001), fc.option(int(0, 10_000, 1, 599))),
     oracle: (subtotal: number, override: number | null) => override ?? (subtotal < 5000 ? 599 : 0),
+  },
+
+  'job-start': {
+    args: fc.tuple(int(1, 12, 11), int(0, 59, 1, 30), fc.constantFrom('AM', 'PM')),
+    // Walks the day one hour at a time, and reads each hour the way a 12-hour clock shows it.
+    oracle: (hour: number, minute: number, period: string) => {
+      for (let hour24 = 0; hour24 < 24; hour24++) {
+        const shown = hour24 % 12 === 0 ? 12 : hour24 % 12;
+        if (shown === hour && (hour24 < 12 ? 'AM' : 'PM') === period) return hour24 * 60 + minute;
+      }
+      throw new Error('no such time');
+    },
   },
 
   'quiet-hours': {
@@ -53,11 +86,27 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
     },
   },
 
+  'next-slot': {
+    args: slotTimes,
+    // Walks from one slot start to the next until it reaches the time.
+    oracle: (minute: number, slot: number) => {
+      let start = 0;
+      while (start < minute) start += slot;
+      return start;
+    },
+  },
+
   'location-count': {
     args: fc.tuple(
       fc.array(fc.tuple(int(1, 40, 2, 3), int(1, 120, 2, 99, 100, 101)), { maxLength: 50 }),
     ),
     oracle: (scans: number[][]) => new Set(scans.map((scan) => scan.join('/'))).size,
+  },
+
+  'day-of-year': {
+    args: dates,
+    oracle: (year: number, month: number, day: number) =>
+      (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / DAY_MS + 1,
   },
 
   'worst-dip': {
