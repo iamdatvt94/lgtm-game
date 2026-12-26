@@ -85,7 +85,8 @@ test('an act that interrupts another starts from the picture on screen', async (
     copy.width = canvas.width;
     copy.height = canvas.height;
     const context = copy.getContext('2d', { willReadFrequently: true })!;
-    const stage = createStage(canvas, { ...scenarios['day-7'], seed: 8 }, false);
+    const start = { ...scenarios['day-7'], seed: 8 };
+    const stage = createStage(canvas, start, false);
     const picture = (now: number) => {
       for (let frame = 0; frame < 4; frame++) stage.draw(now);
       context.drawImage(canvas, 0, 0);
@@ -93,17 +94,54 @@ test('an act that interrupts another starts from the picture on screen', async (
     };
     const changed = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
       a.filter((value, index) => Math.abs(value - b[index]!) > 24).length;
-    stage.apply(events.caught, 0);
-    const before = picture(0.8);
-    stage.apply(events.miss, 0.8);
-    const first = changed(before, picture(0.8));
-    const later = changed(before, picture(1.1));
+    const acts = [['caught', 0.8], ['blocked', 1], ['shipped-bug', 1.3], ['shipped-clean', 0.9]] as const; // prettier-ignore
+    const seen = acts.map(([name, at]) => {
+      stage.setState(start);
+      picture(0);
+      stage.apply(events[name], 0);
+      const before = picture(at);
+      stage.apply(events.miss, at);
+      const first = changed(before, picture(at));
+      const later = changed(before, picture(at + 0.3));
+      return { name, first, later };
+    });
     stage.dispose();
-    return { first, later };
+    return seen;
   });
   console.log('interrupted', JSON.stringify(moved));
-  expect(moved.later).toBeGreaterThan(1000);
-  expect(moved.first).toBeLessThan(moved.later / 20);
+  for (const { first, later } of moved) {
+    expect(later).toBeGreaterThan(1000);
+    expect(first).toBeLessThan(later / 20);
+  }
+});
+
+test('paper and smoke in the air shrink away when another act interrupts', async ({ page }) => {
+  await open(page);
+  const seen = await page.evaluate(() => {
+    const { canvas, createStage, scenarios, events } = window.preview;
+    return Object.entries({ blocked: 1, 'shipped-bug': 1.3, 'shipped-clean': 0.9 } as const).map(
+      ([name, at]) => {
+        const start = { ...scenarios['day-7'], seed: 8 };
+        const stage = createStage(canvas, start, false);
+        const triangles = (now: number) => {
+          stage.draw(now);
+          return stage.renderer.info.render.triangles;
+        };
+        triangles(0);
+        stage.apply(events[name as 'blocked'], 0);
+        const before = triangles(at);
+        stage.apply(events.probing, at);
+        const [first, during, after] = [0, 0.1, 0.16].map((age) => triangles(at + age));
+        stage.dispose();
+        return { name, before, first, during, after };
+      },
+    );
+  });
+  console.log('in the air', JSON.stringify(seen));
+  for (const { before, first, during, after } of seen) {
+    expect(first).toBe(before);
+    expect(during).toBeGreaterThan(after!);
+  }
 });
 
 test('the ends of a very wide strip are the colour of the page', async ({ page }) => {
@@ -197,6 +235,42 @@ test('facts it cannot use neither throw nor leave anything behind', async ({ pag
     return { repeated, kept, busy, threw, listeners };
   });
   expect(result).toEqual({ repeated: false, kept: true, busy: false, threw: true, listeners: 0 });
+});
+
+test('a company that arrives while shaders compile is waited for too', async ({ page }) => {
+  test.skip(!!process.env.CI, 'Software rendering cannot compile without blocking.');
+  await open(page);
+  const linked = await page.evaluate(async () => {
+    const { canvas, createStage, scenarios } = window.preview;
+    let links = 0;
+    const { linkProgram } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.linkProgram = function (program) {
+      links++;
+      linkProgram.call(this, program);
+    };
+    /** Programs the first picture still has to compile while the page waits. */
+    const first = async (change: (stage: ReturnType<typeof createStage>) => void) => {
+      const stage = createStage(canvas, { ...scenarios.fresh, seed: 1 }, true);
+      const ready = stage.prepare();
+      change(stage);
+      await ready;
+      links = 0;
+      stage.draw(0);
+      stage.dispose();
+      return links;
+    };
+    const same = await first(() => {});
+    const moved = await first((stage) => stage.setState({ ...scenarios.fresh, seed: 2 }));
+
+    const stage = createStage(canvas, { ...scenarios.fresh, seed: 1 }, true);
+    const ready = stage.prepare();
+    stage.setState({ ...scenarios.fresh, seed: 2 });
+    stage.dispose();
+    links = 0;
+    await ready;
+    return { extra: moved - same, afterDisposal: links };
+  });
+  expect(linked).toEqual({ extra: 0, afterDisposal: 0 });
 });
 
 test('losing the graphics context stops the world and says so once', async ({ page }) => {
