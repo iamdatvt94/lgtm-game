@@ -199,6 +199,42 @@ test('facts it cannot use neither throw nor leave anything behind', async ({ pag
   expect(result).toEqual({ repeated: false, kept: true, busy: false, threw: true, listeners: 0 });
 });
 
+test('a company that arrives while shaders compile is waited for too', async ({ page }) => {
+  test.skip(!!process.env.CI, 'Software rendering cannot compile without blocking.');
+  await open(page);
+  const linked = await page.evaluate(async () => {
+    const { canvas, createStage, scenarios } = window.preview;
+    let links = 0;
+    const { linkProgram } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.linkProgram = function (program) {
+      links++;
+      linkProgram.call(this, program);
+    };
+    /** Programs the first picture still has to compile while the page waits. */
+    const first = async (change: (stage: ReturnType<typeof createStage>) => void) => {
+      const stage = createStage(canvas, { ...scenarios.fresh, seed: 1 }, true);
+      const ready = stage.prepare();
+      change(stage);
+      await ready;
+      links = 0;
+      stage.draw(0);
+      stage.dispose();
+      return links;
+    };
+    const same = await first(() => {});
+    const moved = await first((stage) => stage.setState({ ...scenarios.fresh, seed: 2 }));
+
+    const stage = createStage(canvas, { ...scenarios.fresh, seed: 1 }, true);
+    const ready = stage.prepare();
+    stage.setState({ ...scenarios.fresh, seed: 2 });
+    stage.dispose();
+    links = 0;
+    await ready;
+    return { extra: moved - same, afterDisposal: links };
+  });
+  expect(linked).toEqual({ extra: 0, afterDisposal: 0 });
+});
+
 test('losing the graphics context stops the world and says so once', async ({ page }) => {
   await open(page);
   const lost = await page.evaluate(async () => {

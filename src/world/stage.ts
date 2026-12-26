@@ -76,6 +76,7 @@ function direct(
   let set = build();
   let size = { width: 0, height: 0 };
   let cut = false;
+  let disposed = false;
   let act: { event: Act; start: number; before: Look } | null = null;
 
   /** Everything the seed decides. Only a different company needs a new one. */
@@ -219,7 +220,12 @@ function direct(
     async prepare(): Promise<void> {
       // Without this extension there is nothing to wait for, and Three.js would log a warning.
       if (!renderer.getContext().getExtension('KHR_parallel_shader_compile')) return;
-      await renderer.compileAsync(set.scene, set.camera);
+      // A new seed throws away the shaders being waited for, and brings its own.
+      let compiled;
+      while (compiled !== set && !disposed) {
+        compiled = set;
+        await renderer.compileAsync(compiled.scene, compiled.camera);
+      }
     },
 
     /** Whether anything changed. */
@@ -274,6 +280,7 @@ function direct(
     },
 
     dispose(): void {
+      disposed = true;
       set.dispose();
       renderer.dispose();
     },
