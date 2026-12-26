@@ -226,34 +226,39 @@ const shippedBug: Act = {
 
 /** No reason given, so the paperwork lands on everybody. */
 const blocked: Act = {
-  length: 1.5,
+  length: 1.75,
   change: [0.7, 1.2],
   play(time, set) {
     const { cast, layout, sheets } = set;
     const { archive, office } = layout.rooms;
     const fall = random(layout.seed, 'fall');
-    for (let sheet = 0; sheet < 60; sheet++) {
+    for (let sheet = 0; sheet < 66; sheet++) {
       const room = sheet % 3 ? archive : office;
-      const start = fall.between(0, 0.55);
+      const start = fall.between(0, 0.5);
       const x = room.x + fall.between(0.25, room.width - 0.25);
-      const z = fall.between(1, 2.8);
-      const land = room.y + 0.04 + fall.between(0, 0.35);
+      const z = fall.between(1.2, 2.6);
+      // Half of it slides out of the building and lies about on the pavement.
+      const spills = sheet % 2 === 0;
+      const landZ = spills ? DEPTH + fall.between(0.25, 1.3) : z;
+      const landX = x + (spills ? fall.between(-0.8, 0.8) : 0);
+      const landY = (spills ? 0.05 : room.y + 0.04) + fall.between(0, spills ? 0.12 : 0.35);
       const colour = fall.pick(SHEETS);
       const turn = fall.between(0, 6);
-      const drop = span(time, start, start + 0.42);
+      const drop = span(time, start, start + (spills && room === office ? 0.6 : 0.45));
       if (drop === 0) continue;
       const flutter = (1 - drop) * 1.2;
       sheets.add(
-        x + 0.12 * wave(time, 0.5, turn) * (1 - drop),
-        mix(room.y + 1.65, land, drop * (2 - drop)),
-        z,
-        1.25 * (1 - ease(span(time, 1.2, 1.5))),
+        mix(x, landX, drop) + 0.12 * wave(time, 0.5, turn) * (1 - drop),
+        // Out over the edge first, then down.
+        mix(room.y + 1.6, landY, spills ? drop ** 2 : drop * (2 - drop)),
+        mix(z, landZ, drop * (2 - drop)),
+        2 * (1 - ease(span(time, 1.45, 1.75))),
         colour,
         [flutter * Math.sin(turn + time * 9), turn, flutter * Math.cos(turn + time * 8)],
       );
     }
     pop(set, span(time, 0.75, 1.05));
-    const sulk = ease(span(time, 0.5, 0.75)) * (1 - ease(span(time, 1.25, 1.5)));
+    const sulk = ease(span(time, 0.5, 0.75)) * (1 - ease(span(time, 1.45, 1.75)));
     for (const { head, left, right } of cast.robots) {
       head.rotation.x += 0.42 * sulk;
       head.position.y -= 0.04 * sulk;
