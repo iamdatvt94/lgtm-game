@@ -17,7 +17,9 @@ import {
   timeline,
   token,
   units,
+  visible,
   type Drawing,
+  type Print,
   type Sketch,
 } from './index';
 
@@ -218,6 +220,46 @@ describe('the automatic drawing', () => {
     });
   });
 
+  it('keeps list items whole, so that the first difference is the right one', () => {
+    const long = 'x'.repeat(250);
+    const texts = ['a', 'b'].map((end) => {
+      const print = returned(`["${long}${end}", "${end}"]`);
+      return print.kind === 'list' ? print.items.map(({ text }) => text) : [];
+    });
+    expect(texts).toEqual([
+      [`"${long}a"`, '"a"'],
+      [`"${long}b"`, '"b"'],
+    ]);
+  });
+
+  it('prints the text of the sandbox when it is not one plain value', () => {
+    // The sandbox writes one value, so the parser must never pick one of several, or none.
+    for (const value of ['1, 2', '', '{ ["__proto__"]: 1 }', '5n']) {
+      expect(returned(value)).toEqual({ kind: 'token', text: value });
+    }
+  });
+
+  it('cuts a long aside', () => {
+    const aside = `limit "${'x'.repeat(193)}…`;
+    expect(auto(`[1, 2], "${'x'.repeat(300)}"`, 'a', 'limit')).toMatchObject({
+      kind: 'bars',
+      aside,
+    });
+    expect(bars([1], { aside: 'x'.repeat(201) })).toMatchObject({ aside: `${'x'.repeat(200)}…` });
+  });
+
+  it('writes hidden characters as escapes, before it cuts', () => {
+    expect(visible('a\u202eb\n\u2028\u2029\u200b\x7f\u{e0001} é \u{1f600}')).toBe(
+      'a\\u202eb\\u000a\\u2028\\u2029\\u200b\\u007f\\udb40\\udc01 é \u{1f600}',
+    );
+    expect(token('\u202e'.repeat(100))).toEqual({
+      kind: 'token',
+      text: `${'\\u202e'.repeat(34).slice(0, 200)}…`,
+    });
+    expect(returned('["\u202e"]')).toEqual({ kind: 'list', items: [{ text: '"\\u202e"' }] });
+    expect(auto('"\u202e"', 'a')).toMatchObject({ rows: [{ items: ['"\\u202e"'] }] });
+  });
+
   it('prints calls that failed', () => {
     expect(drawOutput(undefined, { type: 'throw', message: 'TypeError: no' })).toEqual({
       kind: 'token',
@@ -249,6 +291,59 @@ describe('a drawing of a puzzle', () => {
       kind: 'token',
       text: '-1',
     });
+  });
+
+  const long = 'x'.repeat(5_000);
+  it.each<[string, unknown]>([
+    ['an empty object', {}],
+    ['text', 'bars'],
+    ['a number', 7],
+    ['an unknown kind', { kind: 'pie', values: [1] }],
+    ['a promise', Promise.resolve({ kind: 'bars', values: [1] })],
+    ['100,000 bars', { kind: 'bars', values: Array(100_000).fill(1) }],
+    ['bars without values', { kind: 'bars' }],
+    ['holes', { kind: 'bars', values: Array(3) }],
+    ['a wrong aside', { kind: 'bars', values: [1], aside: 5 }],
+    ['a ruler without a length', { kind: 'timeline', at: [1], unit: 's', ruler: NaN }],
+    ['a clock without end', { kind: 'dial', of: Infinity, marks: [{ at: 1, label: 'a' }] }],
+    ['a mark without a label', { kind: 'dial', of: 24, marks: [{ at: 1 }] }],
+    ['too many things', { kind: 'units', count: 1e9, sizes: [1], unit: 'a', container: 'b' }],
+    ['too many rows', { kind: 'cells', rows: Array(9).fill({ name: 'a', items: ['1'] }) }],
+    ['a row without cells', { kind: 'cells', rows: [{ name: 'a' }] }],
+    ['a huge pile', { kind: 'token', text: 'a', pile: 1e9 }],
+    ['huge text', { kind: 'token', text: long }],
+    ['a list of numbers', { kind: 'list', items: [1, 2] }],
+    ['a huge item', { kind: 'list', items: [{ text: long }] }],
+    ['100,000 marks', { kind: 'marks', items: Array(100_000).fill({ on: true, text: '' }) }],
+  ])('is replaced when it returns %s', (_, result) => {
+    const drawing = { input: () => result, output: () => result } as unknown as Drawing;
+    expect(drawInput(drawing, [[3, 1]], ['a'])).toEqual({ kind: 'bars', values: [3, 1] });
+    expect(drawOutput(drawing, { type: 'return', value: '[3, 1]' })).toEqual({
+      kind: 'list',
+      items: [{ text: '3' }, { text: '1' }],
+    });
+  });
+
+  it('is kept as it is when it is sound', () => {
+    const sketches: Sketch[] = [
+      { kind: 'timeline', at: [0, 5], unit: 's', ruler: 60, aside: 'limit 2' },
+      { kind: 'bars', values: [1] },
+      { kind: 'spans', list: [[1, 2]] },
+      { kind: 'dial', of: 24, marks: [{ at: 1, label: 'hour', hand: true }] },
+      { kind: 'units', count: 10, sizes: [2, 5], unit: 'items', container: 'boxes' },
+      { kind: 'cells', rows: [{ name: 'a', items: ['1', '2'] }] },
+    ];
+    for (const sketch of sketches)
+      expect(drawInput({ input: () => sketch }, [1], [])).toEqual(sketch);
+    const prints: Print[] = [
+      { kind: 'marks', items: [{ on: true, text: 'true' }], yes: 'y', no: 'n', each: 'item' },
+      { kind: 'list', items: [{ text: 'a' }] },
+      { kind: 'token', text: 'quiet', icon: 'bell-off' },
+      { kind: 'token', text: '0 boxes', pile: 0 },
+    ];
+    for (const print of prints) {
+      expect(drawOutput({ output: () => print }, { type: 'return', value: '1' })).toEqual(print);
+    }
   });
 
   it('can neither stop the game nor change the automatic drawing', () => {

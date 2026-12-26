@@ -1,8 +1,8 @@
-import { MAX_ITEMS, bars, clip, token } from './helpers';
+import { checkPrint, checkSketch } from './check';
+import { MAX_ITEMS, MAX_ROWS, bars, clip, token, visible } from './helpers';
 import { name, parseArgs, show } from './parse';
 import type { Drawing, Print, Sketch } from './types';
 
-const MAX_ROWS = 8;
 /** Above this, the cells of a printed list are too narrow to read. */
 const MAX_PRINTED = 12;
 /** The longest number that fits under a bar. */
@@ -32,20 +32,31 @@ export function drawInput(
 ): Sketch | null {
   if (args.length === 0 || args.length > MAX_ROWS) return null;
   // The drawing gets a copy, or one that sorts in place would change the automatic picture.
-  return attempt(() => drawing?.input?.(...structuredClone(args))) ?? autoInput(args, names);
+  return (
+    attempt(() => checkSketch(drawing?.input?.(...structuredClone(args)))) ?? autoInput(args, names)
+  );
 }
 
-/** Draws one lane. Its text is what the sandbox said, even when the value cannot be parsed. */
+/**
+ * Draws one lane. A picture can be the same for two different results, because a drawing may leave
+ * things out and long text is cut. So the caller must:
+ *
+ * - part the lanes when the verdict is `different`, and never because the prints differ or agree.
+ *   The prints only say where to part: at the first item that differs, or else at the start.
+ * - take the rows of text beside the lanes from the raw outcome, not from the print.
+ * - compare `outcome.args` to find changed input. This function sees only what was returned.
+ */
 export function drawOutput(drawing: Drawing | undefined, outcome: Outcome): Print {
   if (outcome.type === 'throw') return token(`Throws ${outcome.message}`, 'problem');
   if (outcome.type === 'timeout') return token('Never finishes', 'problem');
   const parsed = parseArgs(outcome.value);
   if (parsed?.length !== 1) return token(outcome.value);
   const [value] = parsed;
-  const custom = attempt(() => drawing?.output?.(structuredClone(value)));
+  const custom = attempt(() => checkPrint(drawing?.output?.(structuredClone(value))));
   if (custom) return custom;
   return Array.isArray(value) && value.length > 0 && value.length <= MAX_PRINTED
-    ? { kind: 'list', items: value.map((item) => ({ text: clip(show(item)) })) }
+    ? // Whole, not cut: the lanes part at the first text that differs, which may be at its end.
+      { kind: 'list', items: value.map((item) => ({ text: visible(show(item)) })) }
     : token(outcome.value);
 }
 
