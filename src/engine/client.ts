@@ -1,8 +1,11 @@
-import type { JudgeRequest, JudgeResult } from './types';
-import type { WorkerReply } from './worker';
+import { TOO_SLOW, type JudgeRequest, type JudgeResult } from './types';
+import type { WorkerReply, WorkerRequest } from './worker';
 
-/** Last resort when the worker itself hangs. Normal infinite loops end inside the sandbox. */
-const WATCHDOG_MS = 15_000;
+/**
+ * How long the worker may stay silent. Ordinary infinite loops end inside the sandbox. This is for
+ * loops in native code, such as `indexOf` on a huge array-like object, which it cannot interrupt.
+ */
+const PATIENCE_MS = { loading: 60_000, input: 3_000, puzzle: 15_000 };
 
 export interface Judge {
   /** Rejects only when the engine is broken. Bad player input resolves to `invalid`. */
@@ -10,7 +13,11 @@ export interface Judge {
   dispose(): void;
 }
 
-type Pending = { resolve(result: JudgeResult): void; reject(error: Error): void; timer: number };
+type Pending = {
+  request: JudgeRequest;
+  resolve(result: JudgeResult): void;
+  reject(error: Error): void;
+};
 
 export function createJudge(
   spawn: () => Worker = () =>
@@ -19,43 +26,78 @@ export function createJudge(
   const pending = new Map<number, Pending>();
   let nextId = 0;
   let worker: Worker | undefined;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
 
-  const reset = (error: Error) => {
+  const watch = (ms: number, onSilence: () => void) => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(onSilence, ms);
+  };
+  const watchLoading = () =>
+    watch(PATIENCE_MS.loading, () => fail(new Error('The sandbox did not load.')));
+
+  const stop = () => {
+    clearTimeout(watchdog);
     worker?.terminate();
     worker = undefined;
-    for (const { reject, timer } of pending.values()) {
-      clearTimeout(timer);
-      reject(error);
-    }
+  };
+
+  const fail = (error: Error) => {
+    stop();
+    for (const { reject } of pending.values()) reject(error);
     pending.clear();
+  };
+
+  const send = (id: number, request: JudgeRequest) => {
+    worker ??= start();
+    worker.postMessage({ id, request } satisfies WorkerRequest);
+  };
+
+  /** Drops a worker that hangs or is broken. The other requests start again in a new one. */
+  const replaceWorker = () => {
+    stop();
+    if (pending.size > 0) watchLoading();
+    for (const [id, { request }] of pending) send(id, request);
   };
 
   const start = () => {
     const created = spawn();
     created.addEventListener('message', ({ data }: MessageEvent<WorkerReply>) => {
-      const request = pending.get(data.id);
-      if (!request) return;
+      const current = pending.get(data.id);
+      // Events that were already queued still arrive after a worker is terminated.
+      if (created !== worker || !current) return;
+      if ('running' in data) {
+        watch(PATIENCE_MS[data.running], () => {
+          pending.delete(data.id);
+          if (data.running === 'input') current.resolve({ kind: 'invalid', reason: TOO_SLOW });
+          else current.reject(new Error('The sandbox stopped responding.'));
+          replaceWorker();
+        });
+        return;
+      }
       pending.delete(data.id);
-      clearTimeout(request.timer);
-      if ('result' in data) request.resolve(data.result);
-      else request.reject(new Error(data.error));
+      if ('error' in data) {
+        current.reject(new Error(data.error));
+        replaceWorker();
+      } else {
+        current.resolve(data.result);
+        if (pending.size > 0) watchLoading();
+        else clearTimeout(watchdog);
+      }
     });
-    created.addEventListener('error', () => reset(new Error('The sandbox failed to start.')));
+    created.addEventListener('error', () => {
+      if (created === worker) fail(new Error('The sandbox failed to start.'));
+    });
     return created;
   };
 
   return {
     judge: (request) =>
       new Promise((resolve, reject) => {
-        worker ??= start();
         const id = nextId++;
-        const timer = setTimeout(
-          () => reset(new Error('The sandbox stopped responding.')),
-          WATCHDOG_MS,
-        ) as unknown as number;
-        pending.set(id, { resolve, reject, timer });
-        worker.postMessage({ id, request });
+        send(id, request);
+        if (pending.size === 0) watchLoading();
+        pending.set(id, { request, resolve, reject });
       }),
-    dispose: () => reset(new Error('The sandbox was closed.')),
+    dispose: () => fail(new Error('The sandbox was closed.')),
   };
 }
