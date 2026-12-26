@@ -1,0 +1,240 @@
+/* The drawing of the input and the two lanes. Loaded with them, after the first screen. */
+
+.lanes,
+.sketch {
+  /* The drawing measures this box, so the drawing must not widen it. */
+  min-width: 0;
+  overflow: hidden;
+  /* Paper and machine keep their colours, like a photo, and so does the text on them. */
+  forced-color-adjust: none;
+}
+
+.lanes {
+  background: var(--machine);
+}
+
+.sketch {
+  background: var(--paper);
+}
+
+:is(.lanes-paper, .sketch) > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lanes-said {
+  unicode-bidi: isolate;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Text. Sizes are in pixels because the whole drawing grows with the reader's text size. */
+:is(.lanes, .sketch) text {
+  fill: var(--ink);
+  font: 14px var(--mono);
+  text-anchor: middle;
+  /* In the order of the characters, and without an effect on the text around it. */
+  direction: ltr;
+  unicode-bidi: isolate-override;
+}
+
+:is(.lanes, .sketch) .from {
+  text-anchor: start;
+}
+
+:is(.lanes, .sketch) .to {
+  text-anchor: end;
+}
+
+.sketch .name {
+  fill: var(--form);
+  font: 600 14px var(--display);
+}
+
+.sketch .scale {
+  fill: var(--form);
+}
+
+.sketch .big {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.lanes .name {
+  font: 600 14px var(--display);
+}
+
+.lanes .out {
+  font-weight: 700;
+}
+
+.lanes .s16 {
+  font-size: 16px;
+}
+
+.lanes .s20 {
+  font-size: 20px;
+}
+
+.lanes .place {
+  fill: var(--on-machine-red);
+  font: 600 14px var(--display);
+}
+
+.lanes .nothing {
+  font: 600 14px var(--display);
+}
+
+.lanes .bracket {
+  font-weight: 400;
+}
+
+/* The text without its mark, which makes room for the marked one when the lanes part. */
+.lanes .unmarked {
+  opacity: 0;
+}
+
+.lanes .changed {
+  fill: var(--red);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.lanes.large .name,
+.lanes.large .place {
+  font-size: 16px;
+}
+
+/* Ink on the drawing */
+.sketch :is(.line, .fine, .hand, .ring, .box) {
+  fill: none;
+  stroke: var(--form);
+  stroke-width: 1.5;
+}
+
+.sketch .fine {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.sketch .hand {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.sketch .box {
+  fill: #fff;
+}
+
+.sketch .fill {
+  fill: var(--form);
+}
+
+.sketch .dot {
+  fill: var(--ink);
+}
+
+.sketch .ring {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+/* The two copies */
+.lanes .old {
+  fill: var(--canary);
+}
+
+.lanes .new {
+  fill: var(--mint);
+}
+
+.lanes .machine {
+  fill: var(--machine);
+}
+
+.lanes .perforation {
+  fill: none;
+  stroke: var(--machine);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.lanes .hot {
+  fill: #fff;
+  stroke: var(--red);
+  stroke-width: 2.5;
+}
+
+.lanes .hot.empty {
+  fill: none;
+  stroke-dasharray: 5 4;
+}
+
+.lanes .yes {
+  fill: var(--ink);
+}
+
+.lanes .no {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+}
+
+.lanes :is(.tick, .dash, .icon) {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lanes .tick {
+  stroke: #fff;
+  stroke-width: 2.4;
+}
+
+.lanes .dash {
+  stroke-width: 2.4;
+}
+
+/* What the two marks mean */
+.lanes-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-16);
+  padding-top: 6px;
+  color: var(--quiet-on-desk);
+  font-size: var(--text-14);
+}
+
+.lanes-key svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 0.3rem;
+  vertical-align: -0.25rem;
+}
+
+.lanes-key .yes {
+  fill: var(--on-desk);
+}
+
+.lanes-key .tick {
+  stroke: var(--machine);
+}
+
+.lanes-key :is(.no, .dash) {
+  stroke: var(--on-desk);
+}
+
+@media (forced-colors: active) {
+  .lanes,
+  .sketch {
+    border: 1px solid CanvasText;
+  }
+}

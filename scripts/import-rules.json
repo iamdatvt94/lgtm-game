@@ -107,6 +107,12 @@
       "packages": "*"
     },
     {
+      "name": "tests/lanes",
+      "paths": ["tests/lanes"],
+      "mayImport": [{ "from": "src/ui/lanes" }],
+      "packages": "*"
+    },
+    {
       "name": "the build setup",
       "paths": ["scripts", "vite.config.ts", "playwright.config.ts", "playwright.engine.config.ts"],
       "mayImport": [{ "from": "src/puzzles" }, { "from": "src/engine" }],
