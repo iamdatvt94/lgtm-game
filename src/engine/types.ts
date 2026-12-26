@@ -16,3 +16,6 @@ export type JudgeRequest = Pick<
 > & {
   input: string;
 };
+
+/** The page says this too, when it has to stop the worker. */
+export const TOO_SLOW = 'That input takes too long to build.';
