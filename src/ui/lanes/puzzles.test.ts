@@ -42,7 +42,7 @@ describe('the lanes of the real puzzles', () => {
     if (lanes.kind !== 'text') return;
     // The rows show the part of the source where the results differ.
     const [a, b] = fitPair(lanes.old.text, lanes.new.text, 20);
-    expect([a.changed, b.changed]).toEqual(['fals', 'tru']);
+    expect([a.changed, b.changed]).toEqual(['false', 'true']);
     expect([whole(a), whole(b)]).toEqual([
       expect.stringMatching(/false\]$/),
       expect.stringMatching(/true\]$/),

@@ -6,6 +6,10 @@
   padding: var(--space-16);
 }
 
+#root:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 section {
   display: grid;
   gap: 10px;

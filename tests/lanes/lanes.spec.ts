@@ -86,6 +86,15 @@ for (const [label, width, height, query] of [
   });
 }
 
+test('fits the full width of the proof', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  for (const name of names) {
+    await page.goto(`lanes.html?size=evidence&only=${name}`);
+    await expect(lanes(page)).toBeVisible();
+    expect(await collisions(page)).toEqual([]);
+  }
+});
+
 test('the lanes have the height of the design', async ({ page }) => {
   for (const [width, height, query, lane] of [
     [1280, 900, '', 44],

@@ -51,6 +51,10 @@ function split(a: string[], b: string[]): { start: number; end: number } {
   while (start < shortest && a[start] === b[start]) start++;
   let end = 0;
   while (end < shortest - start && a.at(-1 - end) === b.at(-1 - end)) end++;
+  // Ends at the end of a word: `false` and `true` differ as words, although both end in `e`.
+  const isInWord = () =>
+    /\w/.test(a.at(-end)!) && /\w/.test((a.at(-1 - end) ?? '') + (b.at(-1 - end) ?? ''));
+  while (end > 0 && end < Math.max(a.length, b.length) - start && isInWord()) end--;
   return { start, end };
 }
 
