@@ -1,24 +1,22 @@
 import type { Puzzle } from '../puzzles/types';
-import { formatMoney } from './money';
-import { balance, type Result, type Shift } from './shift';
+import type { Result, Shift } from './shift';
 
-/**
- * Red covers both a shipped bug and a block without proof. Separate symbols would tell the next
- * player which requests are buggy.
- */
 function symbol(puzzle: Puzzle, result: Result | undefined): string {
-  if (!result) return '⬛';
-  const wrong =
-    result.decision === 'blocked' || (result.decision === 'approved' && puzzle.verdict === 'bug');
-  if (wrong) return '🟥';
+  const right =
+    result?.decision === 'broken' ||
+    (result?.decision === 'approved' && puzzle.verdict === 'clean');
+  if (!right) return '🟥';
   return result.misses > 0 ? '🟨' : '🟩';
 }
 
+/**
+ * Everyone reviews the same requests in the same order, so this must not hint at which are buggy.
+ * Red therefore covers a shipped bug, a block without proof and a request never reached, and there
+ * is no money: amounts and an early end both point at the incidents.
+ */
 export function shareText(shift: Shift, url: string): string {
-  return [
-    shift.number === null ? 'LGTM practice shift' : `LGTM shift ${shift.number}`,
-    shift.queue.map((puzzle, index) => symbol(puzzle, shift.results[index])).join(''),
-    `Final balance: ${formatMoney(balance(shift))}`,
-    url,
-  ].join('\n');
+  const symbols = shift.queue.map((puzzle, index) => symbol(puzzle, shift.results[index]));
+  const right = symbols.filter((each) => each !== '🟥').length;
+  const name = shift.number === null ? 'practice shift' : `shift ${shift.number}`;
+  return [`LGTM ${name}: ${right} of ${symbols.length} right`, symbols.join(''), url].join('\n');
 }

@@ -63,6 +63,6 @@ export const basketDiscount: Puzzle = {
   breakingInput: '[5, 5], 10',
   explanation:
     'The spec rounds once, on the sum. The new code rounds once per item, and the rounding errors add up. For two items at 5 cents and 10% off, the discount should be 1 cent, but each item rounds its half cent up and the customer gets 2.',
-  incident: 'Customer buys 40,000 single screws, is now owed money',
+  incident: 'Half-price sale makes 1-cent screws free, customer arrives with a truck',
   incidentCost: 75_000,
 };

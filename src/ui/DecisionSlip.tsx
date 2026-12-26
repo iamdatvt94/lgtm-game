@@ -13,26 +13,30 @@ import { BLOCKED, BROKEN, MAX_MISSES, MISS, SHIPPED } from '../game/rules';
 import type { Action } from '../game/shift';
 import type { Puzzle } from '../puzzles/types';
 import { ComparisonTable } from './ComparisonTable';
+import { useSettled } from './useSettled';
 
 const judge = createJudge();
 
 type Probe =
   | { status: 'idle' | 'running' | 'failed' }
   | { status: 'invalid'; reason: string }
-  | { status: 'missed'; comparison: Comparison };
+  | { status: 'example' | 'tried' | 'missed'; comparison: Comparison };
 
 interface Props {
   puzzle: Puzzle;
-  misses: number;
+  /** Inputs that already found nothing. */
+  tried: readonly string[];
   dispatch: Dispatch<Action>;
 }
 
-export function DecisionSlip({ puzzle, misses, dispatch }: Props) {
+export function DecisionSlip({ puzzle, tried, dispatch }: Props) {
   const [input, setInput] = useState(puzzle.exampleInput);
   const [probe, setProbe] = useState<Probe>({ status: 'idle' });
   const decision = useRef<HTMLHeadingElement>(null);
   const running = probe.status === 'running';
-  const left = MAX_MISSES - misses;
+  const left = MAX_MISSES - tried.length;
+  // A miss moves the buttons, so a second click could land on another one.
+  const locked = !useSettled(left) || running;
 
   // The probe form is gone after the last miss, and focus would go with it.
   useEffect(() => {
@@ -41,16 +45,26 @@ export function DecisionSlip({ puzzle, misses, dispatch }: Props) {
 
   const runProbe = async (event: FormEvent) => {
     event.preventDefault();
-    if (running) return;
+    if (locked) return;
     setProbe({ status: 'running' });
     try {
       const { fn, after, reference, accepts, id: puzzleId } = puzzle;
-      const result = await judge.judge({ fn, after, reference, accepts, input });
+      const code = { fn, after, reference, accepts };
+      const result = await judge.judge({ ...code, input });
       if (result.kind === 'invalid') {
         setProbe({ status: 'invalid', reason: result.reason });
       } else if (result.kind === 'same') {
-        setProbe({ status: 'missed', comparison: compare(result) });
-        dispatch({ type: 'miss', puzzleId });
+        // The judge rewrites input in one canonical form, so reformatting does not hide a repeat.
+        const example = await judge.judge({ ...code, input: puzzle.exampleInput });
+        const comparison = compare(result);
+        if (example.kind === 'same' && example.input === result.input) {
+          setProbe({ status: 'example', comparison });
+        } else if (tried.includes(comparison.input)) {
+          setProbe({ status: 'tried', comparison });
+        } else {
+          setProbe({ status: 'missed', comparison });
+          dispatch({ type: 'miss', puzzleId, input: comparison.input });
+        }
       } else {
         dispatch({ type: 'break', puzzleId, proof: compare(result) });
       }
@@ -64,15 +78,15 @@ export function DecisionSlip({ puzzle, misses, dispatch }: Props) {
   const submitOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    event.currentTarget.form?.requestSubmit();
+    if (!event.repeat) event.currentTarget.form?.requestSubmit();
   };
 
   const decide = (type: 'approve' | 'block') => () => {
-    if (!running) dispatch({ type });
+    if (!locked) dispatch({ type, puzzleId: puzzle.id });
   };
 
   return (
-    <section className="sheet slip" aria-label="Your review">
+    <section className={running ? 'sheet slip running' : 'sheet slip'} aria-label="Your review">
       {left > 0 && (
         <form onSubmit={runProbe}>
           <h2>Try to break it</h2>
@@ -91,12 +105,13 @@ export function DecisionSlip({ puzzle, misses, dispatch }: Props) {
             autoCorrect="off"
             spellCheck={false}
           />
-          <button type="submit" className="primary" aria-disabled={running}>
+          <button type="submit" className="primary" aria-disabled={locked}>
             {running ? 'Running…' : 'Run probe'}
           </button>
           <p id="probe-cost">
             Finds a bug: <b>{formatChange(BROKEN)}</b>. Finds nothing: <b>{formatChange(MISS)}</b>.
-            Invalid input is free. <b>{left === 1 ? '1 miss' : `${left} misses`} left.</b>
+            The example and invalid input are free.{' '}
+            <b>{left === 1 ? '1 miss' : `${left} misses`} left.</b>
           </p>
         </form>
       )}
@@ -110,7 +125,7 @@ export function DecisionSlip({ puzzle, misses, dispatch }: Props) {
         <button
           type="button"
           onClick={decide('approve')}
-          aria-disabled={running}
+          aria-disabled={locked}
           aria-describedby="approve-cost"
         >
           Approve
@@ -121,7 +136,7 @@ export function DecisionSlip({ puzzle, misses, dispatch }: Props) {
         <button
           type="button"
           onClick={decide('block')}
-          aria-disabled={running}
+          aria-disabled={locked}
           aria-describedby="block-cost"
         >
           Block without proof
@@ -151,6 +166,25 @@ function ProbeReport({ probe }: { probe: Probe }) {
         <p>
           <b>The sandbox broke, not the code.</b> No charge. Run the probe again.
         </p>
+      );
+    case 'example':
+      return (
+        <>
+          <p>
+            <b>That is the example, no charge.</b> It shows how a probe works, and it never finds a
+            bug. Now try one of your own.
+          </p>
+          <ComparisonTable comparison={probe.comparison} />
+        </>
+      );
+    case 'tried':
+      return (
+        <>
+          <p>
+            <b>Already tried, no charge.</b> The answer has not changed.
+          </p>
+          <ComparisonTable comparison={probe.comparison} />
+        </>
       );
     case 'missed':
       return (

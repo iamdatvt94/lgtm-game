@@ -13,20 +13,19 @@ export interface Shift {
   queue: readonly Puzzle[];
   /** Decided pull requests, in queue order. */
   results: readonly Result[];
-  /** Misses on the pull request still being reviewed. */
-  misses: number;
+  /** Inputs that found nothing on the pull request still being reviewed. Each one was a miss. */
+  tried: readonly string[];
 }
 
 export type GameState = { status: 'intro' } | Shift;
 
 export type Action =
   | { type: 'start'; number: number | null; queue: readonly Puzzle[] }
-  /** Probe results arrive late, so they name the pull request they belong to. */
-  | { type: 'miss'; puzzleId: string }
+  // A probe result can arrive late, and another tab can move the shift on. So every action names the
+  // pull request that the player was looking at.
+  | { type: 'miss'; puzzleId: string; input: string }
   | { type: 'break'; puzzleId: string; proof: Comparison }
-  | { type: 'approve' }
-  | { type: 'block' }
-  | { type: 'next' }
+  | { type: 'approve' | 'block' | 'next'; puzzleId: string }
   | { type: 'leave' };
 
 export const INTRO: GameState = { status: 'intro' };
@@ -42,11 +41,18 @@ export function totalChange(puzzle: Puzzle, result: Result): number {
   return decisionChange(puzzle, result) + result.misses * MISS;
 }
 
-export function balance({ queue, results, misses }: Shift): number {
+export function balance({ queue, results, tried }: Shift): number {
   return results.reduce(
     (sum, result, index) => sum + totalChange(queue[index]!, result),
-    STARTING_BALANCE + misses * MISS,
+    STARTING_BALANCE + tried.length * MISS,
   );
+}
+
+/** The most recent change to the balance, or `null` when this pull request has not caused one. */
+export function lastChange(shift: Shift): number | null {
+  if (shift.status === 'reviewing') return shift.tried.length > 0 ? MISS : null;
+  const index = currentIndex(shift);
+  return decisionChange(shift.queue[index]!, shift.results[index]!);
 }
 
 /** Index of the pull request on the desk. Meaningless once the shift is finished. */
@@ -67,13 +73,13 @@ export function reduce(state: GameState, action: Action): GameState {
             number: action.number,
             queue: action.queue,
             results: [],
-            misses: 0,
+            tried: [],
           }
         : state;
     case 'reviewing':
       return review(state, action);
     case 'reviewed':
-      return action.type === 'next'
+      return action.type === 'next' && action.puzzleId === onDesk(state).id
         ? { ...state, status: isLastReview(state) ? 'finished' : 'reviewing' }
         : state;
     case 'finished':
@@ -81,13 +87,17 @@ export function reduce(state: GameState, action: Action): GameState {
   }
 }
 
+const onDesk = (shift: Shift) => shift.queue[currentIndex(shift)]!;
+
 function review(shift: Shift, action: Action): Shift {
-  const { misses } = shift;
+  if (!('puzzleId' in action) || action.puzzleId !== onDesk(shift).id) return shift;
+  const { tried } = shift;
+  const misses = tried.length;
   const decide = (result: Result): Shift => ({
     ...shift,
     status: 'reviewed',
     results: [...shift.results, result],
-    misses: 0,
+    tried: [],
   });
 
   switch (action.type) {
@@ -95,17 +105,16 @@ function review(shift: Shift, action: Action): Shift {
       return decide({ decision: 'approved', misses });
     case 'block':
       return decide({ decision: 'blocked', misses });
-    case 'miss':
-    case 'break': {
-      const onDesk = shift.queue[currentIndex(shift)]!;
-      if (action.puzzleId !== onDesk.id || misses >= MAX_MISSES) return shift;
-      if (action.type === 'break') {
-        return decide({ decision: 'broken', misses, proof: action.proof });
-      }
-      const next: Shift = { ...shift, misses: misses + 1 };
+    case 'break':
+      return misses < MAX_MISSES
+        ? decide({ decision: 'broken', misses, proof: action.proof })
+        : shift;
+    case 'miss': {
+      if (misses >= MAX_MISSES || tried.includes(action.input)) return shift;
+      const next: Shift = { ...shift, tried: [...tried, action.input] };
       return balance(next) <= 0 ? { ...next, status: 'finished' } : next;
     }
-    default:
+    case 'next':
       return shift;
   }
 }
