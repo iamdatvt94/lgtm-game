@@ -9,6 +9,7 @@ import { PAPER, PINK, YELLOW } from './palette';
 import type { Pieces } from './particles';
 import {
   DEPTH,
+  type Flat,
   type Growth,
   type History,
   type Layout,
@@ -82,10 +83,12 @@ const caught: Act = {
       }
     }
     pop(set, span(time, 1.34, 1.5));
-    // On a full shelf, one more jar is easy to miss.
+    look.power.lab += 0.8 * arc(span(time, 1.1, 1.5));
+    // On a full shelf one more jar is easy to miss, so the lab dims around it for a moment.
     if (newest) {
       const lamp = ease(span(time, 1.4, 1.5)) * (1 - ease(span(time, 2.2, 2.4)));
-      set.shine([to[0], to[1] + 0.15, to[2]], [0.34, 0.36, 0.5], 2.5 * lamp);
+      set.shine([to[0], to[1] + 0.15, to[2]], [0.3, 0.34, 0.4], 1.3 * lamp);
+      look.power.lab *= 1 - 0.65 * lamp;
     }
 
     const fright = arc(span(time, 0.1, 0.5));
@@ -97,7 +100,6 @@ const caught: Act = {
       left.rotation.z -= up;
       right.rotation.z += up;
     }
-    look.power.lab += 0.8 * arc(span(time, 1.1, 1.5));
   },
 };
 
@@ -162,9 +164,9 @@ function reward({ layout, history, newest, shine }: Set, strength: number): void
   }
   const { city, purchases } = layout;
   const turn = (offset: number) => city[purchases[(history.blocks + offset) % purchases.length]!]!;
-  const next = purchases
-    .map((_, offset) => turn(offset))
-    .find(({ exposed, z }) => exposed > 1.5 && z > -1.5);
+  // The building hides most of the others from where the camera stands.
+  const inView = (flat: Flat) => flat.z > -1.5 && flat.x + flat.width / 2 > layout.width;
+  const next = purchases.map((_, offset) => turn(offset)).find(inView);
   const { x, z, width, height } = history.boughtNow ? turn(-1) : (next ?? turn(0));
   shine([x + width / 2, height / 2, z], [width * 0.75, height * 0.8, 0.5], strength);
 }
