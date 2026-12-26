@@ -13,13 +13,15 @@ pnpm dev
 
 ## Check your work
 
-| Command            | What it does                                                          |
-| ------------------ | --------------------------------------------------------------------- |
-| `pnpm check`       | Type check, lint, formatting check and unit tests                     |
-| `pnpm format`      | Fixes formatting                                                      |
-| `pnpm build`       | Builds the static site into `dist/`                                   |
-| `pnpm test:e2e`    | Plays the game in a browser; run `pnpm build` first                   |
-| `pnpm test:engine` | Tests the sandbox in a browser; run it after a change to `src/engine` |
+| Command              | What it does                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm check`         | Type check, lint, formatting check, unit tests and import rules                             |
+| `pnpm check:imports` | Fails when a folder imports what `scripts/import-rules.json` does not allow                 |
+| `pnpm check:size`    | Fails when the build is over a limit in `scripts/size-budgets.json`; run `pnpm build` first |
+| `pnpm format`        | Fixes formatting                                                                            |
+| `pnpm build`         | Builds the static site into `dist/`                                                         |
+| `pnpm test:e2e`      | Plays the game in a browser; run `pnpm build` first                                         |
+| `pnpm test:engine`   | Tests the sandbox in a browser; run it after a change to `src/engine`                       |
 
 The browser tests use your installed Google Chrome by default.
 
