@@ -1,0 +1,16 @@
+.fields {
+  border: 1px solid var(--rule);
+}
+
+.fields > div {
+  padding: 0.4rem var(--space-12) 0.6rem;
+}
+
+.fields > div + div {
+  border-top: 1px solid var(--rule);
+}
+
+.fields dd {
+  max-width: 75ch;
+  white-space: pre-line;
+}

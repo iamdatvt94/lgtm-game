@@ -1,0 +1,68 @@
+.report {
+  display: grid;
+  align-items: center;
+  max-width: 46rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-16) 1.25rem var(--space-24) var(--space-12);
+}
+
+.recap {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recap li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-12);
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.recap span {
+  flex: 1 1 9rem;
+}
+
+.recap b {
+  flex: 0 1 5.5rem;
+}
+
+.recap b:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .recap span {
+    flex-basis: 100%;
+  }
+
+  .recap b {
+    flex: 1 1 auto;
+  }
+}
+
+.bad {
+  color: var(--red);
+}
+
+.share {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border: 1px dashed var(--form);
+}
+
+.share > div,
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+}
+
+.after p {
+  flex: 1 1 100%;
+}
