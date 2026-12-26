@@ -1,0 +1,43 @@
+# Guide for coding agents
+
+LGTM is a static browser game. The player reviews pull requests and rejects one by typing an input that breaks it. Read [docs/PLAN.md](docs/PLAN.md) for the rules and scope, and [CONTRIBUTING.md](CONTRIBUTING.md) before you write a puzzle.
+
+## Commands
+
+- `pnpm install`: install dependencies
+- `pnpm dev`: start the development server
+- `pnpm check`: type check, lint, formatting check and unit tests
+- `pnpm exec vitest run <path>`: run one test file
+- `pnpm format`: fix formatting
+- `pnpm build`, then `pnpm test:e2e`: test the production build in a browser
+
+## Boundaries
+
+| Folder        | Job                            | May import                        |
+| ------------- | ------------------------------ | --------------------------------- |
+| `src/engine`  | Run and compare code           | Types from `src/puzzles/types.ts` |
+| `src/puzzles` | Puzzle content and its tests   | `src/engine`, in tests only       |
+| `src/game`    | Pure state, money, daily order | `src/puzzles`                     |
+| `src/ui`      | React components               | Everything                        |
+
+There is no backend, analytics or AI call. Do not add a dependency without a reason in the pull request.
+
+## Invariants
+
+1. **Determinism.** The same puzzle and input give the same verdict on every machine. Do not use a clock, time zone, locale or randomness in the engine or in puzzle code. The daily order depends only on the UTC date.
+2. **Puzzle honesty.** Verdicts come from running code. Each `bug` has an input that breaks it, and each `clean` change matches its reference on generated inputs. If a test disagrees with a puzzle, fix the puzzle, not the test.
+3. **Player input stays in the sandbox.** Never pass it to `eval`, `Function`, `innerHTML` or a script URL. Only `src/engine` evaluates it, in QuickJS. Show it on the page as plain text.
+
+## Roles
+
+One agent holds one role for a change. The author of a change never reviews or verifies it.
+
+| Role                 | Job                                                           | Done when                                                                                 |
+| -------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Planner              | Set the scope, contracts and file ownership in `docs/PLAN.md` | Each task has one owner, and its result can be checked                                    |
+| Puzzle author        | Write puzzles and their proofs in `src/puzzles`               | `pnpm check` passes, and the spec settles every input that `accepts` allows               |
+| Interface builder    | Build `src/game` and `src/ui`                                 | `pnpm check`, `pnpm build` and `pnpm test:e2e` pass; keyboard and phone layouts work      |
+| Independent reviewer | Read the diff and try to break it                             | Each finding has a failing input or a file and line, and none that blocks merging is open |
+| Verifier             | Run the merged result as a player would                       | A full shift is played on the production build, and the commands and results are reported |
+
+Report what you ran and what happened. If you skipped a check, say so.
