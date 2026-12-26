@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { World, WorldDecision, WorldState } from '../../world';
-import { after, same } from '../../world/state';
 import { ACT, createDirector, HOLD, type Scene } from './director';
+
+// Code in src/ui may load the world only with import(), so that it stays out of the first screen.
+const { after, same } = await import('../../world/state');
 
 const decide = (...outcomes: WorldDecision['outcome'][]): WorldDecision[] =>
   outcomes.map((outcome, index) => ({ id: `1/${index}`, outcome }));
