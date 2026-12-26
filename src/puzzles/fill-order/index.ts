@@ -65,7 +65,7 @@ const accepts = `function accepts(...args) {
 export const fillOrder: Puzzle = {
   id: 'fill-order',
   title: 'Fill an order in a single pass',
-  agent: 'One-Pass Pat',
+  agent: 'Single-Pass Sam',
   spec: `Takes an order off the stock of a warehouse, all or nothing. Returns the stock after the order.
 
 - stock maps each product name to the units on the shelf: 0 to 6 products, each with a whole number from 0 to 100. A name is 1 to 8 lowercase letters, a to z.
