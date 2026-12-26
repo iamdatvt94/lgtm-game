@@ -197,6 +197,25 @@ for (const [name, file] of [
   });
 }
 
+for (const [phase, message] of [
+  ['input', 'That input takes too long to build.'],
+  ['puzzle', 'The sandbox broke, not the code.'],
+] as const) {
+  test(`a probe that the wall clock stops in the ${phase} is free`, async ({ page }) => {
+    await page.route('**/worker*.js', (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: `onmessage = ({ data }) => postMessage({ id: data.id, running: '${phase}' });`,
+      }),
+    );
+    await startShift(page);
+    const [miss] = await missesFor(await onDesk(page));
+    await probe(page, miss!);
+    await expect(page.getByText(message)).toBeVisible({ timeout: 20_000 });
+    await expectBalance(page, 250_000);
+  });
+}
+
 for (const outcome of ['hangs', 'fails'] as const) {
   test(`the code is readable when the diff viewer ${outcome}`, async ({ page, problems }) => {
     await page.route('**/diffEditor*.js', (route) =>

@@ -31,6 +31,15 @@ Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system 
 
 The world receives facts only. It never receives the pull request under review, because it must not hint at the answer. After any event, `setState` with the same facts must give the same picture. An HTML list shows the same facts for people who cannot see the canvas. `createWorld` throws without WebGL, and the decision ids passed to it are `shift/id`.
 
+## Limits of the sandbox
+
+A verdict must not depend on the machine, so the sandbox counts work and never reads a clock. QuickJS asks after a fixed number of steps whether it may go on, and the engine stops the code at a fixed number of questions. All memory of a module is 64 MiB, fixed when it loads.
+
+Two limits are left:
+
+- Some built-in functions run for a long time and ask rarely or never. Examples are `indexOf` on an object with a huge `length`, and a regular expression such as `/(a*){300000}b/`, which repeats a group that can match nothing. QuickJS cannot be made to ask more often without a change to its WebAssembly build. The page then stops the worker by the clock: after 3 seconds in the player's text, or 15 seconds in puzzle code. That is never a verdict. The first is refused input and the second is a broken sandbox. Both are free, and neither proves nor misses anything. So a slow machine may give no verdict where a fast one gives one, but two machines never give opposite verdicts. Puzzle code must stay far from this limit, and `accepts` must keep it there.
+- Code that uses almost all the memory can fail a little earlier or later, by about 1 MB, depending on what the same module ran before. QuickJS can also crash when memory runs out. The crash stays inside WebAssembly, the module is replaced, and there is no verdict. `accepts` must keep puzzle code far from this limit too.
+
 ## Same puzzles for everyone
 
 `Puzzle` gets `since`, the first shift that may use it, and optional `retired`, the first shift that may not. The first eight use `since: 1`. A new puzzle uses a shift that is still in the future when it is merged; otherwise a release at noon changes that day's shift.
