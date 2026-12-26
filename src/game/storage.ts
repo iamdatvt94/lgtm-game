@@ -2,21 +2,23 @@ import type { Puzzle } from '../puzzles/types';
 import type { Comparison } from './comparison';
 import { MAX_MISSES, SHIFT_LENGTH } from './rules';
 import { isAhead } from './daily';
+import { recordDecisions, type GetStorage } from './logStorage';
 import { isLastReview, type Result, type Shift } from './shift';
 
 const KEY = 'lgtm.daily';
 const VERSION = 1;
 
-/** Accessing localStorage can itself throw, so callers pass a getter. */
-type GetStorage = () => Pick<Storage, 'getItem' | 'setItem'>;
-
-/** Saves `shift` unless another tab already saved a later shift or more progress. */
+/**
+ * Saves `shift` unless another tab already saved a later shift or more progress. Its decisions go
+ * to the log first, and so do those of the save it may replace, because `loadDaily` logs them.
+ */
 export function saveDaily(
   shift: Shift,
   puzzles: readonly Puzzle[],
   storage: GetStorage = () => localStorage,
 ): void {
   const saved = loadDaily(puzzles, storage);
+  recordDecisions(shift, storage);
   if (saved && !isAhead(shift, saved)) return;
   const queue = shift.queue.map(({ id }) => id);
   try {
@@ -26,16 +28,22 @@ export function saveDaily(
   }
 }
 
-/** Returns the saved shift, or `null` when there is none that can be trusted. */
+/**
+ * Returns the saved shift, or `null` when there is none that can be trusted. Its decisions are
+ * added to the log, whatever day they belong to, so that no later save can replace them unlogged.
+ */
 export function loadDaily(
   puzzles: readonly Puzzle[],
   storage: GetStorage = () => localStorage,
 ): Shift | null {
+  let saved: Shift | null;
   try {
-    return parse(JSON.parse(storage().getItem(KEY) ?? 'null'), puzzles);
+    saved = parse(JSON.parse(storage().getItem(KEY) ?? 'null'), puzzles);
   } catch {
     return null;
   }
+  if (saved) recordDecisions(saved, storage);
+  return saved;
 }
 
 function parse(data: unknown, puzzles: readonly Puzzle[]): Shift | null {
