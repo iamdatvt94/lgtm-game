@@ -25,14 +25,11 @@ export function dailyQueue(puzzles: readonly Puzzle[], number: number): Puzzle[]
   return draw(puzzlesInEffect(puzzles, number), mulberry32(number));
 }
 
-/**
- * A practice queue. It draws from the puzzles of shift `number`, so it cannot reveal a future one.
- * Only the default reads the clock: the interface does not pass today's shift yet.
- */
+/** A practice queue. It draws from the puzzles of shift `number`, so it cannot reveal a future one. */
 export function shuffledQueue(
   puzzles: readonly Puzzle[],
   random: () => number,
-  number = shiftNumber(new Date()),
+  number: number,
 ): Puzzle[] {
   return draw(puzzlesInEffect(puzzles, number), random);
 }

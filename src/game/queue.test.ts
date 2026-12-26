@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { puzzles as released } from '../puzzles';
 import type { Puzzle } from '../puzzles/types';
 import { clean } from './fixtures';
@@ -48,7 +48,7 @@ describe('dailyQueue', () => {
 
 it('keeps every puzzle when there are fewer than eight', () => {
   const few = puzzles.slice(0, 3);
-  expect(shuffledQueue(few, () => 0.99).toSorted((a, b) => (a.id < b.id ? -1 : 1))).toEqual(few);
+  expect(shuffledQueue(few, () => 0.99, 1).toSorted((a, b) => (a.id < b.id ? -1 : 1))).toEqual(few);
 });
 
 const idsOf = (list: readonly Puzzle[]) => list.map(({ id }) => id);
@@ -110,6 +110,15 @@ describe('the released puzzles', () => {
       const queue = daily(released, number);
       expect(new Set(queue).size, `shift ${number}`).toBe(SHIFT_LENGTH);
       expect(idsOf(puzzlesInEffect(released, number))).toEqual(expect.arrayContaining(queue));
+    }
+  });
+
+  it('never leave a shift with fewer than eight puzzles', () => {
+    // The set changes only on a shift that is some puzzle's `since` or `retired`.
+    const changes = released.flatMap(({ since, retired }) => [since, retired ?? since]);
+    for (const number of new Set([1, ...changes, Math.max(...changes) + 1])) {
+      const count = puzzlesInEffect(released, number).length;
+      expect(count, `shift ${number}`).toBeGreaterThanOrEqual(SHIFT_LENGTH);
     }
   });
 
@@ -248,16 +257,9 @@ describe('a retired puzzle', () => {
   });
 });
 
-describe('practice', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('draws from the puzzles of today when no shift is given', () => {
-    const list = [clean('p0'), clean('p1'), starting('tomorrow', 2)];
-    const all = () => idsOf(shuffledQueue(list, () => 0));
-
-    vi.useFakeTimers({ now: new Date('2026-12-27T23:59:59Z') });
-    expect(all()).not.toContain('tomorrow');
-    vi.setSystemTime(new Date('2026-12-28T00:00:00Z'));
-    expect(all()).toContain('tomorrow');
-  });
+it('draws practice from the puzzles of the shift it is given', () => {
+  const list = [clean('p0'), clean('p1'), starting('tomorrow', 2)];
+  const practice = (number: number) => idsOf(shuffledQueue(list, () => 0, number));
+  expect(practice(1)).not.toContain('tomorrow');
+  expect(practice(2)).toContain('tomorrow');
 });

@@ -95,7 +95,7 @@ Then add the puzzle to the list in `src/puzzles/index.ts`. Follow the existing p
 
 ### 3. Follow the rules for each field
 
-- **`since`** is the number of the first daily shift that may use the puzzle. Shift 1 is 27 December 2026 in UTC, and the number goes up by one each day. Set it to a shift that is still in the future when the pull request is merged, or the shift that people are playing changes.
+- **`since`** is the number of the first daily shift that may use the puzzle. Shift 1 is the UTC day in `EPOCH` in `src/game/rules.ts`, and the number goes up by one each day. Set it to a shift that is still in the future when the pull request is merged, or the shift that people are playing changes.
 - **`id`** names one puzzle for good. Never delete a released puzzle: set `retired` to the first future shift that may not use it. A change to its behaviour or verdict needs a new `id`; a typo fix does not.
 - **`spec`** must settle every argument. If two reasonable readers could disagree about an input, either state the answer or make `accepts` refuse that input.
 - **`reference`** must follow the spec for every input that `accepts` allows. The judge treats it as the truth.
