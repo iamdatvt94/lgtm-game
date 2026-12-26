@@ -13,12 +13,17 @@ LGTM is a static browser game. The player reviews pull requests and rejects one 
 
 ## Boundaries
 
-| Folder        | Job                            | May import                        |
-| ------------- | ------------------------------ | --------------------------------- |
-| `src/engine`  | Run and compare code           | Types from `src/puzzles/types.ts` |
-| `src/puzzles` | Puzzle content and its tests   | `src/engine`, in tests only       |
-| `src/game`    | Pure state, money, daily order | `src/puzzles`                     |
-| `src/ui`      | React components               | Everything                        |
+| Folder         | Job                                               | May import                        |
+| -------------- | ------------------------------------------------- | --------------------------------- |
+| `src/engine`   | Run and compare code                              | Types from `src/puzzles/types.ts` |
+| `src/puzzles`  | Puzzle content and its tests                      | `src/engine`, in tests only       |
+| `src/game`     | Pure state, money, daily order                    | `src/puzzles`                     |
+| `src/world`    | The 3D company, drawn from facts it is given      | Three.js only                     |
+| `src/drawings` | Pure helpers that describe pictures as plain data | Types only                        |
+| `src/sound`    | Sound effects, made in the browser                | Nothing                           |
+| `src/ui`       | React components                                  | Everything                        |
+
+Only `src/ui` may import `src/world`, and only its types statically, because the 3D code loads after the game. A puzzle may also have a `drawing.ts`, which imports `src/drawings`.
 
 There is no backend, analytics or AI call. Do not add a dependency without a reason in the pull request.
 

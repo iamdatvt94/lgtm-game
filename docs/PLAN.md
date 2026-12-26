@@ -16,10 +16,15 @@ For each one you read the spec, the agent's message and the diff, then choose:
 | **Probe**: run an input, up to 3 misses | Break it: `+$20,000`      | Each miss: `-$2,000`   |
 | **Block without proof**                 | `-$10,000`                | `-$10,000`             |
 
-The company starts with $250,000. At $0 or less the shift ends early. Invalid input is free. A proof
-ends the review immediately. After three misses only Approve and Block remain.
+The company starts with $250,000. At $0 or less the shift ends early. A proof ends the
+review immediately. After three misses only Approve and Block remain.
 
-Everyone gets the same order on the same UTC date. The result can be copied as text without spoilers.
+Three probes are free and do not count as a miss: invalid input, an input already tried on the same
+request, and the example input. The example cannot reveal a bug, and running it teaches how probing
+works.
+
+Everyone gets the same order on the same UTC date. The result can be copied as text: right
+and wrong calls only, because amounts would tell others which requests are buggy.
 
 ## Rules that keep it honest
 
@@ -32,12 +37,15 @@ Everyone gets the same order on the same UTC date. The result can be copied as t
 
 ## Architecture
 
-| Folder        | Job                                                       | May import       |
-| ------------- | --------------------------------------------------------- | ---------------- |
-| `src/engine`  | Run and compare code in the sandbox                       | `puzzles/types`  |
-| `src/puzzles` | Puzzle content, plus the tests that prove it              | `engine` (tests) |
-| `src/game`    | Pure shift state: reducer, money, daily order, share text | `puzzles`        |
-| `src/ui`      | React components                                          | everything       |
+| Folder         | Job                                                       | May import       |
+| -------------- | --------------------------------------------------------- | ---------------- |
+| `src/engine`   | Run and compare code in the sandbox                       | `puzzles/types`  |
+| `src/puzzles`  | Puzzle content, plus the tests that prove it              | `engine` (tests) |
+| `src/game`     | Pure shift state: reducer, money, daily order, share text | `puzzles`        |
+| `src/world`    | The 3D company, drawn from facts it is given              | Three.js only    |
+| `src/drawings` | Pure helpers that describe pictures as plain data         | types only       |
+| `src/sound`    | Sound effects, made in the browser                        | nothing          |
+| `src/ui`       | React components                                          | everything       |
 
 There is no backend, account, analytics or AI call. The build is a folder of static files.
 
@@ -61,7 +69,7 @@ Each phase is a branch, reviewed by someone who did not write it, and merged whe
 
 ## Not now
 
-Accounts, leaderboards, a server, AI-generated puzzles, languages other than JavaScript, sound.
+Accounts, leaderboards, a server, AI-generated puzzles, languages other than JavaScript.
 
 ## Decide after launch
 

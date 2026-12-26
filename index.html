@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- CodeMirror adds style elements at runtime, hence 'unsafe-inline' for styles only. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#24403a" />
+    <title>LGTM: the last human code reviewer</title>
+    <meta
+      name="description"
+      content="Eight pull requests, all written by AI agents. Approve each one, or type an input that breaks it. A free game for developers."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LGTM" />
+    <meta property="og:title" content="LGTM: you are the last human code reviewer" />
+    <meta
+      property="og:description"
+      content="Eight pull requests, all written by AI agents. Approve each one, or type an input that breaks it."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This game runs JavaScript, reviews JavaScript and needs JavaScript.</noscript>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
