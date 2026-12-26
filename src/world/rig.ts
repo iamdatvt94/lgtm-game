@@ -7,7 +7,7 @@ import { Kit } from './kit';
  */
 export class Rig {
   private readonly kit = new Kit();
-  private readonly bones: Bone[] = [];
+  readonly bones: Bone[] = [];
 
   /** Draws a moving part around its own pivot. */
   part(parent: Object3D | null, draw: (kit: Kit) => void): Bone {

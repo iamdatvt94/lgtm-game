@@ -123,6 +123,35 @@ test('events and then the state show the same picture as the state alone', async
   expect(different).toEqual([]);
 });
 
+test('an act that interrupts another starts from the picture on screen', async ({ page }) => {
+  await open(page, 'panel');
+  const moved = await page.evaluate(() => {
+    const { canvas, createStage, scenarios, events } = window.preview;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    const context = copy.getContext('2d', { willReadFrequently: true })!;
+    const stage = createStage(canvas, { ...scenarios['day-7'], seed: 8 }, false);
+    const picture = (now: number) => {
+      for (let frame = 0; frame < 4; frame++) stage.draw(now);
+      context.drawImage(canvas, 0, 0);
+      return context.getImageData(0, 0, copy.width, copy.height).data;
+    };
+    const changed = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
+      a.filter((value, index) => Math.abs(value - b[index]!) > 24).length;
+    stage.apply(events.caught, 0);
+    const before = picture(0.8);
+    stage.apply(events.miss, 0.8);
+    const first = changed(before, picture(0.8));
+    const later = changed(before, picture(1.1));
+    stage.dispose();
+    return { first, later };
+  });
+  console.log('interrupted', JSON.stringify(moved));
+  expect(moved.later).toBeGreaterThan(1000);
+  expect(moved.first).toBeLessThan(moved.later / 20);
+});
+
 test('the ends of a very wide strip are the colour of the page', async ({ page }) => {
   await page.setViewportSize({ width: 3440, height: 400 });
   await open(page);

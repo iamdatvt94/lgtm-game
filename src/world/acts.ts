@@ -54,7 +54,7 @@ const pop = ({ newest }: Set, amount: number) => newest?.mesh.scale.setScalar(se
 
 /** The bug makes a run for it, and a jar comes down. */
 const caught: Act = {
-  length: 1.5,
+  length: 2.4,
   change: [0.9, 1.4],
   play(time, set) {
     const { cast, layout, look, newest } = set;
@@ -82,6 +82,11 @@ const caught: Act = {
       }
     }
     pop(set, span(time, 1.34, 1.5));
+    // On a full shelf, one more jar is easy to miss.
+    if (newest) {
+      const lamp = ease(span(time, 1.4, 1.5)) * (1 - ease(span(time, 2.2, 2.4)));
+      set.shine([to[0], to[1] + 0.15, to[2]], [0.34, 0.36, 0.5], 2.5 * lamp);
+    }
 
     const fright = arc(span(time, 0.1, 0.5));
     const joy = arc(span(time, 0.6, 1)) + arc(span(time, 1, 1.4));
@@ -157,7 +162,9 @@ function reward({ layout, history, newest, shine }: Set, strength: number): void
   }
   const { city, purchases } = layout;
   const turn = (offset: number) => city[purchases[(history.blocks + offset) % purchases.length]!]!;
-  const next = purchases.map((_, offset) => turn(offset)).find(({ exposed }) => exposed > 1.5);
+  const next = purchases
+    .map((_, offset) => turn(offset))
+    .find(({ exposed, z }) => exposed > 1.5 && z > -1.5);
   const { x, z, width, height } = history.boughtNow ? turn(-1) : (next ?? turn(0));
   shine([x + width / 2, height / 2, z], [width * 0.75, height * 0.8, 0.5], strength);
 }

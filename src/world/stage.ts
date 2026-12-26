@@ -9,6 +9,7 @@ import {
   type BufferGeometry,
 } from 'three';
 import { actFor, type Act, type Set as ActSet } from './acts';
+import { Blend } from './blend';
 import { drawCondition, drawMark, markPlace } from './build/marks';
 import { drawDesk, drawOutside, DESK_Y } from './build/outside';
 import { drawRooms } from './build/rooms';
@@ -36,6 +37,8 @@ import type { WorldEvent, WorldState } from './types';
 import { drawConfetti, drawCotton } from './weather';
 
 const MAX_PIXEL_RATIO = 1.5;
+/** Seconds an act takes to pick up from whatever it interrupts. */
+const PICK_UP = 0.15;
 
 export type Stage = ReturnType<typeof createStage>;
 
@@ -108,6 +111,8 @@ export function createStage(
 
     return {
       scene, camera, materials, lights, cast, condition, conditionHalos, newest, newestHalos, contacts, cotton, sheets, rain,
+      blend: new Blend([...rig.bones, newest]),
+      drawn: null as Look | null,
       mark: null as Mark | null,
       ...facts(),
       shine: (([x, y, z], size, strength) => {
@@ -204,8 +209,12 @@ export function createStage(
 
     apply(event: WorldEvent, now: number): void {
       const before = set.look;
+      const mark = set.mark?.id;
       const next = after(state, event);
       if (next !== state) show(next);
+      // A mark that was not there yet has nothing to pick up from.
+      if (set.mark?.id !== mark) set.newest.scale.setScalar(0);
+      if (set.drawn) set.blend.hold(set.drawn);
       act = reducedMotion ? null : { event: actFor(event), start: now, before };
     },
 
@@ -217,7 +226,7 @@ export function createStage(
 
       const { cast, cotton, sheets, newest, mark, history, materials } = set;
       const change = act ? ease(span(time, ...act.event.change)) : 1;
-      const look = mixLook(act?.before ?? set.look, set.look, change);
+      let look = mixLook(act?.before ?? set.look, set.look, change);
       const idle = reducedMotion ? 0 : now;
       cotton.clear();
       sheets.clear();
@@ -227,6 +236,9 @@ export function createStage(
       drawCotton(cotton, layout, look, history, idle);
       drawConfetti(sheets, layout, act ? 0 : look.dawn);
       act?.event.play(time, { cast, layout, history, look, cotton, sheets, shine: set.shine, newest: mark && { mark, mesh: newest } }); // prettier-ignore
+
+      if (act) look = set.blend.towards(look, ease(span(time, 0, PICK_UP)));
+      set.drawn = look;
 
       groundCast(set.contacts, cast);
       set.lights.set(look);
