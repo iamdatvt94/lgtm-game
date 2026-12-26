@@ -36,7 +36,7 @@ const accepts = `function accepts(...args) {
 export const leaderboardPage: Puzzle = {
   id: 'leaderboard-page',
   title: 'Leaderboard pages: one slice instead of a loop',
-  agent: 'One-Liner Lina',
+  agent: 'Terse Teresa',
   spec: `Returns one page of a leaderboard. The leaderboard shows the scores from highest to lowest, cut into pages.
 
 - scores holds 0 to 30 whole numbers from 0 to 9999, in any order. Equal scores are allowed, and each one takes its own row.

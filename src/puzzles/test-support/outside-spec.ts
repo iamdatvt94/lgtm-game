@@ -8,6 +8,8 @@
 export const outsideSpec: Partial<Record<string, readonly string[]>> = {
   'shipping-fee': ['-1, null', '1000001, null', '2500, -1', '2500, 10001'],
 
+  'seat-pricing': ['-1', '501'],
+
   'quiet-hours': ['-1, 9, 17', '24, 9, 17', '14, -1, 17', '14, 24, 17', '14, 9, -1', '14, 9, 24'],
 
   'location-count': [
@@ -20,6 +22,8 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
     'Array(51).fill([1, 1])',
   ],
 
+  'split-bill': ['-1, 3', '100001, 3', '1000, 0', '1000, 21'],
+
   'worst-dip': ['[-1000001]', '[1000001]', 'Array(51).fill(1)'],
 
   'basket-discount': [
@@ -28,6 +32,16 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
     'Array(21).fill(100), 10',
     '[1000], -1',
     '[1000], 101',
+  ],
+
+  'invoice-paid': [
+    '[0.99], 10',
+    '[500.01], 10',
+    '[1.005], 10',
+    'Array(11).fill(1), 10',
+    '[5], 0.99',
+    '[5], 5000.01',
+    '[5], 10.001',
   ],
 
   'maintenance-windows': [
@@ -59,6 +73,73 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
     '10, [2, 61]',
     '10, [2, 2]',
     '10, [2, 5, 2]',
+  ],
+
+  'job-start': [
+    '0, 30, "AM"',
+    '13, 30, "AM"',
+    '7, -1, "AM"',
+    '7, 60, "AM"',
+    '7, 30, "am"',
+    '7, 30, "pm"',
+    '7, 30, "AM "',
+  ],
+
+  'next-slot': ['-1, 15', '1440, 15', '130, 0', '130, 241'],
+
+  'day-of-year': [
+    '1999, 6, 15',
+    '2200, 6, 15',
+    '2024, 0, 15',
+    '2024, 13, 15',
+    '2024, 6, 0',
+    '2024, 1, 32',
+    '2024, 6, 31',
+    '2024, 2, 30',
+    '2023, 2, 29',
+    '2100, 2, 29',
+  ],
+
+  'permission-flags': ['-1, 5', '256, 5', '13, -1', '13, 256'],
+
+  'user-settings': [
+    '{ alerts: { email: true, sms: false } }, {}',
+    '{ dark: false, alerts: { email: true } }, {}',
+    '{ dark: false, alerts: { sms: false } }, {}',
+    '{ dark: false }, {}',
+    '{ dark: false, alerts: {} }, {}',
+    '{ dark: false, alerts: { email: true, sms: false }, beta: true }, {}',
+    '{ dark: false, alerts: { email: true, sms: false, push: true } }, {}',
+    '{ alerts: { email: true, sms: false }, dark: false }, {}',
+    '{ dark: false, alerts: { sms: false, email: true } }, {}',
+    '{ dark: 0, alerts: { email: true, sms: false } }, {}',
+    '{ dark: false, alerts: { email: "true", sms: false } }, {}',
+    '{ dark: false, alerts: { email: true, sms: false } }, { beta: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: { push: true } }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: { sms: true, email: true } }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: {}, dark: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { dark: 1 }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: { sms: null } }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { alerts: [] }',
+    '{ dark: false, alerts: { email: true, sms: false } }, { email: true }',
+    '{ dark: false, alerts: { email: true, sms: false } }, null',
+    '{ dark: false, alerts: { email: true, sms: false } }, []',
+  ],
+
+  'role-table': [
+    '"", "view"',
+    '"viewer", ""',
+    '"x".repeat(21), "view"',
+    '"viewer", "x".repeat(21)',
+    '"Viewer", "view"',
+    '"viewer", "View"',
+    '"viewer2", "view"',
+    '"viewer", "view-all"',
+    '"view er", "view"',
+    '"viewer", " view"',
+    '"viewer", "view.all"',
+    '"viewer", ["view"]',
   ],
 
   'closest-departures': ['[-1, 600]', '[600, 1440]', '[600]', 'Array(21).fill(600)'],

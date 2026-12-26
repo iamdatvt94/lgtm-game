@@ -36,6 +36,84 @@ const requestTimes = fc
     return times;
   });
 
+/** Dollars with at most two decimals, built from whole cents so that every value is exact. */
+const dollars = (min: number, max: number, ...edges: number[]) =>
+  int(min * 100, max * 100, ...edges.map((edge) => Math.round(edge * 100))).map(
+    (cents) => cents / 100,
+  );
+
+/**
+ * Three in four invoices are due within one cent of what was paid, where the answer changes. The
+ * others, and those whose amount would leave the allowed range, are due any amount. At least one
+ * list in five is the longest that the spec allows, with payments at the top of their range.
+ */
+const invoices = fc
+  .tuple(
+    fc.oneof(
+      {
+        weight: 8,
+        arbitrary: fc.array(dollars(1, 500, 1.1, 1.2, 2.2, 2.4, 4.35), { maxLength: 10 }),
+      },
+      { weight: 1, arbitrary: fc.array(dollars(499, 500), { minLength: 10, maxLength: 10 }) },
+      { weight: 1, arbitrary: fc.constant(Array.from({ length: 10 }, () => 500)) },
+    ),
+    dollars(1, 5000),
+    fc.constantFrom(null, -1, 0, 1),
+  )
+  .map(([payments, anyAmount, offset]) => {
+    const paid = payments.reduce((sum, payment) => sum + Math.round(payment * 100), 0);
+    const due = offset === null ? 0 : paid + offset;
+    return [payments, due >= 100 && due <= 500_000 ? due / 100 : anyAmount];
+  });
+
+const DAY_MS = 86_400_000;
+
+/** Date.UTC is the calendar that JavaScript ships with. It reads no clock and no time zone. */
+const lastDayOf = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+/** Real dates only: a day past the end of its month becomes the last day of that month. */
+const dates = fc
+  .tuple(int(2000, 2199, 2023, 2024, 2096, 2100, 2104), int(1, 12, 2, 3), int(1, 31, 2, 28, 29, 30))
+  .map(([year, month, day]) => [year, month, Math.min(day, lastDayOf(year, month))]);
+
+/** Half of the times are spread over the day. The other half sit on, or right next to, a slot start. */
+const slotTimes = fc.oneof(
+  fc.tuple(int(0, 1439, 1, 720), int(1, 240, 2, 7, 15, 30, 60)),
+  fc
+    .tuple(int(1, 240, 2, 7, 15, 30, 60), fc.nat(), fc.constantFrom(-1, 0, 0, 1))
+    .map(([slot, count, nudge]) => {
+      const start = (count % (Math.floor(1439 / slot) + 1)) * slot;
+      return [Math.min(1439, Math.max(0, start + nudge)), slot];
+    }),
+);
+
+const flag = fc.boolean();
+
+/** Every word the role rules use, names that built-in objects use, and names nobody defined. */
+const memberName = fc.oneof(
+  fc.constantFrom('viewer', 'editor', 'owner'),
+  fc.constantFrom('view', 'comment', 'edit', 'invite', 'close_workspace'),
+  fc.constantFrom(
+    ...[Object.prototype, Object, Function.prototype]
+      .flatMap((holder) => Object.getOwnPropertyNames(holder))
+      .filter((name) => /^[a-z_]{1,20}$/.test(name)),
+  ),
+  fc.constantFrom('a', '_', 'views', 'vie', 'owners', 'x'.repeat(20), '_'.repeat(20)),
+  fc.string({
+    unit: fc.constantFrom(...'abcdefghijklmnopqrstuvwxyz_'),
+    minLength: 1,
+    maxLength: 20,
+  }),
+);
+
+/** Sets of permissions: any, none, all, a single one, and all but one. */
+const permissionSet = fc.oneof(
+  fc.integer({ min: 0, max: 255 }),
+  fc.constantFrom(0, 255),
+  fc.constantFrom(1, 2, 4, 8, 16, 32, 64, 128),
+  fc.constantFrom(254, 253, 251, 247, 239, 223, 191, 127),
+);
+
 /**
  * Sorted lists. A short range gives many equal readings, the full range covers the limits, and
  * the last kind is always as long as the spec allows.
@@ -55,6 +133,16 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
     oracle: (subtotal: number, override: number | null) => override ?? (subtotal < 5000 ? 599 : 0),
   },
 
+  'seat-pricing': {
+    args: fc.tuple(int(0, 500, 1, 9, 10, 11, 49, 50, 51)),
+    // Full bands have a fixed price. Only the seats in the last band are counted.
+    oracle: (seats: number) => {
+      if (seats <= 10) return seats * 1200;
+      if (seats <= 50) return 12_000 + (seats - 10) * 1000;
+      return 52_000 + (seats - 50) * 800;
+    },
+  },
+
   'quiet-hours': {
     args: fc.tuple(hour, hour, hour),
     oracle: (hour: number, start: number, end: number) => {
@@ -70,6 +158,26 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
       fc.array(fc.tuple(int(1, 40, 2, 3), int(1, 120, 2, 99, 100, 101)), { maxLength: 50 }),
     ),
     oracle: (scans: number[][]) => new Set(scans.map((scan) => scan.join('/'))).size,
+  },
+
+  'split-bill': {
+    args: fc.oneof(
+      {
+        weight: 4,
+        arbitrary: fc.tuple(
+          fc.oneof(int(0, 60), int(0, 100_000, 1, 19, 20, 21, 99_999)),
+          int(1, 20, 2, 3, 7, 19),
+        ),
+      },
+      // The largest bills and the fullest table that the spec allows.
+      { weight: 1, arbitrary: fc.tuple(int(99_980, 100_000, 99_999), fc.constant(20)) },
+    ),
+    // Deals the bill out one cent at a time, around the table.
+    oracle: (total: number, people: number) => {
+      const shares = Array.from({ length: people }, () => 0);
+      for (let cent = 0; cent < total; cent++) shares[cent % people]! += 1;
+      return shares;
+    },
   },
 
   'worst-dip': {
@@ -100,6 +208,15 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
       const sum = prices.reduce((a, b) => a + b, 0);
       const hundredths = sum * percentOff + 50;
       return sum - (hundredths - (hundredths % 100)) / 100;
+    },
+  },
+
+  'invoice-paid': {
+    args: invoices,
+    // Reads the cents from the digits of each amount, with no arithmetic on dollars.
+    oracle: (payments: number[], amountDue: number) => {
+      const cents = (amount: number) => Number(amount.toFixed(2).replace('.', ''));
+      return payments.reduce((sum, payment) => sum + cents(payment), 0) >= cents(amountDue);
     },
   },
 
@@ -152,6 +269,95 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
       }
       return -1;
     },
+  },
+
+  'job-start': {
+    args: fc.tuple(int(1, 12, 11), int(0, 59, 1, 30), fc.constantFrom('AM', 'PM')),
+    // Walks the day one hour at a time, and reads each hour the way a 12-hour clock shows it.
+    oracle: (hour: number, minute: number, period: string) => {
+      for (let hour24 = 0; hour24 < 24; hour24++) {
+        const shown = hour24 % 12 === 0 ? 12 : hour24 % 12;
+        if (shown === hour && (hour24 < 12 ? 'AM' : 'PM') === period) return hour24 * 60 + minute;
+      }
+      throw new Error('no such time');
+    },
+  },
+
+  'next-slot': {
+    args: slotTimes,
+    // Walks from one slot start to the next until it reaches the time.
+    oracle: (minute: number, slot: number) => {
+      let start = 0;
+      while (start < minute) start += slot;
+      return start;
+    },
+  },
+
+  'day-of-year': {
+    args: dates,
+    oracle: (year: number, month: number, day: number) =>
+      (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / DAY_MS + 1,
+  },
+
+  'permission-flags': {
+    args: fc.oneof(
+      fc.tuple(permissionSet, permissionSet),
+      // A user who holds all, some or none of what is needed, with or without extras.
+      fc
+        .tuple(permissionSet, permissionSet, permissionSet)
+        .map(([need, drop, extra]) => [(need & ~drop) | extra, need]),
+      permissionSet.map((same) => [same, same]),
+    ),
+    // Reads the binary digits as text, so that no arithmetic on bits is shared with the puzzle.
+    oracle: (have: number, need: number) => {
+      const held = have.toString(2).padStart(8, '0');
+      const needed = need.toString(2).padStart(8, '0');
+      return [...needed].every((digit, i) => digit === '0' || held[i] === '1');
+    },
+  },
+
+  'user-settings': {
+    args: fc.tuple(
+      fc.tuple(flag, flag, flag).map(([dark, email, sms]) => ({ dark, alerts: { email, sms } })),
+      fc
+        .tuple(fc.option(flag), fc.option(fc.tuple(fc.option(flag), fc.option(flag))))
+        .map(([dark, alerts]) => ({
+          ...(dark !== null && { dark }),
+          ...(alerts && {
+            alerts: {
+              ...(alerts[0] !== null && { email: alerts[0] }),
+              ...(alerts[1] !== null && { sms: alerts[1] }),
+            },
+          }),
+        })),
+    ),
+    // Names each of the three settings in turn, where the puzzle loops over keys.
+    oracle: (
+      defaults: { dark: boolean; alerts: { email: boolean; sms: boolean } },
+      user: { dark?: boolean; alerts?: { email?: boolean; sms?: boolean } },
+    ) => ({
+      dark: 'dark' in user ? user.dark : defaults.dark,
+      alerts: {
+        email: user.alerts && 'email' in user.alerts ? user.alerts.email : defaults.alerts.email,
+        sms: user.alerts && 'sms' in user.alerts ? user.alerts.sms : defaults.alerts.sms,
+      },
+    }),
+  },
+
+  'role-table': {
+    args: fc.tuple(memberName, memberName),
+    oracle: (role: string, action: string) =>
+      new Set([
+        'viewer view',
+        'editor view',
+        'editor comment',
+        'editor edit',
+        'owner view',
+        'owner comment',
+        'owner edit',
+        'owner invite',
+        'owner close_workspace',
+      ]).has(`${role} ${action}`),
   },
 
   'closest-departures': {
