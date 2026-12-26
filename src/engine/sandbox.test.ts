@@ -269,6 +269,15 @@ describe('judge', () => {
     if (result.kind === 'invalid') expect(result.reason.length).toBeLessThan(250);
   });
 
+  it.each([
+    ['a deep array', '(() => { let a = []; for (let i = 0; i < 5000; i++) a = [a]; return a; })()'],
+    ['an empty string', '""'],
+    ['a space', '" "'],
+  ])('says something when the text throws %s', (_name, thrown) => {
+    const reason = 'The code threw a value that is not an error.';
+    expect(run(`(() => { throw ${thrown}; })()`)).toEqual({ kind: 'invalid', reason });
+  });
+
   it('never reuses a module after it fails', async () => {
     const broken = {
       newRuntime() {

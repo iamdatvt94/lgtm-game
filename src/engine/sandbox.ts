@@ -64,7 +64,9 @@ function evaluate(quickjs: QuickJSWASMModule, expression: string, limits: Limits
 function describe(error: unknown): string {
   let text = 'The code threw a value that is not an error.';
   if (typeof error !== 'object') {
-    text = String(error);
+    // QuickJS dumps a value it cannot write as JSON, such as a very deep array, as a string that
+    // may be empty.
+    text = String(error).trim() || text;
   } else if (error && 'message' in error && typeof error.message === 'string') {
     const name = 'name' in error && typeof error.name === 'string' ? error.name : 'Error';
     text = `${name}: ${error.message}`;
