@@ -45,7 +45,8 @@ test('a perfect shift ends in a report without spoilers', async ({ page, context
   await button(page, 'Block without proof').click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(formatMoney(balance), { exact: true })).toBeVisible();
+  await expect(page.locator('.report .change b')).toHaveText(formatMoney(balance));
+  await expectBalance(page, balance);
 });
 
 test('approving a bug costs the incident and explains it', async ({ page }) => {

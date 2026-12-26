@@ -65,6 +65,13 @@ export function App() {
   const practising = practice.status !== 'intro';
   const shift = practising ? practice : daily;
 
+  const screen = screenOf(shift);
+  const request = shift.status === 'intro' ? 0 : currentIndex(shift);
+  // A new request and the report start at the top, where the company is.
+  useEffect(() => {
+    if (screen === 'review' || screen === 'end') scrollTo(0, 0);
+  }, [screen, request]);
+
   const company = chosenName ?? companyName(log.seed);
 
   const rename = (name: string) => {
@@ -78,7 +85,7 @@ export function App() {
   return (
     <>
       <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift} />
-      <WorldSlot screen={screenOf(shift)} name={company} log={log} shift={shift} daily={daily} />
+      <WorldSlot screen={screen} name={company} log={log} shift={shift} daily={daily} />
       {shift.status === 'intro' ? (
         <Intro company={company} onRename={rename} onStart={startDaily} />
       ) : shift.status === 'finished' ? (

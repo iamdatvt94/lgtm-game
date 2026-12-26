@@ -142,7 +142,7 @@ test('a lost graphics context leaves a still picture, and the shift goes on', as
   await asCutOut(page);
   expect(await height(page)).toBe(before);
   await finishShift(page);
-  await expect(facts(page).first()).toBeAttached();
+  await expect(slot(page)).toBeInViewport({ ratio: 1 });
   await expect(picture(page)).toHaveAttribute('aria-label', / at dawn\.$/);
 });
 
