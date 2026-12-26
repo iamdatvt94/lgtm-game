@@ -13,14 +13,15 @@ pnpm dev
 
 ## Check your work
 
-| Command         | What it does                                        |
-| --------------- | --------------------------------------------------- |
-| `pnpm check`    | Type check, lint, formatting check and unit tests   |
-| `pnpm format`   | Fixes formatting                                    |
-| `pnpm build`    | Builds the static site into `dist/`                 |
-| `pnpm test:e2e` | Plays the game in a browser; run `pnpm build` first |
+| Command            | What it does                                                          |
+| ------------------ | --------------------------------------------------------------------- |
+| `pnpm check`       | Type check, lint, formatting check and unit tests                     |
+| `pnpm format`      | Fixes formatting                                                      |
+| `pnpm build`       | Builds the static site into `dist/`                                   |
+| `pnpm test:e2e`    | Plays the game in a browser; run `pnpm build` first                   |
+| `pnpm test:engine` | Tests the sandbox in a browser; run it after a change to `src/engine` |
 
-The end-to-end tests use your installed Google Chrome by default.
+The browser tests use your installed Google Chrome by default.
 
 CI runs the same commands on every pull request. Keep each pull request to one change, and use a [conventional commit](https://www.conventionalcommits.org/) message such as `feat: add last-items puzzle`.
 
@@ -95,7 +96,7 @@ Then add the puzzle to the list in `src/puzzles/index.ts`. Follow the existing p
 
 - **`spec`** must settle every argument. If two reasonable readers could disagree about an input, either state the answer or make `accepts` refuse that input.
 - **`reference`** must follow the spec for every input that `accepts` allows. The judge treats it as the truth.
-- **`accepts`** receives the same arguments as the function. It returns `true`, or one sentence that tells the player what is wrong. Check types as well as ranges, because players can type anything.
+- **`accepts`** receives the same arguments as the function. It returns `true`, or one sentence that tells the player what is wrong. Check types as well as ranges, because players can type anything. Always limit the size of the input: the length of every array and string, and the range of every number that controls a loop.
 - **`before`** should be correct unless the pull request claims to fix a bug.
 - **`exampleInput`** must be valid and must not break the change.
 - **`message`** can be overconfident, but it must not lie about the spec.
@@ -113,7 +114,9 @@ The judge runs `reference` and `after` separately with the same arguments. These
 
 Error messages are not compared.
 
-Return only plain data: primitives, arrays, plain objects, `Date`, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. `Date.now()` and `Math.random()` are fixed in the sandbox, but `new Date()` with no arguments is not.
+Resource limits count as behavior. Each call has 32 MiB of memory, a budget of about 1 million loop steps, and a stack for about 100 nested calls of a small function, or 50 through a callback such as `map`. A function that runs out throws or times out, so a correct change that recurses or loops much more than the reference would lose on large input. The limit in `accepts` must rule that out. Test a `clean` puzzle at the largest size that `accepts` allows, or that fits in the 2,000 characters a player can type. The sandbox also has no `eval` or `Function`.
+
+Return only plain data: primitives, arrays, plain objects, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. The sandbox has no `Date`, and `Math.random()` always returns the same number.
 
 ### 5. Prove the verdict
 
