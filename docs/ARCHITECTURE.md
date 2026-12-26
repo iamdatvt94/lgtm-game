@@ -20,7 +20,9 @@ Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system 
 - Everyone reviews the same pull requests on the same day. Only the company is personal, and it gives no advantage.
 - The log of decisions is the truth. The company is derived from a random 32-bit seed, created once and saved with the log, and the log itself. The company is never stored.
 - Every daily decision counts. Practice may animate the company but is never logged.
-- The log lives in `src/game`, under its own key beside `lgtm.daily`. An entry is `{ shift, id, outcome, misses, delta }`. `outcome` is `caught`, `shipped-clean`, `shipped-bug` or `blocked`. `delta` is the total change to the balance, misses included. It is stored because later rule changes must not rewrite the past.
+- The log lives in `src/game`, under its own key beside `lgtm.daily`. An entry is `{ shift, id, outcome, misses, delta, input? }`. `outcome` is `caught`, `shipped-clean`, `shipped-bug` or `blocked`. `delta` is the total change to the balance, misses included. It is stored because later rule changes must not rewrite the past.
+- `input` is kept only when `outcome` is `caught`. It is the canonical input from the judge, at most 200 characters; a longer one is left out, never cut. On load, a bad `input` is dropped and the entry is kept. It is shown as plain text, given only to the sandbox, and never leaves the device. If storage is full, drop inputs, oldest first, never a decision.
+- The company name has its own key beside the log. It is optional, at most 32 characters, and shown as plain text. Without it, the seed gives the name.
 - An entry is identified by `shift` and `id` together, because puzzles repeat. Entries are ordered by shift, then by position in that day's queue.
 - On load, before `lgtm.daily` can be replaced, add its decisions to the log, whatever day they belong to.
 - Check every field of a saved entry, as `storage.ts` does.
@@ -41,6 +43,7 @@ The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` 
 | --------------------------------------------------- | ------ |
 | First screen: HTML, JS, CSS, without puzzle content | 30 kB  |
 | Puzzle content, in its own file                     | 30 kB  |
+| Interface, loaded afterwards                        | 25 kB  |
 | Engine                                              | 260 kB |
 | World code, loaded afterwards                       | 200 kB |
 
@@ -48,7 +51,7 @@ These are targets. The check starts at the size measured when it is added. The p
 
 ## Imports, checked in CI
 
-`src/world` imports only Three.js and its own files. Only `src/ui` may import `src/world`, and only its types may be imported statically. `src/game` may also import types from `src/engine/types.ts`. Tests and the build plugin may import `src/puzzles` and `src/engine`. Browser tests in `tests/e2e` may also import `src/game`, and tests in `tests/world` may import `src/world`. Otherwise the table in `AGENTS.md` applies.
+`src/world` imports only Three.js and its own files. Only `src/ui` may import `src/world`, and only its types and `src/world/name.ts`, which does not load Three.js, may be imported statically. `src/drawings` and `src/sound` import nothing from other folders. `src/puzzles/*/drawing.ts` may import only `src/drawings`, and only `src/ui` collects those files. `src/game` may also import types from `src/engine/types.ts`. Tests and the build plugin may import `src/puzzles` and `src/engine`. Browser tests in `tests/e2e` may also import `src/game`, and tests in `tests/world` may import `src/world`. Otherwise the table in `AGENTS.md` applies.
 
 ## Diff
 

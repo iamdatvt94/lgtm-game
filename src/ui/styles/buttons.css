@@ -1,0 +1,28 @@
+button {
+  padding: 0.6rem var(--space-16);
+  border: 2px solid var(--form);
+  border-radius: 0;
+  background: transparent;
+  color: var(--form);
+  font: 700 var(--text-16)/1.25 var(--body);
+  cursor: pointer;
+}
+
+button:hover {
+  background: #14564a1f;
+}
+
+button.primary {
+  background: var(--form);
+  color: var(--paper);
+}
+
+button.primary:hover {
+  background: #0c3d34;
+}
+
+/* Buttons also lock for a moment when a screen appears. That should not flicker. */
+.running button {
+  border-style: dashed;
+  cursor: progress;
+}

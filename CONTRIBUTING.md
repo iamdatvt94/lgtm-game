@@ -118,6 +118,14 @@ Error messages are not compared.
 
 Resource limits count as behavior. Each call has 32 MiB of memory, a budget of about 1 million loop steps, and a stack for about 100 nested calls of a small function, or 50 through a callback such as `map`. A function that runs out throws or times out, so a correct change that recurses or loops much more than the reference would lose on large input. The limit in `accepts` must rule that out. Test a `clean` puzzle at the largest size that `accepts` allows, or that fits in the 2,000 characters a player can type. The sandbox also has no `eval` or `Function`.
 
+Some built-ins can run for seconds while they use almost none of the step budget. Three kinds were measured in the sandbox:
+
+- a regular expression that repeats a group many times, such as `(){99999}`, or that has a backreference and runs on long text;
+- a search for a long string inside a long string, with `indexOf`, `includes`, `split` or `replaceAll`;
+- a method such as `indexOf` or `join` on `Array(n)` when `n` is very large.
+
+The step budget does not end such a call in time. The page gives up after 15 seconds and reports an engine failure, not a verdict, so a slow machine fails where a fast one answers. If your code passes a value from the player to one of these, `accepts` must limit that value: the length of a string, the range of a number, and for a pattern also the characters it may contain, because nine characters are enough to be slow. Then measure the slowest input that `accepts` allows.
+
 Return only plain data: primitives, arrays, plain objects, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. The sandbox has no `Date`, and `Math.random()` always returns the same number.
 
 ### 5. Prove the verdict

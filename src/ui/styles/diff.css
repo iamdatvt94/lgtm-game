@@ -1,0 +1,58 @@
+/* The long selectors outrank the styles CodeMirror injects. */
+
+.diff {
+  border: 1px solid var(--rule);
+}
+
+.diff > :is(h3, pre) {
+  padding: var(--space-8) var(--space-12);
+}
+
+.diff .cm-editor.cm-focused {
+  outline: none;
+}
+
+.diff .cm-scroller {
+  font: var(--text-14)/1.6 var(--mono);
+}
+
+.diff .cm-content {
+  padding: var(--space-8) 0;
+}
+
+.diff :is(.cm-line, .cm-deletedLine) {
+  position: relative;
+  padding: 0 var(--space-12) 0 1.75rem;
+}
+
+.diff .cm-deletedChunk {
+  padding: 0;
+  background: none;
+}
+
+.diff .cm-editor .cm-content .cm-changedLine {
+  background: var(--added);
+}
+
+.diff .cm-editor .cm-content .cm-deletedLine {
+  background: var(--removed);
+}
+
+.diff :is(.cm-changedLine, .cm-deletedLine)::before {
+  position: absolute;
+  left: 0.6rem;
+  content: '+';
+  font-weight: 700;
+}
+
+.diff .cm-deletedLine::before {
+  content: '−';
+}
+
+.diff .cm-editor .cm-content .cm-changedText {
+  background: #b4da84;
+}
+
+.diff .cm-editor .cm-content .cm-deletedText {
+  background: #f3aea7;
+}
