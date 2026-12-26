@@ -14,6 +14,16 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome',
     baseURL: url,
   },
+  projects: [
+    { name: 'gpu', testIgnore: 'same-picture.spec.ts' },
+    {
+      name: 'software',
+      testMatch: 'same-picture.spec.ts',
+      use: {
+        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+      },
+    },
+  ],
   webServer: {
     command: 'pnpm exec vite --port 4319 --strictPort',
     cwd: '../..',

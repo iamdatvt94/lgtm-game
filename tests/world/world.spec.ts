@@ -1,33 +1,10 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { scenarios } from '../../src/world/preview/scenarios';
+import { expect, open, test } from './page';
 
 const MOST_CALLS = 50;
 const MOST_TRIANGLES = 30_000;
 const FRAME_BUDGET = 4;
-
-/** Fails on uncaught errors, shader warnings, policy violations and requests to other sites. */
-const test = base.extend<{ problems: string[] }>({
-  problems: [
-    async ({ page }, use) => {
-      const problems: string[] = [];
-      page.on('pageerror', (error) => problems.push(error.message));
-      page.on('console', (message) => {
-        if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-      });
-      page.on('request', (request) => {
-        if (new URL(request.url()).hostname !== 'localhost') problems.push(request.url());
-      });
-      await use(problems);
-      expect(problems).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
-
-async function open(page: Page, size: 'strip' | 'panel' = 'strip'): Promise<void> {
-  await page.goto(`?bare&size=${size}`);
-  await page.waitForFunction(() => window.preview);
-}
 
 for (const size of ['strip', 'panel'] as const) {
   test(`every company and every reaction stays in budget as a ${size}`, async ({ page }, info) => {
@@ -82,46 +59,6 @@ for (const size of ['strip', 'panel'] as const) {
     }
   }); // prettier-ignore
 }
-
-test('events and then the state show the same picture as the state alone', async ({ page }) => {
-  test.slow();
-  await open(page, 'panel');
-  const different = await page.evaluate(() => {
-    const { canvas, createStage, scenarios, events, after } = window.preview;
-    const copy = document.createElement('canvas');
-    copy.width = canvas.width;
-    copy.height = canvas.height;
-    const context = copy.getContext('2d', { willReadFrequently: true })!;
-    const picture = (stage: ReturnType<typeof createStage>) => {
-      stage.draw(100);
-      context.drawImage(canvas, 0, 0);
-      return context.getImageData(0, 0, copy.width, copy.height).data;
-    };
-    /** GPUs round blended edges either way, so one step of 255 is not a difference. */
-    const alike = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
-      a.every((value, index) => Math.abs(value - b[index]!) <= 2);
-
-    return Object.entries(scenarios).flatMap(([scenario, facts]) => {
-      const start = { ...facts, seed: 6 };
-      return Object.entries(events).flatMap(([name, event]) => {
-        const told = createStage(canvas, start, false);
-        told.apply(event, 0);
-        told.draw(0.5);
-        const next = after(start, event);
-        const moved = told.setState({ ...next, decisions: [...next.decisions] });
-        for (let frame = 0; frame < 3; frame++) picture(told);
-        const settled = picture(told);
-        told.dispose();
-        const shown = createStage(canvas, next, false);
-        // A driver may refine a new shader over the first few frames.
-        const same = Array.from({ length: 6 }).some(() => alike(picture(shown), settled));
-        shown.dispose();
-        return same && !moved ? [] : [`${scenario} ${name}`];
-      });
-    });
-  });
-  expect(different).toEqual([]);
-});
 
 test('an act that interrupts another starts from the picture on screen', async ({ page }) => {
   await open(page, 'panel');
