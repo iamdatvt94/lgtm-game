@@ -197,17 +197,22 @@ for (const [name, file] of [
   });
 }
 
-for (const outcome of ['hangs', 'fails'] as const) {
-  test(`the code is readable when the diff viewer ${outcome}`, async ({ page, problems }) => {
-    await page.route('**/diffEditor*.js', (route) =>
-      outcome === 'fails' ? route.abort() : undefined,
+for (const [phase, message] of [
+  ['input', 'That input takes too long to build.'],
+  ['puzzle', 'The sandbox broke, not the code.'],
+] as const) {
+  test(`a probe that the wall clock stops in the ${phase} is free`, async ({ page }) => {
+    await page.route('**/worker*.js', (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: `onmessage = ({ data }) => postMessage({ id: data.id, running: '${phase}' });`,
+      }),
     );
     await startShift(page);
-    const { before, after } = await onDesk(page);
-    await expect(page.locator('.diff')).toContainText(before.trim());
-    await expect(page.locator('.diff')).toContainText(after.trim());
-    await decideCorrectly(page);
-    problems.length = 0;
+    const [miss] = await missesFor(await onDesk(page));
+    await probe(page, miss!);
+    await expect(page.getByText(message)).toBeVisible({ timeout: 20_000 });
+    await expectBalance(page, 250_000);
   });
 }
 
@@ -236,6 +241,8 @@ test('the keyboard is enough', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(title(page)).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByText('Full rules')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByLabel('Input for')).toBeFocused();
   await expect(button(page, 'Run probe')).toBeEnabled();
   await page.keyboard.press('Enter');
@@ -255,7 +262,8 @@ for (const textSize of ['100%', '200%']) {
   test(`a 360px screen with ${textSize} text never scrolls sideways`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     const expectNoOverflow = async () => {
-      await page.addStyleTag({ content: `html { font-size: ${textSize} }` });
+      // Set by script, because the Content-Security-Policy blocks style elements.
+      await page.evaluate((size) => (document.documentElement.style.fontSize = size), textSize);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     };
 
@@ -264,8 +272,10 @@ for (const textSize of ['100%', '200%']) {
     await expectNoOverflow();
     await button(page, 'Start the shift').click();
     await finishShift(page, async () => {
-      await expect(page.locator('.cm-editor')).toBeVisible();
       await expectNoOverflow();
+      const diff = page.locator('.diff');
+      await expect(diff).toBeVisible();
+      expect(await diff.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     });
     await expect(button(page, 'Copy result')).toBeVisible();
     await expectNoOverflow();

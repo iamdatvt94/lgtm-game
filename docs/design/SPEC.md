@@ -109,6 +109,9 @@ green gutter with a white plus, and removed lines a plain minus.
 | Exhibit                 | caught (dark frame), escaped (pink frame). The museum also has an empty state                                                                   |
 | World                   | night, incident, dawn, health 0 to 1, WebGL lost: keep the strip's height and show a still picture                                              |
 
+A free probe is refused input, the example, an input already tried, or a broken sandbox. The result line says that it
+costs nothing, and the balance and the tries left do not change.
+
 A miss is not styled as an error. A proof is wide and dark with the split as hero. An outage is a tall pink status
 page with the world on fire above it. A clean approval is one small slip and takes no time.
 
@@ -149,22 +152,27 @@ Sound never carries information that is not also on screen.
 
 ## 7. Copy
 
-| Place                   | Text                                                                                                                                                                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Intro                   | You are the last human code reviewer. / Everyone else here is an AI agent. Tonight they want you to approve 8 pull requests. Read each change, then approve it or type an input that breaks it. / **Start the shift** / No account. |
-| Bench                   | Try to break it / **Run** A miss costs $2,000. 3 tries left (phone: Miss −$2,000 / 3 tries left)                                                                                                                                    |
-| Decide                  | **Approve** +$5,000, or an outage / **Block, no proof** −$10,000 either way                                                                                                                                                         |
-| Not allowed             | That input is not allowed. No charge. {reason}                                                                                                                                                                                      |
-| Miss                    | The copies match. No bug found, −$2,000.                                                                                                                                                                                            |
-| Broken sandbox          | The sandbox broke, not the code. No charge. Run it again.                                                                                                                                                                           |
-| Out of tries            | No tries left. Approve it or block it.                                                                                                                                                                                              |
-| Split                   | Different from {request} {4} (lists only; a single value explains itself)                                                                                                                                                           |
-| Proof / clean / blocked | Keep the headings in `verdicts.ts`, stamp words included                                                                                                                                                                            |
-| Outage                  | {company} status / Major outage / {incident} / 02:14 You approved the change. 02:31 A customer found the bug. 02:32 An agent was assigned. It is the same agent. / This input would have caught it                                  |
-| Museum                  | Your bug museum / 2 caught, 2 escaped. Kept in this browser only. / Would a friend have caught it?                                                                                                                                  |
-| Empty museum            | Nothing on the walls yet / Every bug you catch, or let through, is hung here with the input that exposed it.                                                                                                                        |
-| Challenge               | Would you have caught it? This change has a bug. Find an input that shows it. / Show me the bug                                                                                                                                     |
-| Challenge end           | You caught it on try 2. / It would have got past you too. / **Take a night shift yourself**                                                                                                                                         |
+| Place                       | Text                                                                                                                                                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Intro                       | You are the last human code reviewer. / Everyone else here is an AI agent. Tonight they want you to approve 8 pull requests. Read each change, then approve it or type an input that breaks it. / **Start the shift** / No account. |
+| Bench                       | Try to break it / **Run** A miss costs $2,000. 3 tries left (phone: Miss −$2,000 / 3 tries left)                                                                                                                                    |
+| Decide                      | **Approve** +$5,000, or an outage / **Block, no proof** −$10,000 either way                                                                                                                                                         |
+| Not allowed                 | That input is not allowed. No charge. {reason}                                                                                                                                                                                      |
+| Miss                        | The copies match. No bug found, −$2,000.                                                                                                                                                                                            |
+| Broken sandbox              | The sandbox broke, not the code. No charge. Run it again.                                                                                                                                                                           |
+| Out of tries                | No tries left. Approve it or block it.                                                                                                                                                                                              |
+| Split                       | Different from {request} {4} (lists only; a single value explains itself)                                                                                                                                                           |
+| Proof / clean / blocked     | Keep the headings in `verdicts.ts`, stamp words included                                                                                                                                                                            |
+| Outage                      | {company} status / Major outage / {incident} / 02:14 You approved the change. 02:31 A customer found the bug. 02:32 An agent was assigned. It is the same agent. / This input would have caught it                                  |
+| Museum                      | Your bug museum / 2 caught, 2 escaped. Kept in this browser only. / After launch: Would a friend have caught it?                                                                                                                    |
+| Empty museum                | Nothing on the walls yet / Every bug you catch, or let through, is hung here with the input that exposed it.                                                                                                                        |
+| Challenge, after launch     | Would you have caught it? This change has a bug. Find an input that shows it. / Show me the bug                                                                                                                                     |
+| Challenge end, after launch | You caught it on try 2. / It would have got past you too. / **Take a night shift yourself**                                                                                                                                         |
+
+The challenge texts are for after launch, and wait for the decision in section 10.
+
+The text to share is the game's own: `shareText` in `src/game/share.ts`. It has no money in it, because amounts would
+tell others which requests are buggy.
 
 Add "About five minutes" only once real shifts have been timed. Use a true minus sign, sentence case, no arrows.
 
@@ -196,6 +204,9 @@ subset of JavaScript literals, so it never disagrees with the sandbox:
 Anything else gives `null`, shows the "Still typing" sentence, and still runs in the sandbox. A test compares the
 parser with the sandbox's canonical `input` on generated text. The engine returns results as text, and the same parser
 reads them, never `eval` or `Function`.
+
+The parser has its own limit on nested arrays, and it must be below the 50 levels that the sandbox accepts. Deeper input
+gives `null`, so a drawing never shows a value that the sandbox refuses as too deep.
 
 ```ts
 // src/drawings/types.ts
@@ -240,9 +251,9 @@ export const drawing: Drawing = { input: (windows) => spans(windows) };
 ## 10. Museum and the player's company
 
 - The museum has no storage of its own. An exhibit is a view of the decision log: every `caught` or `shipped-bug` entry, one per puzzle, latest first.
-- A caught bug shows the lanes again by running the saved `input` in the sandbox. Without an `input`, or if the lanes no longer split, show the puzzle's `breakingInput`. An escaped bug always shows `breakingInput`.
+- A caught bug shows the lanes again by running the saved `input` in the sandbox. Without an `input`, or if the lanes no longer split, show the puzzle's `breakingInput`. An escaped bug always shows `breakingInput`. If the input to show no longer splits the lanes, or the sandbox refuses it, the exhibit is not shown.
 - The input and the lanes appear only after a press on the exhibit, because puzzles return and a museum on a shared screen is an answer sheet.
-- The company name starts as the name that the seed gives. The player can change it: at most 32 characters, always shown as text. The bar and the roof show the same name.
+- The company name starts as the name that the seed gives. The player can change it: at most 32 characters, always shown as text. The bar and the roof show the same name. Its key in localStorage belongs to `src/game`, beside the log.
 - **After launch, needs a decision by both tracks:** the challenge link that the prototype shows. It would tell a friend that a puzzle has a bug, and the same puzzles return in later shifts. It could work for retired puzzles only.
 
 ## 11. Pull requests
@@ -254,7 +265,7 @@ PR 1 lands first. PRs 2 to 7 then run in parallel and own the files listed. PRs 
 | 1   | Tokens, base styles, `Drawing` types; split `styles.css` into one file per component                               | `src/ui/styles/*`, `src/drawings/types.ts`              | none                            |
 | 2   | Literal parser, helpers, automatic drawing, tests                                                                  | `src/drawings/*` except types                           | 1                               |
 | 3   | `Sketch` and `Lanes` renderers, printing and skipping                                                              | `src/ui/lanes/*`                                        | 1                               |
-| 4   | Request sheet and diff: new order, canary and mint, gutter. Hidden words such as "Removed" stay out of copied text | `RequestSheet`, `Diff`, `diffEditor`, their CSS         | 1                               |
+| 4   | Request sheet and diff: new order, canary and mint, gutter. Hidden words such as "Removed" stay out of copied text | `RequestSheet`, `Diff`, their CSS                       | 1                               |
 | 5   | Sound                                                                                                              | `src/sound/*`                                           | none                            |
 | 6   | Bar, world slot, intro, company name                                                                               | `src/ui/shell/*`, `Intro`                               | 1, world API                    |
 | 7   | Museum pages                                                                                                       | `src/ui/museum/*`                                       | 1, 3, and the decision log (#8) |

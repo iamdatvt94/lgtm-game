@@ -127,6 +127,26 @@ test('does not blame the player when the changed function hangs', async ({ page 
   expect((await judge(page, '1')).kind).toBe('same');
 });
 
+test('gives no verdict on a regular expression that only the wall clock can stop', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const hang = '/(a*){300000}b/.test("a")';
+  expect(await judge(page, hang)).toEqual({
+    kind: 'invalid',
+    reason: 'That input takes too long to build.',
+  });
+  for (const field of ['accepts', 'reference', 'after'] as const) {
+    const name = field === 'accepts' ? 'accepts' : 'f';
+    const code = `function ${name}() { return ${hang}; }`;
+    expect(await judge(page, '1', { [field]: code })).toEqual({
+      kind: 'failed',
+      reason: 'The sandbox stopped responding.',
+    });
+  }
+  expect((await judge(page, '1')).kind).toBe('same');
+});
+
 test('waits for a slow first load', async ({ page }) => {
   await page.route('**/*.wasm', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 5_000));
