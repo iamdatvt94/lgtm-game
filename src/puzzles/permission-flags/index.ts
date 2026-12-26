@@ -29,6 +29,7 @@ const accepts = `function accepts(...args) {
 
 export const permissionFlags: Puzzle = {
   id: 'permission-flags',
+  since: 2,
   title: 'Check every permission in one comparison',
   agent: 'Bitwise Boris',
   spec: `Tells whether a user may run an operation. Returns true or false.

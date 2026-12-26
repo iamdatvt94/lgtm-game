@@ -35,6 +35,7 @@ const accepts = `function accepts(...args) {
 
 export const leaderboardPage: Puzzle = {
   id: 'leaderboard-page',
+  since: 2,
   title: 'Leaderboard pages: one slice instead of a loop',
   agent: 'Terse Teresa',
   spec: `Returns one page of a leaderboard. The leaderboard shows the scores from highest to lowest, cut into pages.

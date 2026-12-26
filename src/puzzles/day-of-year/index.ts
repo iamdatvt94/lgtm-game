@@ -43,6 +43,7 @@ const accepts = `function accepts(...args) {
 
 export const dayOfYear: Puzzle = {
   id: 'day-of-year',
+  since: 2,
   title: 'Look up dayOfYear in a table instead of looping',
   agent: 'Constant Connie',
   spec: `Returns the day of the year that the factory prints on every carton: 1 for 1 January, and 365 or 366 for 31 December.

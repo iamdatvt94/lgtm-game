@@ -36,6 +36,7 @@ const accepts = `function accepts(...args) {
 
 export const invoicePaid: Puzzle = {
   id: 'invoice-paid',
+  since: 2,
   title: 'Simplify isPaidInFull',
   agent: 'Delete-Key Dana',
   spec: `Tells whether an invoice is paid. Returns true when the payments add up to amountDue or more, and false otherwise.

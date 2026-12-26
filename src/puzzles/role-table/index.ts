@@ -49,6 +49,7 @@ const accepts = `function accepts(...args) {
 
 export const roleTable: Puzzle = {
   id: 'role-table',
+  since: 2,
   title: 'Move the workspace roles into a table',
   agent: 'Table-Driven Tina',
   spec: `Tells whether a member of a workspace may do something. Returns true or false.

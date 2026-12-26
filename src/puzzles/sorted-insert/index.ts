@@ -42,6 +42,7 @@ const accepts = `function accepts(...args) {
 
 export const sortedInsert: Puzzle = {
   id: 'sorted-insert',
+  since: 2,
   title: 'Find the insert position by halving the list',
   agent: 'Halfway Hank',
   spec: `Finds where a new sensor reading belongs in a list that is kept sorted.

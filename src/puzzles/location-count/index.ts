@@ -42,6 +42,7 @@ const accepts = `function accepts(...args) {
 
 export const locationCount: Puzzle = {
   id: 'location-count',
+  since: 1,
   title: 'Count warehouse locations in linear time',
   agent: 'Big-O Bot',
   spec: `Returns how many different warehouse locations appear in a list of scans.

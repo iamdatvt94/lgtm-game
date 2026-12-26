@@ -35,6 +35,7 @@ const accepts = `function accepts(...args) {
 
 export const worstDip: Puzzle = {
   id: 'worst-dip',
+  since: 1,
   title: 'Find the worst dip in a single pass',
   agent: 'Captain Hindsight',
   spec: `Returns the largest fall in an account balance: the biggest value of (earlier balance - later balance) over all pairs of days. The two days do not have to be next to each other.

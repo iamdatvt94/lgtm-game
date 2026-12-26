@@ -36,6 +36,7 @@ const accepts = `function accepts(...args) {
 
 export const closestDepartures: Puzzle = {
   id: 'closest-departures',
+  since: 2,
   title: 'Find the closest departures without comparing every pair',
   agent: 'Neighbourly Nell',
   spec: `Returns the smallest gap, in minutes, between any two departures from one bus stop.

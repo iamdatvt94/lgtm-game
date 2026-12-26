@@ -23,6 +23,7 @@ const accepts = `function accepts(...args) {
 
 export const nextSlot: Puzzle = {
   id: 'next-slot',
+  since: 2,
   title: 'Find the next appointment slot without dividing',
   agent: 'Integer Ingrid',
   spec: `Returns the start of the first appointment slot that begins at or after a given time. Times are minutes since midnight.

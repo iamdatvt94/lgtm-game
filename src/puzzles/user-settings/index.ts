@@ -59,6 +59,7 @@ const accepts = `function accepts(...args) {
 
 export const userSettings: Puzzle = {
   id: 'user-settings',
+  since: 2,
   title: 'Merge user settings in one line',
   agent: 'Three-Dots Theo',
   spec: `Returns the settings to use for one user: the defaults, with the user's own choices on top.

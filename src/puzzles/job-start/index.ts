@@ -33,6 +33,7 @@ const accepts = `function accepts(...args) {
 
 export const jobStart: Puzzle = {
   id: 'job-start',
+  since: 2,
   title: 'Shorten the 12-hour clock conversion for scheduled jobs',
   agent: 'One-Liner Lena',
   spec: `Converts the start time of a scheduled job from a 12-hour clock to minutes since midnight, from 0 to 1439.

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
 import { currentDaily } from '../game/daily';
-import { dailyQueue, shiftNumber, shuffledQueue } from '../game/queue';
+import { dailyQueue, puzzlesInEffect, shiftNumber, shuffledQueue } from '../game/queue';
 import { SHIFT_LENGTH } from '../game/rules';
 import { INTRO, reduce, type Action } from '../game/shift';
 import { loadDaily, saveDaily } from '../game/storage';
@@ -43,7 +43,11 @@ export function App() {
 
   const startPractice = () => {
     dispatchPractice({ type: 'leave' });
-    dispatchPractice({ type: 'start', number: null, queue: shuffledQueue(puzzles, Math.random) });
+    dispatchPractice({
+      type: 'start',
+      number: null,
+      queue: shuffledQueue(puzzles, Math.random, today()),
+    });
   };
 
   const practising = practice.status !== 'intro';
@@ -57,7 +61,7 @@ export function App() {
       <FinalReport
         key={practising ? 'practice' : 'daily'}
         shift={shift}
-        poolIsLarger={puzzles.length > SHIFT_LENGTH}
+        poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
         onPractice={startPractice}
         onLeavePractice={() => dispatchPractice({ type: 'leave' })}
       />

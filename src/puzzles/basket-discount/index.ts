@@ -40,6 +40,7 @@ const accepts = `function accepts(...args) {
 
 export const basketDiscount: Puzzle = {
   id: 'basket-discount',
+  since: 1,
   title: 'Extract discountOn so receipts can reuse it',
   agent: 'Helper Function Helen',
   spec: `Returns what the customer pays for a basket, in whole cents.

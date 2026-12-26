@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { Puzzle } from '../puzzles/types';
+import { currentDaily } from './daily';
 import { bug, clean } from './fixtures';
-import type { Shift } from './shift';
+import { puzzlesInEffect } from './queue';
+import { balance, INTRO, type Shift } from './shift';
 import { loadDaily, saveDaily } from './storage';
+
+const idsOf = (list: readonly Puzzle[]) => list.map(({ id }) => id);
 
 const puzzles = [clean('a'), bug('b'), clean('c')];
 const proof = { input: '0', expected: '0', actual: '1', mutation: { expected: '0', actual: '1' } };
@@ -53,6 +58,40 @@ it('survives blocked storage', () => {
   };
   expect(() => saveDaily(shift, puzzles, blocked)).not.toThrow();
   expect(loadDaily(puzzles, blocked)).toBeNull();
+});
+
+describe('a save from an earlier build', () => {
+  const text = JSON.stringify({ ...shift, version: 1, queue: ['b', 'a', 'c'] });
+  // Shift 3 was saved while `b` was in effect. Nothing draws `b` from shift 4 on.
+  const retired = { ...puzzles[1]!, retired: 4 };
+  const later = [clean('new'), puzzles[0]!, retired, puzzles[2]!];
+
+  it('is restored and stays playable when one of its puzzles has been retired', () => {
+    expect(idsOf(puzzlesInEffect(later, 10))).not.toContain('b');
+    const loaded = loadDaily(later, memory(text));
+    expect(loaded).toEqual({ ...shift, queue: [retired, puzzles[0]!, puzzles[2]!] });
+    expect(currentDaily(INTRO, loaded, 10)).toBe(loaded);
+    expect(balance(loaded!)).toBe(balance(shift));
+  });
+
+  it('is restored when its report is finished and names a retired puzzle', () => {
+    const approved = { decision: 'approved', misses: 0 } as const;
+    const results = [approved, approved, approved];
+    const finished: Shift = { ...shift, status: 'finished', results, tried: [] };
+    const storage = memory();
+    saveDaily(finished, puzzles, storage);
+    expect(loadDaily(later, storage)).toMatchObject({ status: 'finished', number: 3 });
+    expect(idsOf(loadDaily(later, storage)!.queue)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('is not shown, and not erased, when the build lacks one of its puzzles', () => {
+    const storage = memory(text);
+    const without = [puzzles[0]!, puzzles[2]!];
+    expect(loadDaily(without, storage)).toBeNull();
+    expect(storage().getItem('lgtm.daily')).toBe(text);
+    // A build that has the puzzle again still reads the save.
+    expect(loadDaily(puzzles, storage)).toEqual(shift);
+  });
 });
 
 describe('rejects corrupt data', () => {

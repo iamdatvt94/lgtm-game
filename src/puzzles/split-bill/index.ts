@@ -30,6 +30,7 @@ const accepts = `function accepts(...args) {
 
 export const splitBill: Puzzle = {
   id: 'split-bill',
+  since: 2,
   title: 'Split the bill without a remainder variable',
   agent: 'Closed-Form Clara',
   spec: `Splits a bill between the people at a table. Returns a list with what each person pays, in whole cents, in seating order.

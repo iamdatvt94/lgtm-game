@@ -3,6 +3,7 @@ import type { Puzzle } from '../puzzles/types';
 /** Puzzles for unit tests. Their code is never run. */
 const puzzle = (id: string, extra: Partial<Puzzle>): Puzzle => ({
   id,
+  since: 1,
   title: `Title of ${id}`,
   agent: 'test-agent',
   spec: 'Return the input.',

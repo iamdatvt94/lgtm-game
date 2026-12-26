@@ -16,6 +16,7 @@ const SANDBOX_RUNS = 60;
 
 const REQUIRED = [
   'id',
+  'since',
   'title',
   'agent',
   'spec',
@@ -31,6 +32,7 @@ const REQUIRED = [
   'explanation',
 ];
 const BUG_ONLY = ['breakingInput', 'incident', 'incidentCost'];
+const OPTIONAL = ['retired'];
 
 let quickjs: QuickJSWASMModule;
 beforeAll(async () => {
@@ -45,6 +47,11 @@ describe('puzzle list', () => {
       .filter((entry) => entry.isDirectory() && entry.name !== 'test-support')
       .map((entry) => entry.name);
     expect(puzzles.map((puzzle) => puzzle.id).sort()).toEqual(folders.sort());
+  });
+
+  it('has no id twice, so an id names one puzzle for good', () => {
+    const ids = puzzles.map((puzzle) => puzzle.id);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
   });
 
   it('has no test data without a puzzle', () => {
@@ -64,7 +71,15 @@ describe.each(puzzles.map((puzzle) => [puzzle.id, puzzle] as const))('%s', (id, 
     expect(['bug', 'clean']).toContain(puzzle.verdict);
 
     const expected = puzzle.verdict === 'bug' ? [...REQUIRED, ...BUG_ONLY] : REQUIRED;
-    expect(Object.keys(puzzle).sort(), 'missing or unexpected fields').toEqual(expected.sort());
+    const present = Object.keys(puzzle).filter((field) => !OPTIONAL.includes(field));
+    expect(present.sort(), 'missing or unexpected fields').toEqual(expected.sort());
+
+    expect(Number.isInteger(puzzle.since), 'since is not a whole number').toBe(true);
+    expect(puzzle.since, 'since is before the first shift').toBeGreaterThanOrEqual(1);
+    if ('retired' in puzzle) {
+      expect(Number.isInteger(puzzle.retired), 'retired is not a whole number').toBe(true);
+      expect(puzzle.retired, 'retired is not after since').toBeGreaterThan(puzzle.since);
+    }
     for (const [field, value] of Object.entries(puzzle)) {
       if (typeof value === 'string') expect(value.trim(), `${field} is empty`).not.toBe('');
     }

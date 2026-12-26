@@ -64,6 +64,7 @@ const accepts = `function accepts(...args) {
 
 export const fillOrder: Puzzle = {
   id: 'fill-order',
+  since: 2,
   title: 'Fill an order in a single pass',
   agent: 'Single-Pass Sam',
   spec: `Takes an order off the stock of a warehouse, all or nothing. Returns the stock after the order.

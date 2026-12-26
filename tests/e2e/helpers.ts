@@ -3,12 +3,13 @@ import * as fc from 'fast-check';
 import { loadQuickJS } from '../../src/engine/quickjs';
 import { judge } from '../../src/engine/sandbox';
 import { formatMoney } from '../../src/game/money';
-import { SHIFT_LENGTH } from '../../src/game/rules';
+import { dailyQueue, shiftNumber } from '../../src/game/queue';
 import { puzzles } from '../../src/puzzles';
 import { fuzzCases } from '../../src/puzzles/test-support/cases';
 import type { Puzzle } from '../../src/puzzles/types';
 
-export const queueLength = Math.min(SHIFT_LENGTH, puzzles.length);
+/** Requests in a shift that starts now. Shifts on a mocked date are as long: see queue.test.ts. */
+export const queueLength = dailyQueue(puzzles, shiftNumber(new Date())).length;
 
 /** Fails a test on uncaught errors and on anything the Content-Security-Policy blocks. */
 export const test = base.extend<{ problems: string[] }>({

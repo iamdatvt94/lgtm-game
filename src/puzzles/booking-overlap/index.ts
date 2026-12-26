@@ -40,6 +40,7 @@ const accepts = `function accepts(...args) {
 
 export const bookingOverlap: Puzzle = {
   id: 'booking-overlap',
+  since: 2,
   title: 'Shorten the double-booking check',
   agent: 'Boolean Bea',
   spec: `Tells whether two bookings of the same campsite pitch overlap. Returns true or false.

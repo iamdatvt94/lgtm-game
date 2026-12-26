@@ -7,12 +7,34 @@ export function shiftNumber(now: Date): number {
   return Math.floor((now.getTime() - EPOCH) / DAY_MS) + 1;
 }
 
-/** The same shift number gives the same queue to everyone. */
-export function dailyQueue(puzzles: readonly Puzzle[], number: number): Puzzle[] {
-  return shuffledQueue(puzzles, mulberry32(number));
+/**
+ * The puzzles that shift `number` may use, sorted by id. Neither the order of `puzzles` nor a
+ * puzzle that starts later can change the result. Before launch, the set is that of shift 1.
+ */
+export function puzzlesInEffect(puzzles: readonly Puzzle[], number: number): Puzzle[] {
+  return puzzles
+    .filter(
+      ({ since, retired }) =>
+        since <= Math.max(number, 1) && (retired === undefined || retired > number),
+    )
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-export function shuffledQueue(puzzles: readonly Puzzle[], random: () => number): Puzzle[] {
+/** The same shift number gives the same queue to everyone. */
+export function dailyQueue(puzzles: readonly Puzzle[], number: number): Puzzle[] {
+  return draw(puzzlesInEffect(puzzles, number), mulberry32(number));
+}
+
+/** A practice queue. It draws from the puzzles of shift `number`, so it cannot reveal a future one. */
+export function shuffledQueue(
+  puzzles: readonly Puzzle[],
+  random: () => number,
+  number: number,
+): Puzzle[] {
+  return draw(puzzlesInEffect(puzzles, number), random);
+}
+
+function draw(puzzles: readonly Puzzle[], random: () => number): Puzzle[] {
   const items = [...puzzles];
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
