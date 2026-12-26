@@ -1,0 +1,24 @@
+.slip form {
+  display: grid;
+  gap: 0.6rem;
+  padding-bottom: var(--space-16);
+  border-bottom: 2px dashed var(--rule);
+}
+
+.probe-result:empty {
+  display: none;
+}
+
+.probe-result {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.decision {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.decision p + button {
+  margin-top: 0.6rem;
+}

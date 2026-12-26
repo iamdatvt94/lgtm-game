@@ -1,0 +1,12 @@
+/* Shared files come first, so a component can override them. Each other file belongs to one component. */
+@import './base.css';
+@import './paper.css';
+@import './buttons.css';
+@import './intro.css';
+@import './review-desk.css';
+@import './request-sheet.css';
+@import './decision-slip.css';
+@import './comparison-table.css';
+@import './reveal-slip.css';
+@import './final-report.css';
+@import './diff.css';
