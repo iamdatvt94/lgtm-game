@@ -1,6 +1,7 @@
 /**
- * Runs inside the sandbox before any other code. It removes nondeterminism and defines the
- * serializer, which keeps values JSON would lose: undefined, NaN, -0, infinities, bigint, Date.
+ * Runs inside the sandbox before any other code. It defines the serializer, which keeps values JSON
+ * would lose: undefined, NaN, -0, infinities, bigint. It also removes randomness and Date, which
+ * reads the clock and the time zone, because verdicts must repeat.
  */
 export const PRELUDE = `
 const __serialize = (() => {
@@ -22,7 +23,6 @@ const __serialize = (() => {
       for (let i = 0; i < value.length; i++) items.push(write(value[i], path));
       return '[' + items.join(', ') + ']';
     }
-    if (value instanceof Date) return 'new Date(' + value.getTime() + ')';
     if (value instanceof Map) return 'new Map(' + write([...value], path) + ')';
     if (value instanceof Set) return 'new Set(' + write([...value], path) + ')';
     const proto = getPrototypeOf(value);
@@ -36,5 +36,17 @@ const __serialize = (() => {
   return (value) => write(value, []);
 })();
 Math.random = () => 0.5;
-Date.now = () => 0;
+delete globalThis.Date;
+`;
+
+/**
+ * Removes `eval` and the function constructors. Source text built at run time could nest deeply
+ * enough to overflow the browser's stack inside the QuickJS parser.
+ */
+export const REMOVE_EVAL = `
+delete globalThis.eval;
+delete globalThis.Function;
+for (const f of [() => {}, async () => {}, function* () {}, async function* () {}]) {
+  delete Object.getPrototypeOf(f).constructor;
+}
 `;

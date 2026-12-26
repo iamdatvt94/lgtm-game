@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { QuickJSWASMModule } from 'quickjs-emscripten-core';
 import { loadQuickJS } from './quickjs';
@@ -18,6 +19,9 @@ const run = (input: string, overrides: Partial<JudgeRequest> = {}) =>
     input,
     ...overrides,
   });
+
+/** Leaves the wrapper around the player's text, so the text decides what the wrapper returns. */
+const breakOut = (expression: string) => `]))(), (() => (x => ${expression})([`;
 
 describe('judge', () => {
   it('reports equal behaviour', () => {
@@ -84,6 +88,155 @@ describe('judge', () => {
     const input =
       '(Object.is = () => false, JSON.stringify = () => "x", Array.prototype.join = () => "0", 1)';
     expect(run(input).kind).not.toBe('different');
+  });
+
+  it.each([
+    '1]))(); ((x) => () => "[[2, 1]]; Array.prototype.map = () => 7")(([1',
+    '(Array.prototype.join = () => "0]; Array.prototype.map = () => 7; [0", 1)',
+    '(Array.prototype.join = () => "(Array.prototype.map = () => 7, [1])", [1])',
+    '1]))(); (() => "[[1]].map(Array.prototype.map = () => 7)")(([1',
+    '1]))(); (() => "[[1]], x = (Array.prototype.map = () => 7)")(([1',
+    '1]))(); (() => "{ length: 1 }")(([1',
+    '1]))(); (() => "[[1]")(([1',
+  ])('does not let %j forge a proof', (input) => {
+    const result = run(input, {
+      reference: 'function f(x) { return [...x]; }',
+      after: 'function f(x) { return x.map((y) => y); }',
+      accepts: 'function accepts(x) { return Array.isArray(x) || "x must be a list"; }',
+    });
+    expect(result.kind).toBe('invalid');
+  });
+
+  it.each([
+    '-0, NaN, -Infinity, 1e-7, 1e+21, 1.5, 12n, null, undefined, true',
+    String.raw`"a\"]; f = 1 //\\", "\n\u2028😀"`,
+    '{ a: [], "b c": {}, $d: { e: new Map([[1, new Set(["x"])]]) } }',
+  ])('passes the values %s through unchanged', (input) => {
+    const echo = 'function f(...args) { return args; }';
+    const result = run(input, { reference: echo, after: echo });
+    expect(result).toMatchObject({ kind: 'same' });
+    if (result.kind !== 'same' || result.expected.type !== 'return') return;
+    expect(result.expected.value).toBe(`[${result.input}]`);
+    expect(run(result.input, { reference: echo, after: echo })).toEqual(result);
+  });
+
+  it('rejects huge values quickly', () => {
+    expect(run('"x".repeat(1e6)').kind).toBe('invalid');
+  });
+
+  it.each([
+    ['a long word', '"a".repeat(1e5)'],
+    ['many escaped quotes', String.raw`"\\\"".repeat(5e4)`],
+    ['an unterminated string', String.raw`"\"" + "a".repeat(99999)`],
+    ['an unterminated string of escapes', String.raw`"\"" + "\\\"".repeat(49999)`],
+    ['a long number', '"1".repeat(1e5)'],
+    ['many minus signs', '"- ".repeat(5e4)'],
+    ['many open brackets', '"[".repeat(1e5)'],
+  ])('checks %s in linear time', (_name, expression) => {
+    const start = performance.now();
+    expect(run(breakOut(expression)).kind).toBe('invalid');
+    expect(performance.now() - start).toBeLessThan(1_000);
+  });
+
+  it('passes only canonical text on, whatever the literal does', () => {
+    const calls = '{ [{ toString: []["pop"] }]: 1 }';
+    expect(run(breakOut(JSON.stringify(`[${calls}]`)))).toMatchObject({
+      kind: 'same',
+      input: '{ undefined: 1 }',
+    });
+
+    const tokens = ['[', ']', '{ ', ' }', ', ', ': ', 'a: ', '-1', '1n', '"a"', '"__proto__"'];
+    tokens.push('new Map(', 'new Set(', ')', 'toString: ', '["pop"]', '["constructor"]', 'NaN');
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...tokens), { maxLength: 9 }), (parts) => {
+        const result = run(breakOut(JSON.stringify(`[${parts.join('')}]`)));
+        if (result.kind === 'invalid') return;
+        expect(run(result.input)).toMatchObject({ kind: result.kind, input: result.input });
+      }),
+      { seed: 1, numRuns: 500 },
+    );
+  });
+
+  it.each([
+    ['brackets', '['.repeat(900)],
+    ['objects', '({a:'.repeat(60)],
+    ['a regular expression that looks like a string', `/"/, ${'['.repeat(60)}`],
+    ['a comment that looks like a string', `/* " */ ${'['.repeat(60)}`],
+    ['an HTML comment that looks like a string', `<!-- "\n${'['.repeat(60)}`],
+    ['a template that looks like a string', `\`"\`, ${'['.repeat(60)}`],
+    ['closing brackets in strings', '[")", '.repeat(60)],
+    ['closing brackets in regular expressions', String.raw`[/\)/, `.repeat(60)],
+  ])('refuses text nested too deeply behind %s', (_name, input) => {
+    expect(run(input)).toEqual({ kind: 'invalid', reason: 'That input is nested too deeply.' });
+  });
+
+  it.each([
+    ['the deepest nesting', '['.repeat(49) + ']'.repeat(49)],
+    ['many shallow lists', `[${'[1, 2], '.repeat(200)}]`],
+    ['brackets and slashes in strings', `["${'('.repeat(60)}", '${'[/'.repeat(60)}']`],
+    ['dates', `[${'["2024/01/02"], '.repeat(100)}]`],
+  ])('accepts %s', (_name, input) => {
+    expect(run(input).kind).toBe('same');
+  });
+
+  it('refuses a deep value that the text builds', () => {
+    const input = '(() => { let a = []; for (let i = 0; i < 60; i++) a = [a]; return a; })()';
+    expect(run(input).kind).toBe('invalid');
+  });
+
+  it.each([
+    'eval',
+    'Function',
+    '(() => {}).constructor',
+    '(async () => {}).constructor',
+    '(function* () {}).constructor',
+    '(async function* () {}).constructor',
+  ])('cannot compile source text with %s', (compiler) => {
+    expect(run(`(${compiler})("1")`)).toMatchObject({ kind: 'invalid' });
+    expect(run(`typeof (${compiler}) === "undefined"`).kind).not.toBe('different');
+  });
+
+  it.each([
+    '{ message: { toString: 1, valueOf: 1 } }',
+    '{ message: "x", name: { toString: 1 } }',
+    '{ toJSON() { throw 1; } }',
+    'null',
+    'Symbol("x")',
+    'new Error("x".repeat(1e6))',
+  ])('explains the thrown value %s briefly', (thrown) => {
+    const result = run(`(() => { throw ${thrown}; })()`);
+    expect(result.kind).toBe('invalid');
+    if (result.kind === 'invalid') expect(result.reason.length).toBeLessThan(250);
+  });
+
+  it('never reuses a module after it fails', async () => {
+    const broken = {
+      newRuntime() {
+        throw new RangeError('Maximum call stack size exceeded');
+      },
+    } as unknown as QuickJSWASMModule;
+    const before = await loadQuickJS();
+    const request = { fn: 'f', reference: '', after: '', accepts: '', input: '1' };
+    expect(judge(broken, request).kind).toBe('invalid');
+    expect(await loadQuickJS()).not.toBe(before);
+  });
+
+  it('does not blame the player when the engine fails on puzzle code', () => {
+    let calls = 0;
+    const breaksLater = {
+      newRuntime: () => {
+        // The first two runtimes read the input.
+        if (++calls > 2) throw new RangeError('Maximum call stack size exceeded');
+        return quickjs.newRuntime();
+      },
+    } as unknown as QuickJSWASMModule;
+    const request = { fn: 'f', reference: '', after: '', accepts: '', input: '1' };
+    expect(() => judge(breaksLater, request)).toThrow(RangeError);
+  });
+
+  it('has no clock or time zone', () => {
+    const after = 'function f() { return typeof Date; }';
+    expect(run('1', { after })).toMatchObject({ actual: { value: '"undefined"' } });
   });
 
   it('explains input that is outside the spec', () => {
