@@ -14,7 +14,7 @@ import { drawDesk, drawOutside, DESK_Y } from './build/outside';
 import { drawRooms } from './build/rooms';
 import { drawShell } from './build/shell';
 import { buildCast, groundCast, rest } from './cast';
-import { frame, VIEWS } from './framing';
+import { frame, VIEWS, viewFor } from './framing';
 import { Kit } from './kit';
 import { createLights } from './lights';
 import { createMaterials } from './materials';
@@ -56,6 +56,8 @@ export function createStage(
   let state = initial;
   let layout = planLayout(state.seed);
   let set = build();
+  let size = { width: 0, height: 0 };
+  let cut = false;
   let act: { event: Act; start: number; before: Look } | null = null;
 
   /** Everything the seed decides. Only a different company needs a new one. */
@@ -153,7 +155,19 @@ export function createStage(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     renderer.setSize(width, height, false);
     renderer.getDrawingBufferSize(set.materials.uniforms.uViewport.value);
-    frame(set.camera, layout, width / height);
+    if (width === size.width && height === size.height) return;
+    size = { width, height };
+    cut = true;
+  }
+
+  /**
+   * Waits for the first drawing after a change of size, so a decision and the larger canvas that
+   * shows it may arrive in either order. The view never changes otherwise, let alone during an act.
+   */
+  function aim(): void {
+    const latest = state.decisions.at(-1)?.outcome;
+    frame(set.camera, layout, viewFor(size.width, size.height, latest), size.width / size.height);
+    cut = false;
   }
 
   function show(next: WorldState): void {
@@ -164,7 +178,8 @@ export function createStage(
       set.dispose();
       layout = planLayout(state.seed);
       set = build();
-      resize();
+      renderer.getDrawingBufferSize(set.materials.uniforms.uViewport.value);
+      cut = true;
     }
     furnish();
   }
@@ -192,6 +207,7 @@ export function createStage(
 
     /** Draws the picture at a moment, in seconds. Says whether an act is still running. */
     draw(now: number): boolean {
+      if (cut) aim();
       const time = act ? now - act.start : 0;
       if (act && time >= act.event.length) act = null;
 
