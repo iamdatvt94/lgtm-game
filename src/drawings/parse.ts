@@ -8,9 +8,12 @@
 const MAX_LENGTH = 2_000;
 const MAX_NESTING = 10;
 
-/** One string, number, name or bracket. Numbers have no leading zeros and no `_`. */
+/**
+ * One string, number, name or bracket. Numbers have no leading zeros and no `_`. Strings hold any
+ * character from the space up, and the two ranges leave out the backslash between them.
+ */
 const TOKEN =
-  /[ \t\r\n]*((["'])(?:\\(?:[bfnrt"'\\]|u[\da-fA-F]{4})|(?!\2)[^\\\p{Cc}\p{Zl}\p{Zp}])*\2|-?(?:(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|Infinity|NaN)|[A-Za-z_$][\w$]*|[[\]{}:,])[ \t\r\n]*/uy;
+  /[ \t\r\n]*((["'])(?:\\(?:[bfnrt"'\\]|u[\da-fA-F]{4})|(?!\2)[ -[\]-\u{10ffff}])*\2|-?(?:(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|Infinity|NaN)|[A-Za-z_$][\w$]*|[[\]{}:,])[ \t\r\n]*/uy;
 /** Half of a character pair. The sandbox replaces it on the way in. */
 const LONE_SURROGATE = /[\ud800-\udfff]/u;
 
