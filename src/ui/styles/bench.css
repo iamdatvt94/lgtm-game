@@ -245,7 +245,7 @@
 
 @media (max-width: 1099.98px) and (min-height: 480.02px),
   (max-width: 1099.98px) and (orientation: portrait) {
-  .bench {
+  .bench[data-dock='true'] {
     position: fixed;
     z-index: 2;
     inset: auto 0 var(--keyboard, 0);
@@ -254,11 +254,11 @@
   }
 
   /* The dock must not cover the end of the page, or what has the focus. */
-  .desk:has(.bench) {
+  .desk:has([data-dock='true']) {
     padding-bottom: calc(var(--dock, 15rem) + var(--space-24));
   }
 
-  :root:has(.bench) {
+  :root:has([data-dock='true']) {
     scroll-padding-bottom: calc(var(--dock, 15rem) + var(--space-8));
   }
 }

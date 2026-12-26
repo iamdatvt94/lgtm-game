@@ -110,3 +110,14 @@
     display: none;
   }
 }
+
+/* Text too large for a dock: one thing below the other, and the lanes under the button. */
+@media (max-width: 699.98px) {
+  .bench[data-dock='false'] {
+    grid-template: 'typed' 'run' 'copies' 'note' 'clues' 'decide' / minmax(0, 1fr);
+  }
+
+  [data-dock='false'] .decide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

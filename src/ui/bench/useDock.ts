@@ -10,7 +10,14 @@ export function useDock(bench: RefObject<HTMLElement | null>): boolean {
   useLayoutEffect(() => {
     const { style } = document.documentElement;
     const view = visualViewport;
-    const measure = () => style.setProperty('--dock', `${bench.current!.offsetHeight}px`);
+    const measure = () => {
+      const { dataset, offsetHeight } = bench.current!;
+      style.setProperty('--dock', `${offsetHeight}px`);
+      // With very large text a dock would hide the code. The screen, and not the window, because the
+      // keyboard makes the window smaller.
+      const isRoomy = screen.height > 30 * parseFloat(getComputedStyle(document.body).fontSize);
+      dataset.dock = String(isRoomy);
+    };
     const follow = () => {
       const hidden = innerHeight - view!.height - view!.offsetTop;
       style.setProperty('--keyboard', `${Math.max(0, hidden)}px`);

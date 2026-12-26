@@ -251,4 +251,10 @@ test('the bench is docked on a phone, and not on its side', async ({ page }) => 
   await expect(button(page, 'Approve')).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 740, height: 360 });
   expect(['static', 'relative']).toContain(await place());
+
+  // Nor with text so large that the dock would hide the code.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect.poll(place).toBe('fixed');
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  await expect.poll(place).not.toBe('fixed');
 });
