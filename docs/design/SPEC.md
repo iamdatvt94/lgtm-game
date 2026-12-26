@@ -1,12 +1,14 @@
 # LGTM interface specification
 
-This is the target design. Open `prototype.html` in a browser to play it. The prototype fakes its results, and the building is a stand-in for the 3D company.
+This is the target design. Open `prototype.html` in a browser to play it. The building in it is a stand-in for the 3D company.
 
 If this file and `docs/ARCHITECTURE.md` disagree, the architecture wins. In particular, the museum reads the decision log and has no storage of its own.
 
 Working reference: `prototype.html` (open it directly). Where this text and the prototype differ, this text wins.
 Deep links: `#review-1` to `#review-3`, `#museum`, `#museum-empty`, `#states` (every drawing and edge case).
 The prototype runs the real puzzle sources in the page. The game must keep running them in the sandbox.
+The prototype builds its page from strings. **Do not copy that.** In the game, drawings, lanes, clues and exhibits are
+elements with text nodes, and nothing the player typed or saved ever reaches `innerHTML`.
 
 ## 1. The idea
 
@@ -27,7 +29,7 @@ Honesty rules:
 
 1. Before Run, draw only the input and numbers written in the spec (the 60 s ruler, the limit).
 2. After Run, draw only what the sandbox returned. Never draw steps inside the code.
-3. The interface never says which line matters, or that a bug exists. A challenge link is the only exception.
+3. The interface never says which line matters, or that a bug exists.
 4. "Old code" is correct only while `reference === before`. Add a puzzle test for that. If a puzzle ever needs
    a different reference, label that lane "The spec says".
 
@@ -181,9 +183,16 @@ Add "About five minutes" only once real shifts have been timed. Use a true minus
 
 ## 9. Drawings for a puzzle
 
-Live drawings need values before Run, but player input must never be evaluated in the page. `parseArgs` reads literals
-only: numbers, strings, booleans, null, undefined, NaN, Infinity and arrays. Anything else (an object, `Array(5)`)
-gives `null`, shows the "Still typing" sentence, and still runs in the sandbox. Afterwards draw from the sandbox's own values.
+Live drawings need values before Run, but player input must never be evaluated in the page. `parseArgs` reads a strict
+subset of JavaScript literals, so it never disagrees with the sandbox:
+
+- decimal numbers without leading zeros or `_`, with an optional single minus sign
+- strings with only the escapes `\n`, `\t`, `\\`, `\'` and `\"`
+- `true`, `false`, `null`, `undefined`, `NaN`, `Infinity`, and arrays of these
+
+Anything else gives `null`, shows the "Still typing" sentence, and still runs in the sandbox. A test compares the
+parser with the sandbox's canonical `input` on generated text. The engine returns results as text, and the same parser
+reads them, never `eval` or `Function`.
 
 ```ts
 // src/drawings/types.ts
@@ -206,7 +215,8 @@ export type Print =
   | { kind: 'token'; text: string; icon?: 'bell' | 'bell-off' | 'problem'; pile?: number };
 ```
 
-A contributor adds one file and registers nothing (`import.meta.glob('../puzzles/*/drawing.ts', { eager: true })`):
+A contributor adds one file and registers nothing. `src/ui` collects the files with `import.meta.glob`. A `drawing.ts`
+imports only from `src/drawings`, never the sources of its puzzle:
 
 ```ts
 // src/puzzles/maintenance-windows/drawing.ts
@@ -219,32 +229,46 @@ export const drawing: Drawing = { input: (windows) => spans(windows) };
   named cells. Outputs: a list of up to 12 becomes cells, anything else is printed as text.
 - Input and output share columns: item _n_ of a list sits above result _n_ in both lanes.
 - `firstDifference` compares the prints. If two different results print the same, it splits at the start and the text rows show the values.
+- A ruler shows a length only, like the scale on a map. It never starts or ends on an input value, or on a boundary that
+  one version of the code computes.
 - Review rule for drawings: could the player have drawn this from the spec and their own input? If not, it is a hint.
 - Test each drawing with its example, its breaking input and random junk.
 
-## 10. Museum, challenge and the player's company
+## 10. Museum and the player's company
 
-- Own storage keys, validated on read, separate from the shift: company name (32 characters, always rendered as text), world seed, exhibits `{ puzzleId, input, how, shift, misses }`. One exhibit per puzzle, latest wins. Rebuild lanes by running the stored input in the sandbox.
-- Challenge link: `?catch=<puzzle id>`, accepted only if the id exists. It carries no name and no input, has no money, and does not touch the shift.
-- A challenge says that this puzzle has a bug, and the same puzzles are in the daily shift. Offer the link only after that shift's day has ended, and label it "Spoils one request of the daily shift".
+- The museum has no storage of its own. An exhibit is a view of the decision log: every `caught` or `shipped-bug` entry, one per puzzle, latest first.
+- A caught bug shows the lanes again by running the saved `input` in the sandbox. Without an `input`, or if the lanes no longer split, show the puzzle's `breakingInput`. An escaped bug always shows `breakingInput`.
+- The input and the lanes appear only after a press on the exhibit, because puzzles return and a museum on a shared screen is an answer sheet.
+- The company name starts as the name that the seed gives. The player can change it: at most 32 characters, always shown as text. The bar and the roof show the same name.
+- **After launch, needs a decision by both tracks:** the challenge link that the prototype shows. It would tell a friend that a puzzle has a bug, and the same puzzles return in later shifts. It could work for retired puzzles only.
 
 ## 11. Pull requests
 
 PR 1 lands first. PRs 2 to 7 then run in parallel and own the files listed. PRs 8 and 9 join them up.
 
-| #   | Pull request                                                                               | Owns                                                    | Needs                       |
-| --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------- | --------------------------- |
-| 1   | Tokens, base styles, `Drawing` types; split `styles.css` into one file per component       | `src/ui/styles/*`, `src/drawings/types.ts`              | none                        |
-| 2   | Literal parser, helpers, automatic drawing, tests                                          | `src/drawings/*` except types                           | 1                           |
-| 3   | `Sketch` and `Lanes` renderers, printing and skipping                                      | `src/ui/lanes/*`                                        | 1                           |
-| 4   | Request sheet and diff: new order, canary and mint, gutter                                 | `RequestSheet`, `Diff`, `diffEditor`, their CSS         | 1                           |
-| 5   | Sound                                                                                      | `src/sound/*`                                           | none                        |
-| 6   | Bar, world slot, intro, company name                                                       | `src/ui/shell/*`, `Intro`, `src/game/company.ts`        | 1, world API                |
-| 7   | Museum storage and pages, challenge route                                                  | `src/museum/*`                                          | 1; lanes from 3 when merged |
-| 8   | Bench replaces `DecisionSlip`: dock, keyboard, clues, sound calls                          | `src/ui/bench/*`, `DecisionSlip`, `ReviewDesk`          | 2, 3, 5                     |
-| 9   | Proof, outage, receipt, end; mount shell and museum in `App`                               | `src/ui/outcomes/*`, `RevealSlip`, `FinalReport`, `App` | 3, 6, 7                     |
-| 10  | Three drawings, one PR each if wanted                                                      | `src/puzzles/*/drawing.ts`                              | 2                           |
-| 11  | Browser tests: loop by keyboard, 360 px, short laptop, 200% zoom, reduced motion, contrast | `e2e/*`                                                 | 8, 9                        |
+| #   | Pull request                                                                                                       | Owns                                                    | Needs                           |
+| --- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------- |
+| 1   | Tokens, base styles, `Drawing` types; split `styles.css` into one file per component                               | `src/ui/styles/*`, `src/drawings/types.ts`              | none                            |
+| 2   | Literal parser, helpers, automatic drawing, tests                                                                  | `src/drawings/*` except types                           | 1                               |
+| 3   | `Sketch` and `Lanes` renderers, printing and skipping                                                              | `src/ui/lanes/*`                                        | 1                               |
+| 4   | Request sheet and diff: new order, canary and mint, gutter. Hidden words such as "Removed" stay out of copied text | `RequestSheet`, `Diff`, `diffEditor`, their CSS         | 1                               |
+| 5   | Sound                                                                                                              | `src/sound/*`                                           | none                            |
+| 6   | Bar, world slot, intro, company name                                                                               | `src/ui/shell/*`, `Intro`                               | 1, world API                    |
+| 7   | Museum pages                                                                                                       | `src/ui/museum/*`                                       | 1, 3, and the decision log (#8) |
+| 8   | Bench replaces `DecisionSlip`: dock, keyboard, clues, sound calls                                                  | `src/ui/bench/*`, `DecisionSlip`, `ReviewDesk`          | 2, 3, 5                         |
+| 9   | Proof, outage, receipt, end; mount shell and museum in `App`                                                       | `src/ui/outcomes/*`, `RevealSlip`, `FinalReport`, `App` | 3, 6, 7                         |
+| 10  | Three drawings, one PR each if wanted                                                                              | `src/puzzles/*/drawing.ts`                              | 2                               |
+| 11  | Browser tests: loop by keyboard, 360 px, short laptop, 200% zoom, reduced motion, contrast                         | `tests/e2e/*`                                           | 8, 9                            |
 
-Done when: the browser tests of pull request 11 pass against the real app, no request leaves the site, and the new interface
-adds under 25 KB gzipped before the world (the whole prototype's script and styles are about that size).
+The bar, the intro, the request, the diff and a plain text field belong to the first screen and its budget. The lanes,
+drawings, sound, outcomes and museum load right after it, in the "Interface, loaded afterwards" group of
+`docs/ARCHITECTURE.md`. Until they arrive, results show as text.
+
+Also needed:
+
+- An HTML list of what the 3D company shows, a still picture with reduced motion, and a plain bar when WebGL is missing.
+- The result slips in the bar differ by shape as well as by colour.
+- `scroll-padding-bottom`, so the docked bench never covers the focused element.
+- Running the unchanged example, or the same input again, costs nothing.
+
+Done when: the browser tests of pull request 11 pass against the real app, and no request leaves the site.

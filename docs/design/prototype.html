@@ -349,10 +349,10 @@ function parseArgs(source) {
     space();
     const rest = source.slice(i);
     if (eat('[')) return list(']');
-    if (eat('-')) { const v = value(); return typeof v === 'number' ? -v : fail(); }
-    let m = /^(\d[\d_]*\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(rest);
-    if (m) { i += m[0].length; return Number(m[0].replace(/_/g, '')); }
-    m = /^(["'])((?:\\.|(?!\1)[^\\\n])*)\1/.exec(rest);
+    if (eat('-')) { if (source[i] === '-') fail(); const v = value(); return typeof v === 'number' ? -v : fail(); }
+    let m = /^((?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(e[+-]?\d+)?(?![\w.])/i.exec(rest);
+    if (m) { i += m[0].length; return Number(m[0]); }
+    m = /^(["'])((?:\\[nt\\"']|(?!\1)[^\\\n\r])*)\1/.exec(rest);
     if (m) { i += m[0].length; return m[2].replace(/\\(.)/g, (_, c) => ({ n: '\n', t: '\t' })[c] || c); }
     m = /^[A-Za-z]+/.exec(rest);
     if (m && Object.hasOwn(WORDS, m[0])) { i += m[0].length; return WORDS[m[0]]; }
@@ -438,8 +438,9 @@ function sketchSVG(s, W, compact) {
     const end = Math.max(right, left + 120), X = (t) => left + ((t - lo) / span) * (Math.min(end, R - 6) - left);
     const axis = compact ? 20 : 34, foot = H - 18, step = Math.ceil(n / ((R - L) / 34));
     if (s.ruler) {
-      const w = Math.min(X(lo + s.ruler), R) - left, y = compact ? 7 : 13;
-      g += `<path d="M${left} ${y - 4}v8M${left} ${y}h${w.toFixed(1)}m0-4v8" class="ln dim"/>` + `<rect x="${left + w / 2 - 20}" y="${y - 8}" width="40" height="16" class="bg"/>` + T(left + w / 2, y + 4, `${s.ruler} ${s.unit}`, 'dimt');
+      /* A scale, like on a map: fixed at the right edge, never attached to a request. */
+      const w = Math.min(X(lo + s.ruler), R) - left, from = R - w, y = compact ? 7 : 13;
+      g += `<path d="M${from.toFixed(1)} ${y - 4}v8M${from.toFixed(1)} ${y}h${w.toFixed(1)}m0-4v8" class="ln dim"/>` + `<rect x="${from + w / 2 - 20}" y="${y - 8}" width="40" height="16" class="bg"/>` + T(from + w / 2, y + 4, `${s.ruler} ${s.unit}`, 'dimt');
     }
     g += `<path d="M${left - 8} ${axis}H${Math.min(end, R) + 4}" class="ln"/>`;
     s.at.forEach((t, i) => {
@@ -645,7 +646,10 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lgtm-ux-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lgtm-ux-' + k, JSON.stringify(v)); } catch {} } };
 const EARLIER = [{ id: 'location-count', input: '[[1, 101], [2, 1]]', how: 'caught', when: 'Shift 9' }, { id: 'shipping-fee', input: '2500, 0', how: 'escaped', when: 'Shift 10' }];
-const S = { screen: 'intro', company: store.get('company', 'Halloway Paper Company'), results: [], misses: 0, clues: [], exhibits: store.get('exhibits', EARLIER), outcome: null };
+/* Saved text is not trusted: keep only exhibits with known values. */
+const exhibitOk = (e) => e && typeof e === 'object' && Object.hasOwn(PUZZLES, e.id) && ['caught', 'escaped'].includes(e.how) && typeof e.when === 'string' && /^[A-Za-z]+( \d{1,6})?$/.test(e.when) && typeof e.input === 'string' && e.input.length <= 200 && parseArgs(e.input) !== null;
+const savedExhibits = () => { const list = store.get('exhibits', EARLIER); return Array.isArray(list) ? list.filter(exhibitOk) : EARLIER; };
+const S = { screen: 'intro', company: store.get('company', 'Halloway Paper Company'), results: [], misses: 0, clues: [], exhibits: savedExhibits(), outcome: null };
 
 /* Prototype judge: runs the real puzzle sources. The game does this in the sandbox. */
 function judge(p, input) {
@@ -756,7 +760,7 @@ function wireBench(p, challenge) {
     $('.clues', el).innerHTML = S.clues.map((c, i) => `<li><button type="button" data-clue="${i}" title="Edit this input again"><em>${esc(c.input)}</em><span aria-label="both returned ${esc(c.full)}">both ${esc(c.text)}</span></button></li>`).join('');
     el.querySelectorAll('[data-clue]').forEach((b) => (b.onclick = () => { input.value = S.clues[b.dataset.clue].input; edited(); input.focus(); }));
   };
-  const edited = () => { if (busy) return; S.draft = input.value; sketch(); if (!el.classList.contains('idle')) { el.classList.add('idle'); result.innerHTML = ''; blank(); } };
+  const edited = () => { if (busy) return; S.draft = input.value; const had = !el.classList.contains('idle'); el.classList.add('idle'); sketch(); if (had) { result.innerHTML = ''; blank(); } };
   const spent = () => { form.remove(); el.classList.add('spent'); decideHead.textContent = challenge ? 'Out of tries' : 'No tries left. Approve it or block it.'; decideHead.focus({ preventScroll: true }); if ($('[data-giveup]')) $('[data-giveup]').textContent = 'Show me the bug'; };
   const stop = () => { if (busy) skip = true; };
 
