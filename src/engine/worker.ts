@@ -10,8 +10,7 @@ export type WorkerReply = { id: number } & (
 
 const reply = (message: WorkerReply) => postMessage(message);
 
-addEventListener('message', async ({ data }: MessageEvent<WorkerRequest>) => {
-  const { id, request } = data;
+async function handle({ id, request }: WorkerRequest): Promise<void> {
   try {
     const quickjs = await loadQuickJS();
     reply({ id, running: 'input' });
@@ -20,4 +19,11 @@ addEventListener('message', async ({ data }: MessageEvent<WorkerRequest>) => {
   } catch (error) {
     reply({ id, error: error instanceof Error ? error.message : String(error) });
   }
+}
+
+let queue = Promise.resolve();
+addEventListener('message', ({ data }: MessageEvent<WorkerRequest>) => {
+  // One at a time, and each request asks for the module itself: the request before it may have
+  // broken and discarded the module, and a module that was loaded earlier must not be used again.
+  queue = queue.then(() => handle(data));
 });

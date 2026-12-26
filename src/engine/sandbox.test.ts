@@ -23,6 +23,9 @@ const run = (input: string, overrides: Partial<JudgeRequest> = {}) =>
 /** Leaves the wrapper around the player's text, so the text decides what the wrapper returns. */
 const breakOut = (expression: string) => `]))(), (() => (x => ${expression})([`;
 
+const UNCHECKED =
+  'The nesting of that input cannot be checked. Use fewer brackets, above all after a / or a template.';
+
 describe('judge', () => {
   it('reports equal behaviour', () => {
     expect(run('[1, 2]')).toEqual({
@@ -75,6 +78,19 @@ describe('judge', () => {
     ).toBe('different');
     expect(run('1', { after: 'function f() { return f(); }' }).kind).toBe('different');
     expect(run('1').kind).toBe('same');
+  });
+
+  it.each([
+    ['allows 32 MiB', 45, { type: 'return', value: '45' }],
+    ['refuses more than 64 MiB', 85, { type: 'throw', message: 'InternalError: out of memory' }],
+  ])('%s of memory, whatever the browser could give', (_name, count, expected) => {
+    // One array takes 800 kB.
+    const code = `function f() {
+      const held = [];
+      while (held.length < ${count}) held.push(new Array(1e5).fill(1));
+      return held.length;
+    }`;
+    expect(run('1', { reference: code, after: code })).toMatchObject({ kind: 'same', expected });
   });
 
   it.each(['', '{', '1]; [2', '() => 1', 'for (;;);', '(() => { for (;;); })()'])(
@@ -138,7 +154,7 @@ describe('judge', () => {
     expect(performance.now() - start).toBeLessThan(1_000);
   });
 
-  it('passes only canonical text on, whatever the literal does', () => {
+  it('passes only canonical text on, whatever the literal does', async () => {
     const calls = '{ [{ toString: []["pop"] }]: 1 }';
     expect(run(breakOut(JSON.stringify(`[${calls}]`)))).toMatchObject({
       kind: 'same',
@@ -147,7 +163,7 @@ describe('judge', () => {
 
     const tokens = ['[', ']', '{ ', ' }', ', ', ': ', 'a: ', '-1', '1n', '"a"', '"__proto__"'];
     tokens.push('new Map(', 'new Set(', ')', 'toString: ', '["pop"]', '["constructor"]', 'NaN');
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...tokens), { maxLength: 9 }), (parts) => {
         const result = run(breakOut(JSON.stringify(`[${parts.join('')}]`)));
         if (result.kind === 'invalid') return;
@@ -160,21 +176,79 @@ describe('judge', () => {
   it.each([
     ['brackets', '['.repeat(900)],
     ['objects', '({a:'.repeat(60)],
-    ['a regular expression that looks like a string', `/"/, ${'['.repeat(60)}`],
-    ['a comment that looks like a string', `/* " */ ${'['.repeat(60)}`],
-    ['an HTML comment that looks like a string', `<!-- "\n${'['.repeat(60)}`],
-    ['a template that looks like a string', `\`"\`, ${'['.repeat(60)}`],
+    ['a block comment that looks like a string', `/* " */ ${'['.repeat(60)}`],
+    ['a line comment that looks like a string', `// "\n${'['.repeat(60)}`],
+    ['a line comment that a carriage return ends', `// "\r${'['.repeat(60)} "`],
+    ['a line comment that a rare line break ends', `// "\u2028${'['.repeat(60)}`],
     ['closing brackets in strings', '[")", '.repeat(60)],
-    ['closing brackets in regular expressions', String.raw`[/\)/, `.repeat(60)],
+    ['closing brackets in block comments', '[/* ] */ '.repeat(60)],
+    ['closing brackets in line comments', '[// ]\n'.repeat(60)],
   ])('refuses text nested too deeply behind %s', (_name, input) => {
     expect(run(input)).toEqual({ kind: 'invalid', reason: 'That input is nested too deeply.' });
   });
+
+  it.each([
+    ['a regular expression that looks like a string', `/"/, ${'['.repeat(60)} "`],
+    ['a regular expression that looks like a comment', `/[/*]/, ${'['.repeat(60)} /* */`],
+    ['an HTML comment that looks like a string', `<!-- "\n${'['.repeat(60)} "`],
+    ['an HTML comment after a block comment', `/* */ --> "\n${'['.repeat(60)} "`],
+    ['a rare line break that ends a comment', `//\u2028/"/, ${'['.repeat(60)}${']'.repeat(60)}//"`],
+    ['a template that looks like a string', `\`"\`, ${'['.repeat(60)} "`],
+    ['closing brackets in regular expressions', String.raw`[/\)/, `.repeat(60)],
+    ['a division', `1 / 2, ${'[1], '.repeat(60)}`],
+    ['a comment that does not end', `/* ${'['.repeat(60)}`],
+  ])('says that it cannot check many brackets behind %s', (_name, input) => {
+    expect(run(input)).toEqual({ kind: 'invalid', reason: UNCHECKED });
+  });
+
+  it('never lets deep code through, whatever comes before it', async () => {
+    const tokens = ['/*', '*/', '//', '/', '*', '\\', '"', "'", '`', '<!--', '-->', '<', '!', '-'];
+    tokens.push(
+      '\n',
+      '\r',
+      '\u2028',
+      '\u2029',
+      '\u0085',
+      '[',
+      ']',
+      '(',
+      ')',
+      '{',
+      '}',
+      '1',
+      ',',
+      ' ',
+    );
+    const text = (maxLength: number) =>
+      fc.array(fc.constantFrom(...tokens), { maxLength }).map((parts) => parts.join(''));
+    let reached = 0;
+    await fc.assert(
+      fc.property(text(8), text(3), (start, end) => {
+        const deep = `${start}${'['.repeat(51)}globalThis.reached = true${']'.repeat(51)}${end}`;
+        // QuickJS itself says whether the brackets were code. The text is short enough to be safe.
+        const context = quickjs.newContext();
+        context.evalCode(`[\n${deep}\n]`).dispose();
+        const isCode = context.getProp(context.global, 'reached').consume(context.dump) === true;
+        context.dispose();
+        if (!isCode) return;
+        reached++;
+        expect(['That input is nested too deeply.', UNCHECKED]).toContain(
+          (run(deep) as { reason?: string }).reason,
+        );
+      }),
+      { seed: 1, numRuns: 2_000 },
+    );
+    expect(reached).toBeGreaterThan(100);
+  }, 30_000);
 
   it.each([
     ['the deepest nesting', '['.repeat(49) + ']'.repeat(49)],
     ['many shallow lists', `[${'[1, 2], '.repeat(200)}]`],
     ['brackets and slashes in strings', `["${'('.repeat(60)}", '${'[/'.repeat(60)}']`],
     ['dates', `[${'["2024/01/02"], '.repeat(100)}]`],
+    ['many lists after a block comment', `/* it's [ */ [${'[1], '.repeat(100)}]`],
+    ['many lists after a line comment', `// it's [\n[${'[1], '.repeat(100)}]`],
+    ['many lists with comments', `[${'[1 /* ( */], // {\n'.repeat(90)}]`],
   ])('accepts %s', (_name, input) => {
     expect(run(input).kind).toBe('same');
   });
@@ -207,6 +281,15 @@ describe('judge', () => {
     const result = run(`(() => { throw ${thrown}; })()`);
     expect(result.kind).toBe('invalid');
     if (result.kind === 'invalid') expect(result.reason.length).toBeLessThan(250);
+  });
+
+  it.each([
+    ['a deep array', '(() => { let a = []; for (let i = 0; i < 5000; i++) a = [a]; return a; })()'],
+    ['an empty string', '""'],
+    ['a space', '" "'],
+  ])('says something when the text throws %s', (_name, thrown) => {
+    const reason = 'The code threw a value that is not an error.';
+    expect(run(`(() => { throw ${thrown}; })()`)).toEqual({ kind: 'invalid', reason });
   });
 
   it('never reuses a module after it fails', async () => {

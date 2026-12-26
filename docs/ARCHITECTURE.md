@@ -22,7 +22,7 @@ Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system 
 - Every daily decision counts. Practice may animate the company but is never logged.
 - The log lives in `src/game`, under its own key beside `lgtm.daily`. An entry is `{ shift, id, outcome, misses, delta, input? }`. `outcome` is `caught`, `shipped-clean`, `shipped-bug` or `blocked`. `delta` is the total change to the balance, misses included. It is stored because later rule changes must not rewrite the past.
 - `input` is kept only when `outcome` is `caught`. It is the canonical input from the judge, at most 200 characters; a longer one is left out, never cut. On load, a bad `input` is dropped and the entry is kept. It is shown as plain text, given only to the sandbox, and never leaves the device. If storage is full, drop inputs, oldest first, never a decision.
-- The company name has its own key beside the log. It is optional, at most 32 characters, and shown as plain text. Without it, the seed gives the name. The bar shows it whole. The roof shows as many whole words as fit in 12 letters, without accents, or LGTM when the sign has no letters for it.
+- The company name has its own key beside the log. `src/game` owns both keys. It is optional, at most 32 characters, and shown as plain text. Without it, the seed gives the name. The bar shows it whole. The roof shows as many whole words as fit in 12 letters, without accents, or LGTM when the sign has no letters for it.
 - An entry is identified by `shift` and `id` together, because puzzles repeat. Entries are ordered by shift, then by position in that day's queue.
 - On load, before `lgtm.daily` can be replaced, add its decisions to the log, whatever day they belong to.
 - Check every field of a saved entry, as `storage.ts` does.
@@ -30,6 +30,15 @@ Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system 
 - A save that cannot be read is copied aside, never overwritten. A save from a newer version is read-only.
 
 The world receives facts only. It never receives the pull request under review, because it must not hint at the answer. After any event, `setState` with the same facts must give the same picture. An HTML list shows the same facts for people who cannot see the canvas. `createWorld` throws without WebGL, and the decision ids passed to it are `shift/id`.
+
+## Limits of the sandbox
+
+A verdict must not depend on the machine, so the sandbox counts work and never reads a clock. QuickJS asks after a fixed number of steps whether it may go on, and the engine stops the code at a fixed number of questions. All memory of a module is 64 MiB, fixed when it loads.
+
+Two limits are left:
+
+- Some built-in functions run for a long time and ask rarely or never. Examples are `indexOf` on an object with a huge `length`, and a regular expression such as `/(a*){300000}b/`, which repeats a group that can match nothing. QuickJS cannot be made to ask more often without a change to its WebAssembly build. The page then stops the worker by the clock: after 3 seconds in the player's text, or 15 seconds in puzzle code. That is never a verdict. The first is refused input and the second is a broken sandbox. Both are free, and neither proves nor misses anything. So a slow machine may give no verdict where a fast one gives one, but the clock never makes two machines give opposite verdicts. Puzzle code must stay far from this limit, and `accepts` must keep it there.
+- Code that uses almost all the memory can get a wrong verdict. How much fits depends a little on what the same module ran before, and running out of memory is an ordinary error, which counts as a throw. In one test the edge was at about 44 MB held by the code: the same function as `reference` and `after`, with the same input, was `different` in a new module and `same` in later requests. Nothing in the engine prevents this, so a puzzle must stay far below the limit, and `accepts` must keep it there. QuickJS can also crash when memory runs out. Then the module is replaced and there is no verdict.
 
 ## Same puzzles for everyone
 
@@ -47,11 +56,13 @@ The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` 
 | Engine                                              | 260 kB |
 | World code, loaded afterwards                       | 200 kB |
 
+The first screen holds the bar, the intro, the request, the diff and a plain text field. `src/ui/bench` holds that field, so it belongs to this group. The lanes, drawings, sound, outcomes and museum are in "Interface, loaded afterwards", so the first screen loads them only with a dynamic import.
+
 These are targets. The check starts at the size measured when it is added. The pull request that removes React lowers the limit. A group that does not exist yet passes.
 
 ## Imports, checked in CI
 
-`src/world` imports only Three.js and its own files. Only `src/ui` may import `src/world`, and only its types and `src/world/name.ts`, which does not load Three.js, may be imported statically. `src/drawings` and `src/sound` import nothing from other folders. `src/puzzles/*/drawing.ts` may import only `src/drawings`, and only `src/ui` collects those files. `src/game` may also import types from `src/engine/types.ts`. Tests and the build plugin may import `src/puzzles` and `src/engine`. Browser tests in `tests/e2e` may also import `src/game`, and tests in `tests/world` may import `src/world`. Otherwise the table in `AGENTS.md` applies.
+`src/world` imports only Three.js and its own files. Only `src/ui` may import `src/world`. It may import its types and `src/world/name.ts`, which does not load Three.js, statically, and the rest only with a dynamic import. `src/drawings` and `src/sound` import nothing from other folders. `src/puzzles/*/drawing.ts` may import only `src/drawings`, and only `src/ui` collects those files. `src/game` may also import types from `src/engine/types.ts`. Tests and the build plugin may import `src/puzzles` and `src/engine`. Browser tests in `tests/e2e` may also import `src/game`, and tests in `tests/world` may import `src/world`. Otherwise the table in `AGENTS.md` applies.
 
 ## Diff
 

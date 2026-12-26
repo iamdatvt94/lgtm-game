@@ -33,19 +33,24 @@ and wrong calls only, because amounts would tell others which requests are buggy
    reasonable reading.
 3. Every `bug` ships with an input that proves it. Every `clean` change survives fuzzing against the
    reference. Both are checked in CI.
-4. Player input never reaches the page. It runs in QuickJS, compiled to WebAssembly, in a worker.
+4. Player input is never run as code in the page. It runs only in QuickJS, compiled to WebAssembly, in a
+   worker. The page shows it as plain text, and a drawing reads only the values that a strict parser of
+   literals took from it. It never reaches `eval`, `Function`, `innerHTML` or a script URL.
 
 ## Architecture
 
-| Folder         | Job                                                       | May import       |
-| -------------- | --------------------------------------------------------- | ---------------- |
-| `src/engine`   | Run and compare code in the sandbox                       | `puzzles/types`  |
-| `src/puzzles`  | Puzzle content, plus the tests that prove it              | `engine` (tests) |
-| `src/game`     | Pure shift state: reducer, money, daily order, share text | `puzzles`        |
-| `src/world`    | The 3D company, drawn from facts it is given              | Three.js only    |
-| `src/drawings` | Pure helpers that describe pictures as plain data         | types only       |
-| `src/sound`    | Sound effects, made in the browser                        | nothing          |
-| `src/ui`       | React components                                          | everything       |
+| Folder         | Job                                                       | May import                       |
+| -------------- | --------------------------------------------------------- | -------------------------------- |
+| `src/engine`   | Run and compare code in the sandbox                       | `puzzles/types`                  |
+| `src/puzzles`  | Puzzle content, plus the tests that prove it              | `engine` (tests)                 |
+| `src/game`     | Pure shift state: reducer, money, daily order, share text | `puzzles`, types of `engine`     |
+| `src/world`    | The 3D company, drawn from facts it is given              | Three.js only                    |
+| `src/drawings` | Pure helpers that describe pictures as plain data         | nothing                          |
+| `src/sound`    | Sound effects, made in the browser                        | nothing                          |
+| `src/ui`       | React components                                          | everything, but `world` as below |
+
+`ui` may import `world/name.ts` and the types of `world` statically, and the rest of `world` only with a
+dynamic import. A puzzle's `drawing.ts` may import only `drawings`.
 
 There is no backend, account, analytics or AI call. The build is a folder of static files.
 
