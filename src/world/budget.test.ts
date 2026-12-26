@@ -14,7 +14,7 @@ import type { WorldState } from './types';
 
 const MOST_TRIANGLES = 30_000;
 /** Rain, and every sheet of paper and ball of cotton there is. */
-const PARTICLES = 440 + 70 * 4 + 72 * 72;
+const PARTICLES = 440 + 100 * 4 + 72 * 72;
 
 function build(state: WorldState) {
   const layout = planLayout(state.seed);
