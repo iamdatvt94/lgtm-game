@@ -48,7 +48,7 @@ export function Lanes({ result, drawing, size = 'bench', play = false, ...events
     <div className={large && !phone ? 'lanes large' : 'lanes'} data-state={state}>
       <p className="lanes-said">{run?.said}</p>
       <div className="lanes-paper" ref={paper} aria-hidden="true">
-        {width > 0 && <Copies run={run} width={width} lane={lane} />}
+        {width > 0 && <Copies run={run} width={width} lane={lane} isPrinting={printing} />}
       </div>
       {large && lanes?.kind === 'marks' && (
         <div className="lanes-key" aria-hidden="true">
@@ -91,7 +91,8 @@ interface Bend {
 const HOLES = 16;
 const DASH = 8;
 
-function Copies({ run, width, lane }: { run: Run | null; width: number; lane: number }) {
+function Copies(props: { run: Run | null; width: number; lane: number; isPrinting: boolean }) {
+  const { run, width, lane, isPrinting } = props;
   const gap = Math.round(lane * 0.62);
   // Whole numbers, so that the edges of the paper are sharp.
   const middle = Math.ceil(lane + gap / 2 + 2);
@@ -182,11 +183,21 @@ function Copies({ run, width, lane }: { run: Run | null; width: number; lane: nu
       <g transform={`translate(0 ${middle})`}>
         {SIDES.map(paper)}
         {run &&
-          content?.parts.map(({ side, index, x, draw, isHot }, key) => (
-            <g key={key} data-show={isHot ? run.timing.split : run.timing.shows(index)}>
-              {moved(side, x, 0, draw(side * line))}
-            </g>
-          ))}
+          content?.parts.map(({ side, index, x, draw, isHot, isUnmarked }, key) => {
+            if (isUnmarked && !isPrinting) return null;
+            const drawn = moved(side, x, 0, draw(side * line));
+            return (
+              <g key={key} data-show={isHot ? run.timing.split : run.timing.shows(index)}>
+                {isUnmarked ? (
+                  <g className="unmarked" data-hide={run.timing.split}>
+                    {drawn}
+                  </g>
+                ) : (
+                  drawn
+                )}
+              </g>
+            );
+          })}
         {place && (
           <text className="place from" x={bend!.to + 6} y={5} data-show={run!.timing.end}>
             {place}
@@ -212,11 +223,14 @@ function curveOf({ from, to }: Bend, y: (x: number) => number, side: number): st
 /** Something printed on a lane at `x`. `draw` gets the middle of the lane. */
 interface Part {
   side: Side;
+  /** The item it prints with. */
   index: number;
   x: number;
   draw: (y: number) => ReactNode;
   /** Marks the difference, so it appears when the lanes part. */
   isHot?: boolean;
+  /** Stands in for a hot part until the lanes part, so that nothing is marked early. */
+  isUnmarked?: boolean;
 }
 
 interface Content {
@@ -269,13 +283,18 @@ function layText({ old, new: now }: TextLanes, width: number, lane: number): Con
 
   return {
     bend,
-    parts: SIDES.map((side, index): Part => {
+    parts: SIDES.flatMap((side, index): Part[] => {
       const one = lanes[index]!;
       const x = start + (one.icon ? 9 + 17 * iconScale : 0);
-      return {
-        side,
-        index: 0,
-        x: width,
+      const text = (y: number, marked: boolean) => (
+        <text className={`out from s${size}`} x={x} y={y + size * 0.36}>
+          {one.lead && <tspan>{keepSpaces(leadOf(one))}</tspan>}
+          {pieces(shown[index]!, marked)}
+        </text>
+      );
+      const part = { side, index: 0, x: width };
+      const value: Part = {
+        ...part,
         draw: (y) => (
           <>
             {one.icon && (
@@ -283,10 +302,7 @@ function layText({ old, new: now }: TextLanes, width: number, lane: number): Con
                 <path className="icon" d={ICONS[one.icon]} />
               </g>
             )}
-            <text className={`out from s${size}`} x={x} y={y + size * 0.36}>
-              {one.lead && <tspan>{keepSpaces(leadOf(one))}</tspan>}
-              {pieces(shown[index]!, isMarked)}
-            </text>
+            {!isMarked && text(y, false)}
             {one.pile !== undefined && (
               <Pile
                 count={one.pile}
@@ -299,6 +315,12 @@ function layText({ old, new: now }: TextLanes, width: number, lane: number): Con
           </>
         ),
       };
+      if (!isMarked) return [value];
+      return [
+        value,
+        { ...part, isUnmarked: true, draw: (y) => text(y, false) },
+        { ...part, isHot: true, draw: (y) => text(y, true) },
+      ];
     }),
   };
 }
@@ -354,7 +376,7 @@ function layItems(lanes: ItemLanes & { at: number | null }, width: number, lane:
       const radius = Math.min(lane * 0.27, cell.width * 0.42);
       parts.push({
         side,
-        index: cell.index,
+        index: printsWith(cell, cells[0]!, at),
         x: cell.x,
         draw: (y) =>
           lanes.kind === 'marks' ? (
@@ -390,6 +412,13 @@ function layItems(lanes: ItemLanes & { at: number | null }, width: number, lane:
   );
   return { bend, parts, ...(place && { place }) };
 }
+
+/**
+ * When only the end of a list fits, its first cell prints at the start, as in every other list. The
+ * cell that differs still waits for its turn.
+ */
+const printsWith = (cell: Cell, first: Cell, at: number | null): number =>
+  cell === first && cell.index !== at ? 0 : cell.index;
 
 /** The smallest radius at which the two marks are easy to tell apart. */
 const HOT_MARK = 7;
@@ -482,11 +511,11 @@ function brackets(cells: Cell[], row: number, length: number, at: number | null,
     cell.x +
     direction *
       (cell.index === at ? cell.width / 2 + 3 : (textWidth(cell.texts[row]!) * cell.size) / 2 + 7);
-  const sign = (text: string, cell: Cell, direction: Side): Part => {
+  const sign = (text: string, cell: Cell, direction: Side, index: number): Part => {
     const x = beside(cell, direction);
     return {
       side,
-      index: cell.index,
+      index,
       x,
       draw: (y) => (
         <text
@@ -500,8 +529,8 @@ function brackets(cells: Cell[], row: number, length: number, at: number | null,
     };
   };
   return [
-    sign(first.index > 0 ? '[…' : '[', first, -1),
-    sign(last.index === length - 1 ? ']' : '…', last, 1),
+    sign(first.index > 0 ? '[…' : '[', first, -1, 0),
+    sign(last.index === length - 1 ? ']' : '…', last, 1, last.index),
   ];
 }
 

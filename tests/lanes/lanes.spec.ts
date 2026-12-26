@@ -192,6 +192,153 @@ const freeze = (page: Page) =>
     performance.now = () => 0;
   });
 
+/** What one lane prints, from left to right, and where the frame of the difference stands. */
+const printed = (page: Page, side: 'old' | 'new') =>
+  page.evaluate((colour) => {
+    const paper = [...document.querySelectorAll(`rect.${colour}`)].map((rect) =>
+      rect.getBoundingClientRect(),
+    );
+    const top = Math.min(...paper.map((box) => box.top));
+    const bottom = Math.max(...paper.map((box) => box.bottom));
+    const found = [
+      ...document.querySelectorAll('.lanes [data-show] :is(text:not(.place), .yes, .no, .hot)'),
+    ]
+      .map((element) => ({ element, box: element.getBoundingClientRect() }))
+      .filter(({ box }) => (box.top + box.bottom) / 2 > top && (box.top + box.bottom) / 2 < bottom)
+      .map(({ element, box }) => ({ element, x: (box.left + box.right) / 2 }));
+    const hot = found.find(({ element }) => element.matches('.hot'))?.x;
+    const items = found
+      .filter(({ element }) => !element.matches('.hot'))
+      .sort((a, b) => a.x - b.x)
+      .map(({ element, x }) => {
+        const text = element.matches('.yes') ? 'yes' : element.matches('.no') ? 'no' : '';
+        const isHot = hot !== undefined && Math.abs(hot - x) < 2;
+        return (isHot ? '*' : '') + (text || element.textContent!.replaceAll('\u00a0', ' '));
+      });
+    return items.join(' ');
+  }, side);
+
+for (const [name, old, now, place] of [
+  ['marks-split', 'yes yes yes *no', 'yes yes yes *yes', 'Different from request 4'],
+  [
+    'list-split',
+    '[ *[60, 150] [300, 360] ]',
+    '[ *[60, 120] [120, 150] [300, 360] ]',
+    'Different from item 1',
+  ],
+  ['list-shorter', '[ 1 2 *3 ]', '[ 1 2 ] *nothing', 'Different from item 3'],
+  ['value-split', '9', '8', null],
+  ['input-changed', 'Input still [3, 1]', 'Input now [1, 3]', null],
+] as const) {
+  test(`each lane prints its own version: ${name}`, async ({ page }) => {
+    await page.goto(`lanes.html?only=${name}`);
+    expect(await printed(page, 'old')).toBe(old);
+    expect(await printed(page, 'new')).toBe(now);
+    const label = page.locator('.place');
+    if (place) await expect(label).toHaveText(place);
+    else await expect(label).toHaveCount(0);
+  });
+}
+
+test('very narrow marks are tall and low bars, and the label counts them', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('lanes.html?only=many-split');
+  const heights = await page
+    .locator('rect.yes')
+    .evaluateAll((bars) => bars.map((bar) => Math.round(bar.getBoundingClientRect().height)));
+  // The two marks that differ are drawn in full.
+  expect(heights).toHaveLength(118);
+  expect(new Set(heights)).toEqual(new Set([16, 3]));
+  await expect(page.locator('.place')).toHaveText('Request 41');
+});
+
+/** Holds every animation at `time`. */
+const hold = (page: Page, time: number) =>
+  page.evaluate((now) => {
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = now;
+    }
+  }, time);
+
+/** The parts of the lanes that can be seen now. */
+const seen = (page: Page, selector: string) =>
+  page.evaluate(
+    (parts) =>
+      [...document.querySelectorAll(`.lanes [data-show] :is(${parts})`)]
+        .filter((one) => {
+          for (let part = one.parentElement; part; part = part.parentElement) {
+            if (getComputedStyle(part).opacity === '0') return false;
+          }
+          return true;
+        })
+        .map((one) => one.textContent!.replaceAll('\u00a0', ' ')),
+    selector,
+  );
+
+test('a list that parts late starts to print as early as a match', async ({ page }) => {
+  await freeze(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('lanes.html?only=long-list&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await hold(page, 119);
+  expect(await seen(page, 'text')).toEqual([]);
+  await hold(page, 121);
+  expect((await seen(page, 'text')).sort()).toEqual(['"name-9"', '"name-9"', '[…', '[…']);
+});
+
+test('long text is marked only when the lanes part', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=long-text&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await hold(page, 199);
+  const before = await seen(page, 'text');
+  expect(before).toHaveLength(2);
+  expect(await seen(page, '.changed')).toEqual([]);
+  await hold(page, 201);
+  expect(await seen(page, '.changed')).toEqual(['old', 'new']);
+  expect(await seen(page, 'text')).toEqual(before);
+  await page.keyboard.press('Escape');
+  await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+  expect(await seen(page, 'text')).toEqual(before);
+  await expect(page.locator('.unmarked')).toHaveCount(0);
+});
+
+test('a new width goes on from the same moment', async ({ page }) => {
+  await page.addInitScript(() => {
+    const clock = Object.assign(window, { now: 0 });
+    performance.now = () => clock.now;
+    const { animate } = Element.prototype;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      animation.pause();
+      return animation;
+    };
+  });
+  await page.goto('lanes.html?only=marks-split&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await page.evaluate(() => Object.assign(window, { now: 250 }));
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.locator('.lanes-paper > svg')).toHaveAttribute('viewBox', /^0 0 336 /);
+  const times = await page.evaluate(() => document.getAnimations().map((one) => one.currentTime));
+  expect(new Set(times)).toEqual(new Set([250]));
+  expect(await seen(page, '.yes, .no')).toHaveLength(4);
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+});
+
+test('reduced motion that starts halfway ends the printing', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+  await expect.poll(() => events(page)).toEqual(['run', 'split', 'end']);
+});
+
 test('nothing on the paper tells the result before the lanes part', async ({ page }) => {
   await freeze(page);
   await page.goto('lanes.html?only=marks-split&play');

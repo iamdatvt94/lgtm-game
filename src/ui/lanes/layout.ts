@@ -36,7 +36,8 @@ export interface Timing {
 
 export function timing(count: number, at: number | null): Timing {
   const until = at === null ? Math.max(count, 1) : at + 1;
-  const each = Math.min(PER_ITEM, PRINTING / until);
+  // The pace depends on the whole list, or it would tell where the lanes are going to part.
+  const each = Math.min(PER_ITEM, PRINTING / Math.max(count, 1));
   const last = START + until * each;
   const end = last + (at === null ? AFTER_MATCH : SPLIT);
   return {

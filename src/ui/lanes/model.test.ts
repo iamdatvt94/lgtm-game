@@ -100,13 +100,25 @@ describe('timing', () => {
   it('prints at most 420 ms, then parts in 220 ms', () => {
     expect(timing(4, null)).toMatchObject({ end: 120 + 4 * 80 + 60 });
     expect(timing(60, null).end).toBeCloseTo(120 + 420 + 60);
-    expect(timing(60, 40)).toMatchObject({ split: 540, end: 760 });
+    expect(timing(60, 59)).toMatchObject({ split: 540, end: 760 });
     expect(timing(1, 0)).toMatchObject({ split: 200, end: 420 });
+  });
+
+  it('keeps the pace of a match until the lanes part', () => {
+    for (const [count, at] of [
+      [4, 0],
+      [12, 10],
+      [60, 40],
+    ] as const) {
+      const [match, split] = [timing(count, null), timing(count, at)];
+      for (let i = 0; i <= at; i++) expect(split.shows(i)).toBe(match.shows(i));
+      expect(split.split).toBeCloseTo(match.shows(at) + match.shows(1) - match.shows(0));
+    }
   });
 
   it('prints up to the difference, and the rest after the split', () => {
     const times = timing(10, 3);
-    expect([0, 119, 120, 199, 200, 360, 9999].map(times.printed)).toEqual([0, 0, 1, 1, 2, 4, 4]);
+    expect([0, 119, 120, 161, 162, 246, 9999].map(times.printed)).toEqual([0, 0, 1, 1, 2, 4, 4]);
     expect(times.shows(3)).toBeLessThan(times.split);
     expect(times.shows(4)).toBe(times.end);
   });

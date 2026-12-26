@@ -18,6 +18,7 @@ const FRAME = 16;
  * only hide or move parts of it for a moment, so skipping is removing them and nothing can be lost.
  *
  * - `data-show`: the part is hidden until this time
+ * - `data-hide`: the part, which the final state hides, shows until this time
  * - `data-from`: the part starts with this transform, and moves to its place when the lanes part
  */
 export function usePrinting(
@@ -69,8 +70,14 @@ export function usePrinting(
       timer = setTimeout(tick, FRAME) as unknown as number;
     };
 
-    const stopListening = onSkip(finish);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    reduced.addEventListener('change', finish);
+    const stopSkip = onSkip(finish);
+    const stopListening = () => {
+      reduced.removeEventListener('change', finish);
+      stopSkip();
+    };
+    if (reduced.matches) finish();
     else tick();
     return () => {
       clearTimeout(timer);
@@ -83,10 +90,12 @@ export function usePrinting(
   useLayoutEffect(() => {
     if (!run || !printing) return;
     const animations: Animation[] = [];
-    for (const element of ref.current!.querySelectorAll('[data-show], [data-from]')) {
+    for (const element of ref.current!.querySelectorAll('[data-show], [data-hide], [data-from]')) {
       const show = element.getAttribute('data-show');
+      const hide = element.getAttribute('data-hide');
       const from = element.getAttribute('data-from');
       if (show) animations.push(element.animate({ opacity: [0, 0] }, Number(show)));
+      if (hide) animations.push(element.animate({ opacity: [1, 1] }, Number(hide)));
       if (from) {
         animations.push(
           element.animate(
