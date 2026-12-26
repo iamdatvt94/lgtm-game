@@ -212,4 +212,37 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
     '{ tent: 4 }, [["tent"]]',
     '{ tent: 4 }, [["tent", 1, 1]]',
   ],
+
+  'badge-initials': [
+    '"a".repeat(41)',
+    '"Ada@Lovelace"',
+    '"Ada[Lovelace"',
+    '"Ada`Lovelace"',
+    '"Ada{Lovelace"',
+    '"Ada-Lovelace"',
+    '"Ada Lovelace 2"',
+    '"Ada\\tLovelace"',
+    '"Ada\\u00a0Lovelace"',
+    '"Zo\\u00eb Bell"',
+  ],
+
+  'match-count': [
+    '"a".repeat(81), "a"',
+    '"abc", ""',
+    '"abc", "a".repeat(7)',
+    '"a\\x1fb", "a"',
+    '"a\\x7fb", "a"',
+    '"caf\\u00e9", "a"',
+    '"abc", "\\x1f"',
+    '"abc", "\\x7f"',
+    '"abc", "\\u00e9"',
+  ],
+
+  'tab-completion': [
+    'Array(11).fill("a")',
+    '["a".repeat(21)]',
+    '["ab", "a\\x1f"]',
+    '["ab", "a\\x7f"]',
+    '["ab", "caf\\u00e9"]',
+  ],
 };
