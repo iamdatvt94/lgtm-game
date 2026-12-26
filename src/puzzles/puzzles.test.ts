@@ -112,7 +112,7 @@ describe.each(puzzles.map((puzzle) => [puzzle.id, puzzle] as const))('%s', (id, 
       listOf(example.slice(1)),
       listOf([...example, 1]),
       `${listOf(example)}, undefined`,
-      ...['undefined', 'NaN', 'Infinity', '-0', '0.5', '1n', 'new Date(0)', 'new Map()'].flatMap(
+      ...['undefined', 'NaN', 'Infinity', '-0', '0.5', '1n', 'new Set()', 'new Map()'].flatMap(
         (junk) => replaceEachPart(example, junk),
       ),
     ];

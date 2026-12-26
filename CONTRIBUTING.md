@@ -42,7 +42,7 @@ Create `src/puzzles/<id>/index.ts`, where `<id>` is in kebab-case and matches th
 ```ts
 import type { Puzzle } from '../types';
 
-export const puzzle: Puzzle = {
+export const lastItems: Puzzle = {
   id: 'last-items',
   title: 'Simplify lastItems',
   agent: 'tidy-bot',
