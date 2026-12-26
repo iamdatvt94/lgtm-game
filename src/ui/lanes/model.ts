@@ -1,7 +1,6 @@
-import { drawOutput, type Drawing, type Print } from '../../drawings';
+import { drawOutput, visible, type Drawing, type Print } from '../../drawings';
 import type { JudgeResult, Outcome } from '../../engine/types';
 import { fitPair, whole } from './text';
-import { isPrint } from './valid';
 
 export type LanesResult = Exclude<JudgeResult, { kind: 'invalid' }>;
 
@@ -83,10 +82,8 @@ function changedInput(input: string, before: Outcome, after: Outcome): Lanes | n
 }
 
 function printed(before: Outcome, after: Outcome, drawing?: Drawing): Lanes {
-  const [a, b] = [before, after].map((outcome) => {
-    const print = drawOutput(drawing, outcome);
-    return isPrint(print) ? print : drawOutput(undefined, outcome);
-  }) as [Print, Print];
+  const a = drawOutput(drawing, before);
+  const b = drawOutput(drawing, after);
   if (a.kind === 'token' && b.kind === 'token') {
     const same = a.text === b.text && a.icon === b.icon;
     return { kind: 'text', at: same ? null : 0, old: complete(a, before), new: complete(b, after) };
@@ -106,7 +103,7 @@ function printed(before: Outcome, after: Outcome, drawing?: Drawing): Lanes {
 /** A drawing shortens long text at its end. The lanes shorten it themselves, around the difference. */
 function complete(print: Token, outcome: Outcome): Token {
   const text = said(outcome);
-  return print.text.endsWith('…') && text.startsWith(print.text.slice(0, -1))
+  return print.text.endsWith('…') && visible(text).startsWith(print.text.slice(0, -1))
     ? { ...print, text }
     : print;
 }

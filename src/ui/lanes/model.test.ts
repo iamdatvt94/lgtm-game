@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { marks, token, type Drawing } from '../../drawings';
 import type { Outcome } from '../../engine/types';
@@ -52,6 +53,20 @@ describe('lanesOf', () => {
       }),
     };
     expect(lanesOf(different(returned('1'), returned('2')), odd).kind).toBe('text');
+  });
+
+  it('parts whatever a drawing returns', () => {
+    const kind = fc.constantFrom('marks', 'list', 'token', 'bars');
+    const junk = fc.oneof(
+      fc.anything(),
+      fc.record({ kind, items: fc.anything(), text: fc.anything() }, { requiredKeys: ['kind'] }),
+    );
+    fc.assert(
+      fc.property(junk, junk, (...prints) => {
+        const drawing: Drawing = { output: () => prints.shift() as never };
+        expect(lanesOf(SCENARIOS['value-split']!.result, drawing).at).not.toBeNull();
+      }),
+    );
   });
 
   it('says which version changed its input', () => {

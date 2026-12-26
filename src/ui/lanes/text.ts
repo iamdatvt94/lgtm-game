@@ -3,7 +3,7 @@
  * invisible, some look like others, and some change the order of the text around them. Those become
  * codes such as `\u00a0`. Widths are in ems of the code font.
  */
-import { display, escape } from './display';
+import { visible } from '../../drawings';
 
 /** A little wider than the widest font in `--mono`, so that text never runs out of its cell. */
 const NARROW = 0.605;
@@ -21,13 +21,18 @@ export interface Piece {
   after: string;
 }
 
-/** Safe to show anywhere. `atDifference` also replaces characters that may look like another one. */
-function visible(char: string, atDifference: boolean): string {
+/** As `visible` writes the characters that it replaces. */
+const escape = (char: string): string =>
+  char.replace(/[^]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+/** `visible`, and where two texts differ, a code for each character that may look like another one. */
+function displayed(char: string, atDifference: boolean): string {
   if (atDifference) {
     if (char === ' ') return '␣';
-    if (char > '\u017f' && !PICTURE.test(char)) return escape(char);
+    if (/[\p{Z}\u200d]/u.test(char) || (char > '\u017f' && !PICTURE.test(char)))
+      return escape(char);
   }
-  return display(char);
+  return visible(char);
 }
 
 function charWidth(char: string): number {
@@ -61,11 +66,11 @@ export function fitPair(a: string, b: string, max = Infinity): [Piece, Piece] {
   const shown = chars.map((text) => {
     let joined = !same;
     return text.map((char, index) => {
-      if (same || index < start) return visible(char, false);
-      if (index === start) return visible(char, true);
+      if (same || index < start) return displayed(char, false);
+      if (index === start) return displayed(char, true);
       // A mark that joins the differing character is part of the difference.
       joined &&= JOINS.test(char);
-      return visible(char, joined);
+      return displayed(char, joined);
     });
   });
 

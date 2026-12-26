@@ -3,7 +3,6 @@ import type { Sketch as SketchData } from '../../drawings';
 import { columns, gutter } from './layout';
 import { fit, keepSpaces, textWidth } from './text';
 import { useSize } from './useSize';
-import { isSketch } from './valid';
 
 export interface SketchProps {
   /** From `drawInput`. */
@@ -17,8 +16,7 @@ export function Sketch({ sketch, size = 'bench' }: SketchProps) {
   const paper = useRef<HTMLDivElement>(null);
   const { width, phone, docked, short } = useSize(paper);
   const compact = size === 'evidence' ? phone : docked || short;
-  // A sketch that cannot be drawn leaves the paper empty.
-  const drawn = width > 0 && isSketch(sketch) && draw(sketch, width, compact);
+  const drawn = width > 0 && draw(sketch, width, compact);
   return (
     <div className="sketch" ref={paper} aria-hidden="true">
       {drawn && <svg viewBox={`0 0 ${width} ${drawn.height}`}>{drawn.picture}</svg>}
