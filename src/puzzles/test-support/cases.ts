@@ -36,11 +36,15 @@ const requestTimes = fc
     return times;
   });
 
-/** Sorted lists. A short range gives many equal readings, the full range covers the limits. */
+/**
+ * Sorted lists. A short range gives many equal readings, the full range covers the limits, and
+ * the last kind is always as long as the spec allows.
+ */
 const sortedReadings = fc
   .oneof(
     fc.array(fc.integer({ min: 0, max: 6 }), { maxLength: 20 }),
     fc.array(int(0, 1000, 1, 999), { maxLength: 20 }),
+    fc.array(int(0, 1000, 1, 999), { minLength: 20, maxLength: 20 }),
   )
   .map((readings) => readings.sort((a, b) => a - b));
 
@@ -155,6 +159,7 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
       fc.oneof(
         fc.array(fc.integer({ min: 0, max: 30 }), { minLength: 2, maxLength: 20 }),
         fc.array(int(0, 1439, 9, 10, 99, 100, 999, 1000), { minLength: 2, maxLength: 20 }),
+        fc.array(fc.integer({ min: 0, max: 1439 }), { minLength: 20, maxLength: 20 }),
       ),
     ),
     // Marks every minute with a bus, then measures from each marked minute to the one before it.
@@ -180,6 +185,7 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
       fc.oneof(
         fc.array(fc.integer({ min: 0, max: 12 }), { maxLength: 30 }),
         fc.array(int(0, 9999, 1, 9, 10, 99, 100), { maxLength: 30 }),
+        fc.array(fc.integer({ min: 0, max: 9999 }), { minLength: 30, maxLength: 30 }),
       ),
       int(1, 10, 2, 3),
       int(1, 10, 2, 3),
