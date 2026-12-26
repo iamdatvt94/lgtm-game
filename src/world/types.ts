@@ -30,12 +30,19 @@ export interface WorldOptions {
   onLost: () => void;
 }
 
+/**
+ * Keep one canvas and create every world on it, one after another: `dispose` frees what the world
+ * drew with, but the canvas keeps its WebGL context, and a browser allows only a few of those.
+ */
 export interface World {
-  /** Plays what just happened and keeps the result. */
+  /** Plays what just happened and keeps the result. A new event replaces the one still playing. */
   apply(event: WorldEvent): void;
   /** Jumps to a picture. Does nothing if the world already shows it, or is on its way there. */
   setState(state: WorldState): void;
-  /** Call after the canvas changes size. */
+  /**
+   * Call after the canvas changes size, after `devicePixelRatio` changes, and when a canvas that was
+   * hidden with `display: none` is shown.
+   */
   resize(): void;
   dispose(): void;
 }
