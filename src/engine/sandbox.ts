@@ -10,6 +10,7 @@ const MAX_NESTING = 50;
 const MAX_MESSAGE_LENGTH = 200;
 
 interface Limits {
+  /** Refuses a single huge request. The size of the module's memory is what limits the total. */
   memory: number;
   /**
    * Counts only the stack QuickJS keeps in WebAssembly memory. The browser's own stack grows with it

@@ -119,7 +119,7 @@ The judge runs `reference` and `after` separately with the same arguments. These
 
 Error messages are not compared.
 
-Resource limits count as behavior. Each call has 32 MiB of memory, a budget of about 1 million loop steps, and a stack for about 100 nested calls of a small function, or 50 through a callback such as `map`. A function that runs out throws or times out, so a correct change that recurses or loops much more than the reference would lose on large input. The limit in `accepts` must rule that out. Test a `clean` puzzle at the largest size that `accepts` allows, or that fits in the 2,000 characters a player can type. The sandbox also has no `eval` or `Function`.
+Resource limits count as behavior. Each call has at least 32 MiB of memory, a budget of about 1 million loop steps, and a stack for about 100 nested calls of a small function, or 50 through a callback such as `map`. A function that runs out throws or times out, so a correct change that recurses or loops much more than the reference would lose on large input. The limit in `accepts` must rule that out. Test a `clean` puzzle at the largest size that `accepts` allows, or that fits in the 2,000 characters a player can type. The sandbox also has no `eval` or `Function`.
 
 Some built-ins can run for seconds while they use almost none of the step budget. Three kinds were measured in the sandbox:
 

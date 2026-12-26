@@ -80,6 +80,19 @@ describe('judge', () => {
     expect(run('1').kind).toBe('same');
   });
 
+  it.each([
+    ['allows 32 MiB', 45, { type: 'return', value: '45' }],
+    ['refuses more than 64 MiB', 85, { type: 'throw', message: 'InternalError: out of memory' }],
+  ])('%s of memory, whatever the browser could give', (_name, count, expected) => {
+    // One array takes 800 kB.
+    const code = `function f() {
+      const held = [];
+      while (held.length < ${count}) held.push(new Array(1e5).fill(1));
+      return held.length;
+    }`;
+    expect(run('1', { reference: code, after: code })).toMatchObject({ kind: 'same', expected });
+  });
+
   it.each(['', '{', '1]; [2', '() => 1', 'for (;;);', '(() => { for (;;); })()'])(
     'treats %j as invalid or as plain arguments, never as a win',
     (input) => {
