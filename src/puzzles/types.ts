@@ -1,0 +1,35 @@
+/** Everything the game needs to know about one pull request. Sources are plain JavaScript. */
+export interface Puzzle {
+  /** Kebab-case and equal to the folder name. */
+  id: string;
+  title: string;
+  /** The AI agent that opened the pull request. */
+  agent: string;
+  /** What the code must do, stated precisely enough to settle any argument about correctness. */
+  spec: string;
+  /** The agent's own description of its change. */
+  message: string;
+  /** Name of the function that `before`, `after` and `reference` all define. */
+  fn: string;
+  params: { name: string; type: string }[];
+  /** Valid arguments, as the player would type them. Must NOT reveal the bug. */
+  exampleInput: string;
+  before: string;
+  after: string;
+  /** Correct implementation. The judge compares `after` with this. */
+  reference: string;
+  /**
+   * Source of `function accepts(...args)`: returns true when the arguments are within the spec,
+   * otherwise a short sentence telling the player why not.
+   */
+  accepts: string;
+  verdict: 'bug' | 'clean';
+  /** Proof that the bug is real. Required for `bug`, forbidden for `clean`. */
+  breakingInput?: string;
+  /** Shown after the decision: what was wrong, or why the change was safe. */
+  explanation: string;
+  /** Status-page headline when a buggy change ships. */
+  incident?: string;
+  /** Dollars lost when a buggy change ships. */
+  incidentCost?: number;
+}
