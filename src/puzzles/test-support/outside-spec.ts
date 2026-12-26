@@ -8,6 +8,19 @@
 export const outsideSpec: Partial<Record<string, readonly string[]>> = {
   'shipping-fee': ['-1, null', '1000001, null', '2500, -1', '2500, 10001'],
 
+  'badge-initials': [
+    '"a".repeat(41)',
+    '"Ada@Lovelace"',
+    '"Ada[Lovelace"',
+    '"Ada`Lovelace"',
+    '"Ada{Lovelace"',
+    '"Ada-Lovelace"',
+    '"Ada Lovelace 2"',
+    '"Ada\\tLovelace"',
+    '"Ada\\u00a0Lovelace"',
+    '"Zo\\u00eb Bell"',
+  ],
+
   'quiet-hours': ['-1, 9, 17', '24, 9, 17', '14, -1, 17', '14, 24, 17', '14, 9, -1', '14, 9, 24'],
 
   'location-count': [
@@ -20,7 +33,27 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
     'Array(51).fill([1, 1])',
   ],
 
+  'match-count': [
+    '"a".repeat(81), "a"',
+    '"abc", ""',
+    '"abc", "a".repeat(21)',
+    '"a\\x1fb", "a"',
+    '"a\\x7fb", "a"',
+    '"caf\\u00e9", "a"',
+    '"abc", "\\x1f"',
+    '"abc", "\\x7f"',
+    '"abc", "\\u00e9"',
+  ],
+
   'worst-dip': ['[-1000001]', '[1000001]', 'Array(51).fill(1)'],
+
+  'tab-completion': [
+    'Array(11).fill("a")',
+    '["a".repeat(21)]',
+    '["ab", "a\\x1f"]',
+    '["ab", "a\\x7f"]',
+    '["ab", "caf\\u00e9"]',
+  ],
 
   'basket-discount': [
     '[0], 10',
