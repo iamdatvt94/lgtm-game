@@ -7,9 +7,9 @@ export interface Drawing {
    * Draws what the player typed, before Run. Arguments are NOT validated: expect any type, and too
    * few or too many. Show only what the spec and the input say. Anything more is a hint.
    */
-  input?(...args: any[]): Sketch | null;
+  input?(...args: unknown[]): Sketch | null;
   /** Draws one returned value. Called once per lane: for the old code and for the new code. */
-  output?(value: any): Print | null;
+  output?(value: unknown): Print | null;
 }
 
 /** A picture of the input. `aside` is a short note beside it, such as "limit 3". */
