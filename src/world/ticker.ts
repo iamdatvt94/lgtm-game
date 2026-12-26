@@ -1,4 +1,7 @@
 const IDLE_FRAME = 1000 / 12;
+/** A browser that needs this many milliseconds to come back after an idle frame is struggling. */
+const SLOW = 50;
+const MOST_SLOW = 5;
 
 /** `busy` wants the next frame, `idle` the next slow one, `still` none until woken. */
 export type Pace = 'busy' | 'idle' | 'still';
@@ -6,6 +9,7 @@ export type Pace = 'busy' | 'idle' | 'still';
 /**
  * Draws only what can be seen: nothing in a hidden tab or scrolled out of view. The clock stands at
  * 0 until `ready` settles, so an event that comes earlier is still played from its beginning.
+ * Idling is a luxury: where several idle frames in a row are slow, it stops for good.
  */
 export function createTicker(
   canvas: HTMLCanvasElement,
@@ -18,15 +22,24 @@ export function createTicker(
   let request = 0;
   let timer = 0;
   let onScreen = true;
+  let slow = 0;
+  let drawn = 0;
 
   const rest = () => {
     cancelAnimationFrame(request);
     clearTimeout(timer);
   };
   const frame = () => {
+    drawn = performance.now();
     const pace = draw(now());
     if (pace === 'busy') wake();
-    else if (pace === 'idle') timer = window.setTimeout(wake, IDLE_FRAME);
+    else if (pace === 'idle' && slow < MOST_SLOW) request = requestAnimationFrame(measure);
+  };
+  /** Draws nothing: it only sees how long the browser took over the idle frame before it. */
+  const measure = () => {
+    const took = performance.now() - drawn;
+    slow = took > SLOW ? slow + 1 : 0;
+    if (slow < MOST_SLOW) timer = window.setTimeout(wake, IDLE_FRAME - took);
   };
   const wake = () => {
     rest();
