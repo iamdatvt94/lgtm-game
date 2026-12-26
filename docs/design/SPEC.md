@@ -195,8 +195,11 @@ Live drawings need values before Run, but player input must never be evaluated i
 subset of JavaScript literals, so it never disagrees with the sandbox:
 
 - decimal numbers without leading zeros or `_`, with an optional single minus sign
-- strings with only the escapes `\n`, `\t`, `\\`, `\'` and `\"`
-- `true`, `false`, `null`, `undefined`, `NaN`, `Infinity`, and arrays of these
+- strings with only the escapes that the sandbox itself writes: `\n`, `\t`, `\r`, `\b`, `\f`, `\\`, `\"`, `\u` with four
+  digits, and also `\'`
+- `true`, `false`, `null`, `undefined`, `NaN`, `Infinity`, and arrays and objects of these. A key is a plain name, a
+  string or `["a string"]`, and never `__proto__`
+- at most 2,000 characters and 10 levels
 
 Anything else gives `null`, shows the "Still typing" sentence, and still runs in the sandbox. A test compares the
 parser with the sandbox's canonical `input` on generated text. The engine returns results as text, and the same parser
@@ -209,9 +212,9 @@ gives `null`, so a drawing never shows a value that the sandbox refuses as too d
 // src/drawings/types.ts
 export interface Drawing {
   /** Draws what the player typed, before Run. Arguments are NOT validated. */
-  input?(...args: any[]): Sketch | null;
+  input?(...args: unknown[]): Sketch | null;
   /** Draws one returned value. Called once per lane. */
-  output?(value: any): Print | null;
+  output?(value: unknown): Print | null;
 }
 export type Sketch =
   | { kind: 'timeline'; at: number[]; unit: string; ruler?: number; aside?: string }
