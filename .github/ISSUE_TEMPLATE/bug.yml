@@ -1,0 +1,35 @@
+name: Bug
+description: Something in the game does not work, or a verdict is wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security problem here. Follow SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If a verdict is wrong, give the puzzle title and quote the part of the spec it contradicts. Mention that your report contains a spoiler.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the pull request "..."
+        2. Run the input ...
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Exact input you typed
+      render: js
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, version and device
+    validations:
+      required: true

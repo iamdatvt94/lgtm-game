@@ -1,0 +1,131 @@
+# Contributing
+
+Bug fixes and new puzzles are welcome. For a larger change, open an issue first so the approach can be agreed before you write it. [docs/PLAN.md](docs/PLAN.md) lists what is out of scope.
+
+## Set up
+
+You need Node.js 22.13 or newer, and the pnpm version named in `packageManager` in `package.json`.
+
+```sh
+pnpm install
+pnpm dev
+```
+
+## Check your work
+
+| Command         | What it does                                        |
+| --------------- | --------------------------------------------------- |
+| `pnpm check`    | Type check, lint, formatting check and unit tests   |
+| `pnpm format`   | Fixes formatting                                    |
+| `pnpm build`    | Builds the static site into `dist/`                 |
+| `pnpm test:e2e` | Plays the game in a browser; run `pnpm build` first |
+
+The end-to-end tests use your installed Google Chrome by default.
+
+CI runs the same commands on every pull request. Keep each pull request to one change, and use a [conventional commit](https://www.conventionalcommits.org/) message such as `feat: add last-items puzzle`.
+
+## Write a puzzle
+
+A puzzle is a small pull request with one question: does the new code still do what the spec says? The fields are documented in `src/puzzles/types.ts`.
+
+### 1. Choose the change
+
+Pick a change that a competent developer could plausibly make: a refactor, a speed-up or a small feature. The function must be synchronous and written in plain JavaScript. It should fit on one screen.
+
+- For a `bug` puzzle, the new code must fail on input that the spec clearly allows.
+- For a `clean` puzzle, the new code should look suspicious but be correct.
+
+### 2. Write the files
+
+Create `src/puzzles/<id>/index.ts`, where `<id>` is in kebab-case and matches the `id` field. Here is a complete `bug` puzzle:
+
+```ts
+import type { Puzzle } from '../types';
+
+export const puzzle: Puzzle = {
+  id: 'last-items',
+  title: 'Simplify lastItems',
+  agent: 'tidy-bot',
+  spec: `Return a new array with the last \`count\` items of \`items\`, in their original order.
+If \`count\` is larger than the array, return all the items. If \`count\` is 0, return an empty array.
+\`count\` is a whole number, 0 or more. Do not change \`items\`.`,
+  message: 'Replaces the manual loop with a single slice call. Same behavior, less code.',
+  fn: 'lastItems',
+  params: [
+    { name: 'items', type: 'number[]' },
+    { name: 'count', type: 'number' },
+  ],
+  exampleInput: '[1, 2, 3], 2',
+  before: `function lastItems(items, count) {
+  const result = [];
+  for (let i = Math.max(0, items.length - count); i < items.length; i++) {
+    result.push(items[i]);
+  }
+  return result;
+}`,
+  after: `function lastItems(items, count) {
+  return items.slice(-count);
+}`,
+  reference: `function lastItems(items, count) {
+  return items.slice(Math.max(0, items.length - count));
+}`,
+  accepts: `function accepts(items, count) {
+  if (!Array.isArray(items) || !items.every((item) => Number.isFinite(item))) {
+    return 'items must be an array of numbers.';
+  }
+  if (!Number.isInteger(count) || count < 0) {
+    return 'count must be a whole number, 0 or more.';
+  }
+  return true;
+}`,
+  verdict: 'bug',
+  breakingInput: '[1, 2, 3], 0',
+  explanation:
+    'When count is 0, slice(-0) is the same as slice(0), so the function returns every item instead of none.',
+  incident: 'Customers who chose to see no recent orders are shown all of them',
+  incidentCost: 40_000,
+};
+```
+
+This example is public, so do not submit it as a new puzzle.
+
+Then add the puzzle to the list in `src/puzzles/index.ts`. Follow the existing puzzles for how to export and import it.
+
+### 3. Follow the rules for each field
+
+- **`spec`** must settle every argument. If two reasonable readers could disagree about an input, either state the answer or make `accepts` refuse that input.
+- **`reference`** must follow the spec for every input that `accepts` allows. The judge treats it as the truth.
+- **`accepts`** receives the same arguments as the function. It returns `true`, or one sentence that tells the player what is wrong. Check types as well as ranges, because players can type anything.
+- **`before`** should be correct unless the pull request claims to fix a bug.
+- **`exampleInput`** must be valid and must not break the change.
+- **`message`** can be overconfident, but it must not lie about the spec.
+- **`breakingInput`**, `incident` and `incidentCost` belong to `bug` puzzles. A `clean` puzzle must not have a `breakingInput`.
+
+Inside a template literal, write a backslash as `\\`, a backtick as `` \` `` and `${` as `\${`.
+
+### 4. Know what the judge compares
+
+The judge runs `reference` and `after` separately with the same arguments. These differences count as a break:
+
+- The return values differ. `0` and `-0` are different, as are `null` and `undefined`, or a missing key and an `undefined` value. Object key order counts too.
+- The arguments differ after the call, because one function changed them.
+- One function returns, throws or times out, and the other does not do the same.
+
+Error messages are not compared.
+
+Return only plain data: primitives, arrays, plain objects, `Date`, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. `Date.now()` and `Math.random()` are fixed in the sandbox, but `new Date()` with no arguments is not.
+
+### 5. Prove the verdict
+
+Run `pnpm test`.
+
+- For a `bug` puzzle, the tests run `breakingInput` and require it to break the change.
+- For a `clean` puzzle, add a [fast-check](https://fast-check.dev/) generator that produces valid arguments. The tests use it to compare `after` with `reference`, and tell you if the generator is missing. Make it reach the edge cases a player would try, such as empty arrays, duplicates and limits.
+
+Then play your puzzle with `pnpm dev`, and ask someone who has not seen the answer to try it.
+
+## Review
+
+Someone other than the author reviews each pull request. For a puzzle, the reviewer tries to find a valid input that contradicts the verdict or that the spec does not settle.
+
+By contributing, you agree that your work is released under the [MIT License](LICENSE). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report vulnerabilities as described in [SECURITY.md](SECURITY.md).
