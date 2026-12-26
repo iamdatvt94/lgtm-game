@@ -23,9 +23,16 @@ const isDecided = (screen: Screen) => screen !== 'intro' && screen !== 'review' 
  * - The canvas changes height together with the decision that explains it, after the hold. The world
  *   chooses the floor of a low strip when the height changes, so it must know the decision by then.
  * - An event replaces the one before it, so nothing follows a decision until that has played out.
+ * - With reduced motion nothing plays, so there is nothing to wait for.
+ * - If the world throws, `onFail` hears about it and the page does not.
  * - Whatever cannot be told as an event, such as decisions from another tab, is shown at once.
  */
-export function createDirector(world: World, canvas: HTMLCanvasElement, first: Scene) {
+export function createDirector(
+  world: World,
+  canvas: HTMLCanvasElement,
+  first: Scene,
+  { still, onFail }: { still: boolean; onFail(error: unknown): void },
+) {
   let shown = first;
   let next = first;
   let hold = 0;
@@ -33,15 +40,23 @@ export function createDirector(world: World, canvas: HTMLCanvasElement, first: S
   let free = 0;
   let size = '';
 
+  const guarded = (tell: () => void) => () => {
+    try {
+      tell();
+    } catch (error) {
+      onFail(error);
+    }
+  };
+
   /** Changing the size clears the canvas, so it happens only when there is something to change. */
-  const fit = () => {
+  const fit = guarded(() => {
     const now = `${canvas.clientWidth} ${canvas.clientHeight} ${devicePixelRatio}`;
     if (now === size) return;
     size = now;
     world.resize();
-  };
+  });
 
-  const play = () => {
+  const play = guarded(() => {
     hold = 0;
     clearTimeout(queue);
     const before = shown;
@@ -52,7 +67,7 @@ export function createDirector(world: World, canvas: HTMLCanvasElement, first: S
     if (isNextDecision(before.state, state)) {
       const decision = state.decisions.at(-1)!;
       world.apply({ type: 'decision', decision, health: state.health });
-      free = performance.now() + ACT;
+      free = performance.now() + (still ? 0 : ACT);
       shown = { ...before, state: { ...state, ended: false } };
     }
     const wait = free - performance.now();
@@ -62,16 +77,18 @@ export function createDirector(world: World, canvas: HTMLCanvasElement, first: S
     }
     if (state.ended && !shown.state.ended && isSamePast(shown.state, state)) {
       world.apply({ type: 'shift-ended', survived: state.health > 0 });
-      free = performance.now() + ACT;
-    } else if (screen === 'review') {
-      if (shown.screen !== 'review' || shown.request !== request)
-        world.apply({ type: 'review-started' });
-      else if (misses > shown.misses) world.apply({ type: 'miss' });
+      free = performance.now() + (still ? 0 : ACT);
     }
     // Does nothing after an event that already said the same.
     world.setState(state);
+    if (screen === 'review') {
+      const isNew = shown.screen !== 'review' || shown.request !== request;
+      // A quick miss, made while the last decision still played, is told now.
+      if (misses > (isNew ? 0 : shown.misses)) world.apply({ type: 'miss' });
+      else if (isNew) world.apply({ type: 'review-started' });
+    }
     shown = next;
-  };
+  });
 
   canvas.className = `at-${first.screen}`;
   fit();
@@ -82,7 +99,7 @@ export function createDirector(world: World, canvas: HTMLCanvasElement, first: S
       const decided = isDecided(scene.screen) && !isDecided(next.screen);
       next = scene;
       if (hold !== 0) return;
-      if (decided) hold = window.setTimeout(play, HOLD);
+      if (decided && !still) hold = window.setTimeout(play, HOLD);
       else play();
     },
     stop() {

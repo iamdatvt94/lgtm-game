@@ -11,8 +11,11 @@ const NEWS: Record<DecisionOutcome, string> = {
 const many = (count: number, one: string, more: string) =>
   count === 1 ? `1 ${one}` : `${count} ${more}`;
 
-/** The picture in words: what just changed, and everything that can be seen. */
-export function describe({ name, health, decisions, ended }: Facts, screen: Screen) {
+/**
+ * The picture in words: what just changed, and everything that can be seen. `news` is false in
+ * practice, which changes nothing: the latest decision in the log is an old one then.
+ */
+export function describe({ name, health, decisions, ended }: Facts, screen: Screen, news: boolean) {
   const broke = ended && health === 0;
   const count = (wanted: DecisionOutcome) =>
     decisions.filter(({ outcome }) => outcome === wanted).length;
@@ -24,7 +27,7 @@ export function describe({ name, health, decisions, ended }: Facts, screen: Scre
   ];
   const when = broke ? `${name} has closed.` : `${name} at ${ended ? 'dawn' : 'night'}.`;
   const latest = decisions.at(-1);
-  const decided = screen === 'proof' || screen === 'receipt' || screen === 'outage';
+  const decided = news && (screen === 'proof' || screen === 'receipt' || screen === 'outage');
   return {
     label: decided && latest ? `${when} ${NEWS[latest.outcome]}` : when,
     list: [

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
+import { bug, clean } from '../../game/fixtures';
 import type { DecisionOutcome, LogEntry } from '../../game/log';
+import { INTRO, reduce, type Action, type GameState } from '../../game/shift';
 import { describe as inWords } from './describe';
 import { companyFacts } from './facts';
 
@@ -10,8 +12,15 @@ const entry = (shift: number, id: string, outcome: DecisionOutcome, delta: numbe
   misses: 0,
   delta,
 });
-const facts = (entries: LogEntry[], end: 'survived' | 'bankrupt' | null = null) =>
-  companyFacts({ seed: 5, entries }, 'HEXERY', end);
+const facts = (entries: LogEntry[], daily: GameState = INTRO) =>
+  companyFacts({ seed: 5, entries }, 'HEXERY', daily);
+
+const queue = [bug('a', 60_000), clean('b')];
+const day = (number: number, ...actions: Action[]) =>
+  actions.reduce(reduce, reduce(INTRO, { type: 'start', number, queue }));
+const approve = (puzzleId: string): Action => ({ type: 'approve', puzzleId });
+const next = (puzzleId: string): Action => ({ type: 'next', puzzleId });
+const finished = day(3, approve('a'), next('a'), approve('b'), next('b'));
 
 test('a new company is well, and a night of caught bugs makes it thrive', () => {
   expect(facts([]).health).toBeCloseTo(0.6, 1);
@@ -35,16 +44,50 @@ test('a decision is known by its shift and its puzzle', () => {
 });
 
 test('the words follow the log', () => {
-  const start = inWords(facts([]), 'review');
+  const start = inWords(facts([]), 'review', true);
   expect(start).toEqual({ label: 'HEXERY at night.', list: ['All the lights are on.'] });
 
-  const outage = inWords(facts([entry(1, 'a', 'shipped-bug', -120_000)]), 'outage');
+  const outage = inWords(facts([entry(1, 'a', 'shipped-bug', -120_000)]), 'outage', true);
   expect(outage.label).toBe('HEXERY at night. Smoke is coming out of one room.');
   expect(outage.list).toEqual([
     'Some of the rooms are dark.',
     'It is raining.',
     '1 outage has left a mark.',
   ]);
-  expect(inWords(facts([], 'bankrupt'), 'end').label).toBe('HEXERY has closed.');
-  expect(inWords(facts([], 'survived'), 'end').label).toBe('HEXERY at dawn.');
+  expect(inWords(facts([], finished), 'end', true).label).toBe('HEXERY at dawn.');
+});
+
+test('practice has no news, whatever its screen, because the log only has old ones', () => {
+  const company = facts([entry(1, 'a', 'caught', 20_000)]);
+  for (const screen of ['proof', 'receipt', 'outage'] as const) {
+    expect(inWords(company, screen, false).label).toBe('HEXERY at night.');
+  }
+  expect(inWords(company, 'proof', true).label).toContain('A bug in a jar');
+});
+
+test('the decisions of the daily shift count when storage refused them', () => {
+  const daily = day(3, approve('a'));
+  const company = facts([], daily);
+  expect(company.decisions).toEqual([{ id: '3/a', outcome: 'shipped-bug' }]);
+  expect(company.health).toBeCloseTo(190 / 420);
+  // Once they are saved, they count once.
+  expect(facts([entry(3, 'a', 'shipped-bug', -60_000)], daily)).toEqual(company);
+});
+
+test('a new shift starts with its own money, and a miss waits for the decision', () => {
+  const ruined = [entry(2, 'a', 'shipped-bug', -900_000)];
+  expect(facts(ruined).health).toBe(0);
+  expect(facts(ruined, day(3)).health).toBe(facts([]).health);
+  const missed = day(3, { type: 'miss', puzzleId: 'a', input: '1' });
+  expect(facts(ruined, missed).health).toBe(facts([]).health);
+});
+
+test('a shift without money ends in the dark', () => {
+  const costly = [bug('a', 250_000), clean('b')];
+  const closed = [approve('a'), next('a')].reduce(
+    reduce,
+    reduce(INTRO, { type: 'start', number: 3, queue: costly }),
+  );
+  expect(facts([], closed)).toMatchObject({ ended: true, health: 0 });
+  expect(inWords(facts([], closed), 'end', true).label).toBe('HEXERY has closed.');
 });

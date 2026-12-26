@@ -41,7 +41,7 @@ export function viewFor(width: number, height: number, latest?: Outcome): View {
 /** Points that must be in the picture. */
 function corners({ width, storeys, towerRoof }: Layout, view: View): Vector3[] {
   if (view !== 'company') {
-    const [low, high] = view === 'ground' ? [-0.1, 2.1] : [1.95, 4.15];
+    const [low, high] = view === 'ground' ? [-0.1, 2.1] : [1.95, 5.45];
     const far = 1.3 * width;
     return [
       new Vector3(0, low, DEPTH),
