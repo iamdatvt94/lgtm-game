@@ -80,9 +80,9 @@ test('a tab that missed the news cannot decide a request again', async ({ page, 
   const other = await context.newPage();
   await other.goto('/');
   const first = await decide(other);
-  await expect(button(page, 'Block without proof')).toBeVisible();
+  await expect(button(page, 'Block, no proof')).toBeVisible();
 
-  await button(page, 'Block without proof').click();
+  await button(page, 'Block, no proof').click();
   await expect(verdict(page)).toHaveText(await verdict(other).innerText(), { useInnerText: true });
   await expect.poll(() => entries(page)).toEqual([first]);
 
@@ -118,7 +118,7 @@ test('the first decision stays in the log when a tab decides from an old read', 
   const first = await decide(page);
   await expect.poll(() => entries(page)).toEqual([first]);
 
-  await button(late, 'Block without proof').click();
+  await button(late, 'Block, no proof').click();
   await expect(verdict(late)).toBeVisible();
   // The late tab really decided, and its daily save shows it.
   await expect
@@ -171,7 +171,7 @@ test('practice is never logged', async ({ page }) => {
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
   await decideCorrectly(page);
   await nextButton(page).click();
-  await button(page, 'Block without proof').click();
+  await button(page, 'Block, no proof').click();
   await expect(verdict(page)).toBeVisible();
   await nextButton(page).click();
   await expect(page.getByText('Request 3 of')).toBeVisible();

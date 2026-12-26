@@ -47,8 +47,8 @@ export async function onDesk(page: Page): Promise<Puzzle> {
 }
 
 export async function probe(page: Page, input: string) {
-  await page.getByLabel('Input for').fill(input);
-  await button(page, 'Run probe').click();
+  await page.getByLabel('Try to break it').fill(input);
+  await button(page, 'Run').click();
 }
 
 /** Three different valid inputs that find nothing and are not the example. */

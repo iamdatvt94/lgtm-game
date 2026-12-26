@@ -39,7 +39,7 @@ test('a tab that missed the news does not undo a finished shift', async ({ page,
   await finishShift(other);
   const report = await other.locator('.change').innerText();
 
-  await button(page, 'Block without proof').click();
+  await button(page, 'Block, no proof').click();
   await expect(page.locator('.report .change')).toHaveText(report, { useInnerText: true });
   await other.reload();
   await expect(other.locator('.change')).toHaveText(report, { useInnerText: true });

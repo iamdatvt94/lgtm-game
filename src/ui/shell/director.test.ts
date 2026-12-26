@@ -98,6 +98,22 @@ test('a miss is told once, and never on top of a decision', () => {
   expect(told).toEqual(['miss']);
 });
 
+test('the robots look up at a run, but not while a decision plays', () => {
+  const { told, director } = stage(at({}));
+  director.probe();
+  expect(told).toEqual(['probing']);
+  const decided = { decisions: decide('caught') };
+  director.show(at({ screen: 'proof' }, decided));
+  director.probe();
+  vi.advanceTimersByTime(HOLD);
+  director.show(at({ request: 1 }, decided));
+  director.probe();
+  expect(told.slice(1)).toEqual(['resize', 'decision 1/0', 'resize']);
+  vi.advanceTimersByTime(ACT);
+  director.probe();
+  expect(told.slice(4)).toEqual(['review-started', 'probing']);
+});
+
 test.each([
   ['survived', 0.6],
   ['bankrupt', 0],
