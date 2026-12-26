@@ -12,7 +12,7 @@ A shift is eight pull requests. The company starts with $250,000. For each pull 
 | **Probe**: run an input, up to 3 misses | +$20,000 when the input breaks it | -$2,000 per miss       |
 | **Block without proof**                 | -$10,000                          | -$10,000               |
 
-You type a probe as function arguments, for example `[1, 2, 3], 2`. Input the spec does not allow is free. After three misses, only Approve and Block remain. At $0 or less, the shift ends early.
+You type a probe as function arguments, for example `[1, 2, 3], 2`. These probes are free and do not count as a miss: the example input, an input you already tried on this pull request, and input the spec does not allow. After three misses, only Approve and Block remain. At $0 or less, the shift ends early.
 
 Everyone gets the same order on the same UTC date.
 

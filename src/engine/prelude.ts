@@ -1,7 +1,7 @@
 /**
- * Runs inside the sandbox before any other code. It removes nondeterminism (Date reads the clock and the
- * local time zone) and defines the
- * serializer, which keeps values JSON would lose: undefined, NaN, -0, infinities, bigint.
+ * Runs inside the sandbox before any other code. It defines the serializer, which keeps values JSON
+ * would lose: undefined, NaN, -0, infinities, bigint. It also removes randomness and Date, which
+ * reads the clock and the time zone, because verdicts must repeat.
  */
 export const PRELUDE = `
 const __serialize = (() => {
@@ -37,4 +37,16 @@ const __serialize = (() => {
 })();
 Math.random = () => 0.5;
 delete globalThis.Date;
+`;
+
+/**
+ * Removes `eval` and the function constructors. Source text built at run time could nest deeply
+ * enough to overflow the browser's stack inside the QuickJS parser.
+ */
+export const REMOVE_EVAL = `
+delete globalThis.eval;
+delete globalThis.Function;
+for (const f of [() => {}, async () => {}, function* () {}, async function* () {}]) {
+  delete Object.getPrototypeOf(f).constructor;
+}
 `;

@@ -67,7 +67,7 @@ export const dayOfYear: Puzzle = {
   verdict: 'bug',
   breakingInput: '2100, 3, 1',
   explanation:
-    'The old code knew that a year divisible by 100 is a leap year only if it is also divisible by 400. The new code only asks whether the year is divisible by 4, so it gives 2100 a 29 February that does not exist. Every date from 1 March 2100 comes out one day too high.',
+    'The old code knew that a year divisible by 100 is a leap year only if it is also divisible by 400. The new code only asks whether the year is divisible by 4, so it gives 2100 a 29 February that does not exist. Every date from 1 March to 31 December 2100 comes out one day too high.',
   incident: 'Factory insists 2100 has 366 days, recalls the wrong day of yoghurt',
   incidentCost: 80_000,
 };
