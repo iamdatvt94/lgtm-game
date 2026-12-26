@@ -18,12 +18,14 @@ const shift: Shift = {
   tried: ['1', '2'],
 };
 
+/** A store that starts with `initial` as the daily save. The log has its own key beside it. */
 function memory(initial: string | null = null) {
-  let value = initial;
+  const values = new Map<string, string>();
+  if (initial !== null) values.set('lgtm.daily', initial);
   return () => ({
-    getItem: () => value,
-    setItem: (_key: string, next: string) => {
-      value = next;
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, next: string) => {
+      values.set(key, next);
     },
   });
 }
