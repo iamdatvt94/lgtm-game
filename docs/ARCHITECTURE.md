@@ -58,7 +58,7 @@ The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` 
 
 The first screen holds the bar, the intro, the request, the diff and a plain text field. `src/ui/bench` holds that field, so it belongs to this group. The lanes, drawings, sound, outcomes and museum are in "Interface, loaded afterwards", so the first screen loads them only with a dynamic import.
 
-These are targets. The check starts at the size measured when it is added. The pull request that removes CodeMirror or React lowers the limit. A group that does not exist yet passes.
+These are targets. The check starts at the size measured when it is added. The pull request that removes React lowers the limit. A group that does not exist yet passes.
 
 ## Imports, checked in CI
 
@@ -67,6 +67,8 @@ These are targets. The check starts at the size measured when it is added. The p
 ## Diff
 
 Render tokens as text, never with `innerHTML`. Use `<ins>` and `<del>`, with `user-select: none` on `<del>`, so that copied text is the new code.
+
+`scripts/diff-plugin.mjs` makes the diff while Vite builds. Import `src/puzzles/<id>/index.ts?diff` to get its lines and coloured tokens as plain data. The data comes from `before` and `after` only, never from the answer. In development the plugin also allows inline styles, because Vite needs them; the built page does not.
 
 ## Preact
 

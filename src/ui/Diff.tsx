@@ -1,40 +1,53 @@
-import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
+import type { DiffLine } from '../puzzles/types';
 
-/** CodeMirror is most of the JavaScript in the game, so it stays out of the first download. */
-export const loadDiffEditor = () => import('./diffEditor');
+const diffs = import.meta.glob<readonly DiffLine[]>('../puzzles/*/index.ts', {
+  query: '?diff',
+  import: 'default',
+  eager: true,
+});
 
-/** Shows both versions as plain text until the diff viewer is there, or for good if it fails. */
-export function Diff({ before, after }: { before: string; after: string }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+const SIGNS = { same: '', removed: '−', added: '+' };
 
-  useEffect(() => {
-    let destroy: (() => void) | undefined;
-    let cancelled = false;
-    loadDiffEditor()
-      .then(({ mountDiff }) => {
-        if (cancelled) return;
-        destroy = mountDiff(host.current!, before, after);
-        setReady(true);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-      destroy?.();
-    };
-  }, [before, after]);
-
+/** The change as one list of lines. Copied text is the new code: the CSS leaves the rest out. */
+export function Diff({ puzzleId }: { puzzleId: string }) {
+  const lines = diffs[`../puzzles/${puzzleId}/index.ts`]!;
   return (
-    <div className="diff">
-      {!ready && (
-        <>
-          <h3>Before</h3>
-          <pre>{before.trim()}</pre>
-          <h3>After</h3>
-          <pre>{after.trim()}</pre>
-        </>
-      )}
-      <div ref={host} />
-    </div>
+    <ol className="diff" aria-label="Changes, line by line">
+      {lines.map((line, index) => (
+        <li key={index} className={line.kind}>
+          <b aria-hidden="true">{SIGNS[line.kind]}</b>
+          <Line {...line} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Line({ kind, tokens }: DiffLine) {
+  const [first = ''] = tokens;
+  const indent = typeof first === 'string' ? first.length - first.trimStart().length : 0;
+  // React sets this through the CSSOM, which the Content-Security-Policy allows.
+  const style = { '--indent': indent } as CSSProperties;
+  const pieces = tokens.map((token, index) =>
+    typeof token === 'string' ? (
+      token
+    ) : (
+      <span key={index} className={token[0]}>
+        {token[1]}
+      </span>
+    ),
+  );
+  // Without the <br>, an empty line is left out when the code is copied.
+  const code = pieces.length > 0 ? pieces : <br />;
+  if (kind === 'same') return <code style={style}>{code}</code>;
+  const Change = kind === 'removed' ? 'del' : 'ins';
+  return (
+    <code style={style}>
+      <Change>
+        <span className="hidden-words">{kind === 'removed' ? 'Removed: ' : 'Added: '}</span>
+        {code}
+      </Change>
+    </code>
   );
 }

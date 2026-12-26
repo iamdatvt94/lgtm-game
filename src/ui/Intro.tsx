@@ -1,12 +1,7 @@
-import { useEffect } from 'react';
 import { formatChange, formatMoney } from '../game/money';
 import { BLOCKED, BROKEN, MISS, SHIFT_LENGTH, SHIPPED, STARTING_BALANCE } from '../game/rules';
-import { loadDiffEditor } from './Diff';
 
 export function Intro({ number, onStart }: { number: number; onStart(): void }) {
-  // Fetch the code viewer while the player reads. If it fails, the review screen tries again.
-  useEffect(() => void loadDiffEditor().catch(() => {}), []);
-
   return (
     <main className="intro">
       <article className="sheet">

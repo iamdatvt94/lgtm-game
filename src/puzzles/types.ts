@@ -40,3 +40,14 @@ export interface Puzzle {
   /** Dollars lost when a buggy change ships. */
   incidentCost?: number;
 }
+
+export type TokenKind = 'keyword' | 'string' | 'number' | 'comment';
+
+/** A piece of a line: plain code, or code with a colour. Never contains a line break. */
+export type Token = string | readonly [kind: TokenKind, text: string];
+
+/** One line of the diff between `before` and `after`. The build makes these: see scripts/diff-plugin.mjs. */
+export interface DiffLine {
+  kind: 'same' | 'removed' | 'added';
+  tokens: readonly Token[];
+}
