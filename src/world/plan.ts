@@ -315,7 +315,7 @@ export interface Look {
 }
 
 export function planLook(state: WorldState, layout: Layout): Look {
-  const health = Math.min(1, Math.max(0, state.health));
+  const { health } = state;
   const { caught, clean, marks } = planHistory(state.decisions);
   const smoking = marks.filter(({ kind }) => kind === 'damage').length;
   const bankrupt = health === 0 && state.ended === true;

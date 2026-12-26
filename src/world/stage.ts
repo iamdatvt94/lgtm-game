@@ -32,7 +32,7 @@ import {
   type Mark,
 } from './plan';
 import { Rig } from './rig';
-import { after, same } from './state';
+import { after, clean, same } from './state';
 import type { WorldEvent, WorldState } from './types';
 import { drawConfetti, drawCotton } from './weather';
 
@@ -49,6 +49,21 @@ export function createStage(
   reducedMotion: boolean,
 ) {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
+  try {
+    return direct(renderer, canvas, initial, reducedMotion);
+  } catch (error) {
+    // The renderer listens to the canvas, which outlives it.
+    renderer.dispose();
+    throw error;
+  }
+}
+
+function direct(
+  renderer: WebGLRenderer,
+  canvas: HTMLCanvasElement,
+  initial: WorldState,
+  reducedMotion: boolean,
+) {
   // A world that used this canvas before leaves blending switched on; Three.js assumes it is off.
   renderer.resetState();
   renderer.toneMapping = NeutralToneMapping;
@@ -56,7 +71,7 @@ export function createStage(
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
 
-  let state = initial;
+  let state = clean(initial);
   let layout = planLayout(state.seed);
   let set = build();
   let size = { width: 0, height: 0 };
@@ -208,13 +223,16 @@ export function createStage(
     },
 
     /** Whether anything changed. */
-    setState(next: WorldState): boolean {
+    setState(facts: WorldState): boolean {
+      const next = clean(facts);
       if (same(state, next)) return false;
       show(next);
       return true;
     },
 
     apply(event: WorldEvent, now: number): void {
+      const known = actFor(event);
+      if (!known) return;
       const before = set.look;
       const mark = set.mark?.id;
       const next = after(state, event);
@@ -222,7 +240,7 @@ export function createStage(
       // A mark that was not there yet has nothing to pick up from.
       if (set.mark?.id !== mark) set.newest.scale.setScalar(0);
       if (set.drawn) set.blend.hold(set.drawn);
-      act = reducedMotion ? null : { event: actFor(event), start: now, before };
+      act = reducedMotion ? null : { event: known, start: now, before };
     },
 
     /** Draws the picture at a moment, in seconds. Says whether an act is still running. */

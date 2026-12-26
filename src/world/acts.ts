@@ -413,7 +413,8 @@ const bankrupt: Act = {
 
 const DECISIONS = { caught, 'shipped-clean': shippedClean, 'shipped-bug': shippedBug, blocked };
 
-export function actFor(event: WorldEvent): Act {
+/** Nothing for an event or outcome this version does not know. */
+export function actFor(event: WorldEvent): Act | undefined {
   switch (event.type) {
     case 'review-started':
       return reviewStarted;
@@ -422,7 +423,9 @@ export function actFor(event: WorldEvent): Act {
     case 'miss':
       return miss;
     case 'decision':
-      return DECISIONS[event.decision.outcome];
+      return Object.hasOwn(DECISIONS, event.decision.outcome)
+        ? DECISIONS[event.decision.outcome]
+        : undefined;
     case 'shift-ended':
       return event.survived ? survived : bankrupt;
   }

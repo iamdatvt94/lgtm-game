@@ -144,6 +144,44 @@ test('creating and disposing over and over leaves nothing behind', async ({ page
   expect(Math.max(...left)).toBe(0);
 });
 
+test('facts it cannot use neither throw nor leave anything behind', async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(() => {
+    const { canvas, createStage, createWorld, scenarios } = window.preview;
+    const start = { ...scenarios['day-1'], seed: Number.NaN, health: Number.NaN };
+    const stage = createStage(canvas, start, false);
+    const repeated = stage.setState({ ...start });
+    const { decisions } = scenarios['day-1'];
+    for (const outcome of ['exploded', 'toString']) {
+      const decision = { id: 'now/unknown', outcome: outcome as 'caught' };
+      stage.apply({ type: 'decision', decision, health: 0.5 }, 0);
+    }
+    const kept = !stage.setState({ ...start, decisions: [...decisions] });
+    const busy = stage.draw(0.1);
+    stage.dispose();
+
+    let listeners = 0;
+    const { addEventListener, removeEventListener } = canvas;
+    canvas.addEventListener = (...rest: Parameters<typeof addEventListener>) => {
+      listeners++;
+      addEventListener.apply(canvas, rest);
+    };
+    canvas.removeEventListener = (...rest: Parameters<typeof removeEventListener>) => {
+      listeners--;
+      removeEventListener.apply(canvas, rest);
+    };
+    let threw = false;
+    try {
+      const broken = { ...start, decisions: [null as never] };
+      createWorld(canvas, { state: broken, reducedMotion: false, onLost() {} });
+    } catch {
+      threw = true;
+    }
+    return { repeated, kept, busy, threw, listeners };
+  });
+  expect(result).toEqual({ repeated: false, kept: true, busy: false, threw: true, listeners: 0 });
+});
+
 test('losing the graphics context stops the world and says so once', async ({ page }) => {
   await open(page);
   const lost = await page.evaluate(async () => {

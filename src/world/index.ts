@@ -14,10 +14,19 @@ export function createWorld(
 ): World {
   canvas.setAttribute('aria-hidden', 'true');
   const stage = createStage(canvas, state, reducedMotion);
-  const ticker = createTicker(canvas, stage.prepare(), (now) => {
-    if (stage.draw(now)) return 'busy';
-    return reducedMotion ? 'still' : 'idle';
-  });
+  const ticker = begin();
+
+  function begin() {
+    try {
+      return createTicker(canvas, stage.prepare(), (now) => {
+        if (stage.draw(now)) return 'busy';
+        return reducedMotion ? 'still' : 'idle';
+      });
+    } catch (error) {
+      stage.dispose();
+      throw error;
+    }
+  }
 
   const lost = () => {
     ticker.stop();
