@@ -36,11 +36,69 @@ const requestTimes = fc
     return times;
   });
 
+/** A few names, so that order lines often hit the same product, and sometimes one not in stock. */
+const product = fc.constantFrom('tent', 'stove', 'lamp', 'rope', 'a', 'abcdefgh', 'mug');
+
+/** Small counts make orders that just fit or just fail. Large ones cover the limits. */
+const stockAndOrder = fc.oneof(int(3, 100, 1, 2), fc.constant(100)).chain((most) =>
+  fc.tuple(
+    fc
+      .uniqueArray(fc.tuple(product, int(0, most, 1, 2)), {
+        maxLength: 6,
+        selector: ([name]) => name,
+      })
+      .map((entries) => Object.fromEntries(entries) as Record<string, number>),
+    fc.array(fc.tuple(product, int(1, most, 2, 3)), { maxLength: 6 }),
+  ),
+);
+
+const seatsAndTaken = fc
+  .tuple(int(1, 6, 2), int(1, 8, 2))
+  .chain(([rows, seatsPerRow]) =>
+    fc.tuple(
+      fc.constant(rows),
+      fc.constant(seatsPerRow),
+      fc.array(fc.tuple(int(0, rows - 1), int(0, seatsPerRow - 1)), { maxLength: 10 }),
+    ),
+  );
+
+/** One [arrival, departure] pair with arrival before departure. */
+const booking = (lastDay: number) =>
+  fc
+    .uniqueArray(int(1, lastDay), { minLength: 2, maxLength: 2 })
+    .map((days) => days.sort((a, b) => a - b));
+
+/** A short season gives touching, nested and equal bookings. A whole year covers the limits. */
+const twoBookings = fc.oneof(
+  fc.tuple(booking(6), booking(6)),
+  fc.tuple(booking(365), booking(365)),
+  booking(365).map((a) => [a, [...a]]),
+  // The second booking starts or ends where the first one does.
+  fc
+    .tuple(booking(365), int(1, 365), fc.constantFrom(0, 1), fc.boolean())
+    .filter(([a, day, shared]) => day !== a[shared]!)
+    .map(([a, day, shared, swap]) => {
+      const b = [a[shared]!, day].sort((x, y) => x - y);
+      return swap ? [b, a] : [a, b];
+    }),
+);
+
 /** Keyed by puzzle id. Required for every `clean` puzzle, recommended for the others. */
 export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   'shipping-fee': {
     args: fc.tuple(int(0, 1_000_000, 4999, 5000, 5001), fc.option(int(0, 10_000, 1, 599))),
     oracle: (subtotal: number, override: number | null) => override ?? (subtotal < 5000 ? 599 : 0),
+  },
+
+  'seat-map': {
+    args: seatsAndTaken,
+    // Asks, seat by seat, whether the seat is on the list.
+    oracle: (rows: number, seatsPerRow: number, taken: number[][]) =>
+      Array.from({ length: rows }, (_, row) =>
+        Array.from({ length: seatsPerRow }, (_, seat) =>
+          taken.some((pair) => pair[0] === row && pair[1] === seat) ? 1 : 0,
+        ),
+      ),
   },
 
   'quiet-hours': {
@@ -53,11 +111,38 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
     },
   },
 
+  'booking-overlap': {
+    args: twoBookings,
+    // Looks for a day of the first booking that the second one occupies too.
+    oracle: (a: number[], b: number[]) => {
+      for (let day = a[0]!; day < a[1]!; day++) {
+        if (day >= b[0]! && day < b[1]!) return true;
+      }
+      return false;
+    },
+  },
+
   'location-count': {
     args: fc.tuple(
       fc.array(fc.tuple(int(1, 40, 2, 3), int(1, 120, 2, 99, 100, 101)), { maxLength: 50 }),
     ),
     oracle: (scans: number[][]) => new Set(scans.map((scan) => scan.join('/'))).size,
+  },
+
+  'fill-order': {
+    args: stockAndOrder,
+    // Adds up what is ordered of each product, without tracking anything line by line.
+    oracle: (stock: Record<string, number>, lines: [string, number][]) => {
+      const ordered = (product: string) =>
+        lines.reduce((sum, [name, quantity]) => (name === product ? sum + quantity : sum), 0);
+      const names = Object.keys(stock);
+      const filled =
+        lines.every(([name]) => names.includes(name)) &&
+        names.every((name) => ordered(name) <= stock[name]!);
+      return Object.fromEntries(
+        names.map((name) => [name, stock[name]! - (filled ? ordered(name) : 0)]),
+      );
+    },
   },
 
   'worst-dip': {
