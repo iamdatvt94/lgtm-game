@@ -113,7 +113,7 @@ The judge runs `reference` and `after` separately with the same arguments. These
 
 Error messages are not compared.
 
-Return only plain data: primitives, arrays, plain objects, `Date`, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. `Date.now()` and `Math.random()` are fixed in the sandbox, but `new Date()` with no arguments is not.
+Return only plain data: primitives, arrays, plain objects, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. The sandbox has no `Date`, and `Math.random()` always returns the same number.
 
 ### 5. Prove the verdict
 

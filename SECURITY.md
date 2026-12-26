@@ -14,6 +14,7 @@ The game runs two kinds of code: puzzle sources from this repository, and text t
 
 - **Isolation.** All of this code runs in QuickJS, compiled to WebAssembly, inside a web worker. The page never evaluates it. QuickJS has its own globals, without `fetch`, the DOM, storage or worker functions.
 - **Fresh state.** The player's text, the input check, the reference and the change under review each run in a new QuickJS runtime, which is then discarded.
+- **Data only.** What the player's text produces must consist of plain literal values before it is passed to the reference and the change under review. Anything else is rejected as invalid input.
 - **Limits.** Player input is limited to 2,000 characters. Each runtime has 32 MiB of memory, a 256 KiB stack and a fixed budget of interrupt checks, which stops infinite loops.
 - **Watchdog.** If the worker does not answer within 15 seconds, the page terminates it. The next request starts a new worker.
 
@@ -24,10 +25,6 @@ The code is in `src/engine`: `sandbox.ts`, `prelude.ts`, `worker.ts` and `client
 - The worker is an ordinary web worker, with the network access of the page's origin. Code that escaped QuickJS could use it. The boundary depends on QuickJS, its WebAssembly build and the browser.
 - Puzzle sources are trusted for correctness, not for access. A dishonest puzzle can give wrong verdicts, which is why puzzles are tested and reviewed.
 - The game runs entirely in the player's browser. Players can read the answers or change their own score, and that is not a vulnerability.
-
-### Known limitation: forged verdicts
-
-The player's text is inserted into a wrapper expression before it is evaluated. Text that closes the wrapper early can return source code of its own, which then runs beside the function under review and can change the verdict. That code still runs inside QuickJS, so it affects only that player's own game.
 
 ## What to report
 

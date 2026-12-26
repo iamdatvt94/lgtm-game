@@ -11,6 +11,15 @@ const STACK_LIMIT = 256 * 1024;
  */
 const MAX_INTERRUPT_POLLS = 300;
 
+/** Generous for real answers, and keeps the literal cheap to check and to show. */
+const MAX_LITERAL_LENGTH = 100_000;
+/**
+ * Every token `__serialize` can write. There are no operators, dots or free identifiers, and
+ * parentheses open only after `new Map` and `new Set`, so matching text is data and cannot act.
+ */
+const LITERAL_TOKEN =
+  /"(?:[^"\\]|\\.)*"|new (?:Map|Set)\(|\b(?:null|undefined|true|false|NaN|Infinity)\b|[A-Za-z_$][\w$]*(?=: )|\d+(?:\.\d+)?(?:e[+-]?\d+)?n?|[-[\]{}):, ]/g;
+
 type Evaluation = { ok: true; value: string } | { ok: false; timeout: boolean; message: string };
 
 /** Evaluates an expression that yields a string, in a runtime that is thrown away afterwards. */
@@ -75,14 +84,28 @@ export function judge(quickjs: QuickJSWASMModule, request: JudgeRequest): JudgeR
     return { kind: 'invalid', reason: `Keep the input under ${MAX_INPUT_LENGTH} characters.` };
   }
 
-  // Player text runs alone in its own runtime. Only the canonical literal leaves it, so the text
-  // cannot tamper with the code under review or with the comparison.
-  const parsed = evaluate(quickjs, `(() => __serialize([\n${text}\n]))()`);
-  if (!parsed.ok) {
+  // Player text runs alone in its own runtime, but it can break out of this wrapper or replace the
+  // built-ins the serializer uses. Its output is therefore untrusted until it is proven to be data.
+  const raw = evaluate(quickjs, `(() => __serialize([\n${text}\n]))()`);
+  if (!raw.ok) {
     return {
       kind: 'invalid',
-      reason: parsed.timeout ? 'That input takes too long to build.' : parsed.message,
+      reason: raw.timeout ? 'That input takes too long to build.' : raw.message,
     };
+  }
+  if (raw.value.length > MAX_LITERAL_LENGTH) {
+    return { kind: 'invalid', reason: 'That input is too large.' };
+  }
+  if (raw.value.replace(LITERAL_TOKEN, '') !== '') {
+    return { kind: 'invalid', reason: 'That input is not a list of plain values.' };
+  }
+  // A clean runtime writes the literal again, so only canonical text reaches the code under review.
+  const parsed = evaluate(
+    quickjs,
+    `(() => { const args = ${raw.value}; return Array.isArray(args) ? __serialize(args) : ''; })()`,
+  );
+  if (!parsed.ok || parsed.value === '') {
+    return { kind: 'invalid', reason: 'That input is not a list of plain values.' };
   }
   const args = parsed.value;
 
