@@ -105,15 +105,15 @@ test('invalid input, the example and repeats are free', async ({ page }) => {
   ).toBeVisible();
   await probe(page, ` ${puzzle.exampleInput} /* reformatted */`);
   await expect(page.getByText('This is the example, so no charge.').first()).toBeVisible();
-  await expect(page.getByText('3 tries left', { exact: true })).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('3 tries left');
   await expectBalance(page, 250_000);
 
   await probe(page, miss!);
-  await expect(page.getByText('2 tries left', { exact: true })).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await page.reload();
   await probe(page, ` ${miss} /* reformatted */`);
   await expect(page.getByText('You tried this before, so no charge.').first()).toBeVisible();
-  await expect(page.getByText('2 tries left', { exact: true })).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await expectBalance(page, 248_000);
 });
 
@@ -130,7 +130,7 @@ test('one probe is charged once, however it is submitted', async ({ page }) => {
     await field.press('Enter');
     await page.waitForTimeout(gap);
   }
-  await expect(page.getByText('2 tries left', { exact: true })).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
 
   await field.fill(misses[1]!);
   await field.focus();
@@ -139,7 +139,7 @@ test('one probe is charged once, however it is submitted', async ({ page }) => {
     await page.waitForTimeout(33);
   }
   await page.keyboard.up('Enter');
-  await expect(page.getByText('1 try left', { exact: true })).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('1 try left');
 
   // Only the last miss moves the decision buttons under the pointer.
   await field.fill(misses[2]!);
@@ -178,7 +178,7 @@ test('a reload keeps the shift', async ({ page }) => {
 
   await page.reload();
   await expect(title(page)).toHaveText(puzzle.title);
-  await expect(page.getByText('2 tries left', { exact: true })).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await expectBalance(page, balance - 2_000);
 });
 
@@ -241,7 +241,7 @@ test('nothing can be submitted while a probe runs', async ({ page }) => {
   await button(page, 'Approve').dispatchEvent('click');
   release();
 
-  await expect(page.getByText('2 tries left', { exact: true })).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await expectBalance(page, 248_000);
 });
 

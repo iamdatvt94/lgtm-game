@@ -291,7 +291,7 @@ test('a full shift needs only the keyboard', async ({ page }) => {
       await page.keyboard.type(puzzle.breakingInput!);
       await page.keyboard.press('Enter');
     } else {
-      await tabTo(/^Approve$/);
+      await tabTo(/^Approve/);
       await page.keyboard.press('Enter');
     }
     await expect(nextButton(page)).toBeVisible();
