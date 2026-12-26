@@ -69,6 +69,6 @@ export const fewestBoxes: Puzzle = {
   breakingInput: '6, [1, 3, 4]',
   explanation:
     'It returns the first combination that fits, not the smallest. For 6 items it starts with the box of 4 and finishes with two boxes of 1, which makes 3 boxes. Two boxes of 3 would do.',
-  incident: 'Single order arrives in 41 boxes, most of them confident',
+  incident: 'Order that fits in 2 boxes arrives in 30, 29 of them holding one sock',
   incidentCost: 120_000,
 };
