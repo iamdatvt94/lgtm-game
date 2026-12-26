@@ -43,8 +43,8 @@ describe('cleanName', () => {
     expect(cleanName(value)).toBe(expected);
   });
 
-  it('returns the trimmed text or nothing, and never changes it otherwise', () => {
-    fc.assert(
+  it('returns the trimmed text or nothing, and never changes it otherwise', async () => {
+    await fc.assert(
       fc.property(fc.oneof(fc.string(), fc.string({ unit: 'binary' })), (text) => {
         const name = cleanName(text);
         if (name === null) return;
