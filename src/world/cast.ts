@@ -123,8 +123,8 @@ export function rest(cast: Cast, layout: Layout, look: Look, time: number): void
   cast.beacon.position.set(...beaconPlace(layout));
 
   const sky = towerIsLeft(layout) ? width + 1.3 : 0.4;
-  cast.moon.position.set(sky, 5.6 - 9 * look.dawn, -1.02);
-  cast.sun.position.set(sky, 5.7 - 9.6 * (1 - look.dawn), -0.98);
+  cast.moon.position.set(sky, 5 - 9 * look.dawn, -1.02);
+  cast.sun.position.set(sky, 5 - 9.6 * (1 - look.dawn), -0.98);
 
   show(cast.notice, asleep);
   cast.notice.position.set(width + 2, 0, DEPTH + 0.95);

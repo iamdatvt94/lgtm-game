@@ -129,10 +129,11 @@ function drawSign(kit: Kit, layout: Layout, lit: number): void {
   const from = towerLeft ? tower.x + tower.width : upper.x;
   const space = upper.width - tower.width;
   const { columns, letters } = spell(layout.name);
-  const dot = Math.min(0.2, (space - 0.4) / columns);
-  const left = from + 0.12 + (space - columns * dot) / 2;
+  const dot = Math.min(0.2, (space - 0.5) / columns);
+  // Clear of the tower, whichever side it is on.
+  const left = from + (towerLeft ? 0.12 : -0.22) + (space - columns * dot) / 2;
   const y = 2 * STOREY + 0.42;
-  const z = 2.2;
+  const z = 2.45;
   const failing = random(layout.seed, 'sign').shuffle([...letters.keys()]);
   const dark = new Set(failing.slice(0, Math.round((1 - lit) * layout.name.length)));
   for (const post of [0.12, 0.5, 0.88]) {

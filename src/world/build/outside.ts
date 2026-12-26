@@ -21,10 +21,10 @@ export const DESK_Y = -0.42;
 export const VAN = { x: 2.05, z: 0.95 } as const;
 
 /** On the corner of the tower that is easiest to see. */
-export function beaconPlace({ storeys }: Layout): Point {
+export function beaconPlace({ storeys, towerRoof }: Layout): Point {
   const [, upper, tower] = storeys;
   const x = tower!.x === upper!.x ? tower!.x + tower!.width - 0.3 : tower!.x + 0.3;
-  return [x, 3 * STOREY, DEPTH - 0.05];
+  return [x, 3 * STOREY + (towerRoof === 'sawtooth' ? 0.12 : 0), DEPTH + 0.02];
 }
 
 /** The base is a stack of the same three copies the paperwork is printed on. */

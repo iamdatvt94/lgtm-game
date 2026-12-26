@@ -98,10 +98,10 @@ const shippedClean: Act = {
     }
     const loaded = arc(span(time, 0.5, 0.68));
     const away = span(time, 0.68, 1.2) ** 2;
-    cast.van.position.x += 9 * away;
-    cast.van.position.y += 0.14 * loaded + (away > 0.22 ? -0.4 : 0);
+    cast.van.position.x += 3.6 * away;
+    cast.van.position.y += 0.14 * loaded + (away > 0.6 ? -0.4 : 0);
     cast.van.rotation.z = 0.1 * arc(span(time, 0.66, 0.9));
-    if (time > 0.68) cast.van.scale.setScalar(time < 1.22 ? 1 - away * 0.75 : 0);
+    if (time > 0.68) cast.van.scale.setScalar(time < 1.22 ? 1 - 0.85 * away ** 2 : 0);
     if (time > 1.22) {
       // The next one is already backing in.
       place(cast.van, layout.width + 2.05, 0, BELT.z, settle(span(time, 1.22, 1.45)));
