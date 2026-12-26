@@ -108,6 +108,8 @@ export interface History {
   bales: number;
   /** Improvements bought in the city: one for every ten good decisions. */
   blocks: number;
+  /** Whether the latest good decision paid for the latest of them. */
+  boughtNow: boolean;
 }
 
 /** One card building of the city behind the company. */
@@ -271,6 +273,7 @@ export function planHistory(decisions: readonly WorldDecision[]): History {
     }))
     .slice(-DAMAGE.length);
 
+  const good = caught.length + clean.length;
   return {
     marks: [
       ...caught.slice(cases * CASE_SIZE).map(mark('jar')),
@@ -284,7 +287,8 @@ export function planHistory(decisions: readonly WorldDecision[]): History {
     blocked: blocked.length,
     cases,
     bales,
-    blocks: Math.floor((caught.length + clean.length) / DECISIONS_PER_BLOCK),
+    blocks: Math.floor(good / DECISIONS_PER_BLOCK),
+    boughtNow: good > 0 && good % DECISIONS_PER_BLOCK === 0,
   };
 }
 

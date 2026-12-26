@@ -8,7 +8,7 @@ import {
   WebGLRenderer,
   type BufferGeometry,
 } from 'three';
-import { actFor, type Act } from './acts';
+import { actFor, type Act, type Set as ActSet } from './acts';
 import { drawCondition, drawMark, markPlace } from './build/marks';
 import { drawDesk, drawOutside, DESK_Y } from './build/outside';
 import { drawRooms } from './build/rooms';
@@ -110,6 +110,10 @@ export function createStage(
       scene, camera, materials, lights, cast, condition, conditionHalos, newest, newestHalos, contacts, cotton, sheets, rain,
       mark: null as Mark | null,
       ...facts(),
+      shine: (([x, y, z], size, strength) => {
+        materials.uniforms.uSpot.value.set(x, y, z, strength);
+        materials.uniforms.uSpotSize.value.set(...size);
+      }) satisfies ActSet['shine'],
       dispose() {
         for (const mesh of meshes) mesh.geometry.dispose();
         for (const pieces of [cotton, sheets, contacts]) pieces.mesh.dispose();
@@ -218,10 +222,11 @@ export function createStage(
       cotton.clear();
       sheets.clear();
       newest.scale.setScalar(1);
+      materials.uniforms.uSpot.value.w = 0;
       rest(cast, layout, look, idle);
       drawCotton(cotton, layout, look, history, idle);
       drawConfetti(sheets, layout, act ? 0 : look.dawn);
-      act?.event.play(time, { cast, layout, history, look, cotton, sheets, newest: mark && { mark, mesh: newest } }); // prettier-ignore
+      act?.event.play(time, { cast, layout, history, look, cotton, sheets, shine: set.shine, newest: mark && { mark, mesh: newest } }); // prettier-ignore
 
       groundCast(set.contacts, cast);
       set.lights.set(look);

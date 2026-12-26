@@ -1,11 +1,21 @@
 import type { Object3D } from 'three';
 import { markPlace } from './build/marks';
+import { VAN } from './build/outside';
 import { BELT } from './build/rooms';
 import { robotHome, show, wave, type Cast } from './cast';
+import type { Point } from './kit';
 import { arc, clamp, ease, mix, settle, span } from './motion';
 import { PAPER, PINK, YELLOW } from './palette';
 import type { Pieces } from './particles';
-import { DEPTH, type History, type Layout, type Look, type Mark, type RoomKind } from './plan';
+import {
+  DEPTH,
+  type Growth,
+  type History,
+  type Layout,
+  type Look,
+  type Mark,
+  type RoomKind,
+} from './plan';
 import { random } from './random';
 import type { WorldEvent } from './types';
 
@@ -18,6 +28,8 @@ export interface Set {
   look: Look;
   cotton: Pieces;
   sheets: Pieces;
+  /** Holds a lamp over one place. */
+  shine(at: Point, size: Point, strength: number): void;
   /** The mark this decision leaves, if it leaves one, scaled about its own place. */
   newest: { mark: Mark; mesh: Object3D } | null;
 }
@@ -84,58 +96,70 @@ const caught: Act = {
   },
 };
 
-/** Parcel, van, gone. Somewhere in the city a light comes on. */
+/** Parcel, van, gone. The money comes back as something new. */
 const shippedClean: Act = {
-  length: 1.5,
-  change: [0.9, 1.3],
+  length: 2.2,
+  change: [1.5, 1.8],
   play(time, set) {
     const { cast, layout, look } = set;
     const { shipping } = layout.rooms;
-    const ride = ease(span(time, 0, 0.55));
+    const ride = ease(span(time, 0, 0.62));
     const end = layout.width + 1.2;
-    if (time < 0.55) {
-      place(cast.parcel, mix(shipping.x + 1.4, end, ride), BELT.top, BELT.z, 1.1 - 0.2 * ride);
+    if (time < 0.62) {
+      place(cast.parcel, mix(shipping.x + 1.2, end, ride), BELT.top, BELT.z, 1.75);
     }
-    const loaded = arc(span(time, 0.5, 0.68));
-    const away = span(time, 0.68, 1.2) ** 2;
+    const loaded = arc(span(time, 0.57, 0.78));
+    const away = span(time, 0.78, 1.15) ** 2;
     cast.van.position.x += 3.6 * away;
-    cast.van.position.y += 0.14 * loaded + (away > 0.6 ? -0.4 : 0);
-    cast.van.rotation.z = 0.1 * arc(span(time, 0.66, 0.9));
-    if (time > 0.68) cast.van.scale.setScalar(time < 1.22 ? 1 - 0.85 * away ** 2 : 0);
-    if (time > 1.22) {
-      // The next one is already backing in.
-      place(cast.van, layout.width + 2.05, 0, BELT.z, settle(span(time, 1.22, 1.45)));
+    cast.van.position.y += 0.18 * loaded + (away > 0.6 ? -0.4 : 0);
+    cast.van.rotation.z = 0.1 * arc(span(time, 0.76, 1));
+    if (time > 0.78) cast.van.scale.setScalar(time < 1.15 ? 1 - 0.85 * away ** 2 : 0);
+    if (time > 1.65) {
+      // The bay has stood empty for half a second. The next one backs in.
+      place(cast.van, layout.width + VAN.x, 0, VAN.z, settle(span(time, 1.65, 1.95)));
     }
-    pop(set, span(time, 0.85, 1.15));
-    celebrate(set, time);
-    look.power.shipping += 0.5 * arc(span(time, 0, 0.7));
+    burst(set, layout.width + VAN.x - 0.6, 1.1, VAN.z + 0.4, span(time, 0.62, 1.4));
+    pop(set, span(time, 1.45, 1.7));
+    reward(set, 1.6 * ease(span(time, 1.5, 1.65)) * (1 - ease(span(time, 2, 2.2))));
+    look.power.shipping += 0.5 * arc(span(time, 0, 0.9));
     for (const { plan, right } of cast.robots) {
-      if (plan.room === 'shipping') right.rotation.z += 2.6 * arc(span(time, 0.5, 1.4)) ** 0.5;
+      if (plan.room === 'shipping') right.rotation.z += 2.6 * arc(span(time, 0.6, 1.7)) ** 0.5;
     }
   },
 };
 
-/** A handful of paper over whatever the money bought: a new mark, or something in the city. */
-function celebrate({ layout, newest, history, sheets }: Set, time: number): void {
-  const { city, purchases } = layout;
-  const flat = city[purchases[history.clean % purchases.length]!]!;
-  const [x, y, z] = newest
-    ? markPlace(layout, newest.mark)
-    : [flat.x + flat.width / 2, flat.height, flat.z + 0.2];
-  const age = span(time, 0.95, 1.5);
+/** A handful of paper in the air. */
+function burst({ sheets }: Set, x: number, y: number, z: number, age: number): void {
   if (age === 0 || age === 1) return;
   const spread = age * (2 - age);
-  for (let sheet = 0; sheet < 14; sheet++) {
+  for (let sheet = 0; sheet < 18; sheet++) {
     const angle = sheet * 2.4;
     sheets.add(
-      x + Math.cos(angle) * 0.9 * spread,
-      y + 0.3 + (0.5 + (sheet % 3) * 0.25) * arc(age * 0.7),
-      z + 0.3 + Math.sin(angle) * 0.5 * spread,
-      0.75 * (1 - age ** 3),
+      x + Math.cos(angle) * 1.5 * spread,
+      y + (0.8 + (sheet % 3) * 0.4) * arc(age * 0.7),
+      z + Math.sin(angle) * 0.8 * spread,
+      1.2 * (1 - age ** 3),
       SHEETS[sheet % 4]!,
-      [angle + time * 6, angle, time * 5],
+      [angle + age * 4, angle, age * 3],
     );
   }
+}
+
+const WIDE: readonly Growth[] = ['vines', 'lights', 'planter'];
+
+/** Lights what a clean ship bought: a growth, a city block, or one it is saving up for. */
+function reward({ layout, history, newest, shine }: Set, strength: number): void {
+  if (newest) {
+    const [x, y, z] = markPlace(layout, newest.mark);
+    if (WIDE.includes(layout.growth[newest.mark.slot]!)) shine([x, y, z], [7, 0.8, 0.6], strength);
+    else shine([x, y + 0.6, z], [1.3, 1.5, 1.2], strength);
+    return;
+  }
+  const { city, purchases } = layout;
+  const turn = (offset: number) => city[purchases[(history.blocks + offset) % purchases.length]!]!;
+  const next = purchases.map((_, offset) => turn(offset)).find(({ exposed }) => exposed > 1.5);
+  const { x, z, width, height } = history.boughtNow ? turn(-1) : (next ?? turn(0));
+  shine([x + width / 2, height / 2, z], [width * 0.75, height * 0.8, 0.5], strength);
 }
 
 /** A beat of silence. Then the building goes, one floor at a time. */

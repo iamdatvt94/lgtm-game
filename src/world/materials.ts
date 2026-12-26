@@ -7,6 +7,7 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   type Material,
 } from 'three';
 import { CIRCUITS } from './circuits';
@@ -46,6 +47,8 @@ const FRAGMENT_HEAD = /* glsl */ `
   uniform vec3 uRoomLight[${ROOMS.length}];
   uniform vec2 uViewport;
   uniform vec3 uPage;
+  uniform vec4 uSpot;
+  uniform vec3 uSpotSize;
   varying float vGlow;
   varying vec3 vPlace;
   varying vec3 vFacing;
@@ -77,6 +80,8 @@ const FRAGMENT_HEAD = /* glsl */ `
 const FRAGMENT_LIGHT = /* glsl */ `
   #include <aomap_fragment>
   totalEmissiveRadiance += diffuseColor.rgb * vGlow;
+  float spot = 1.0 - smoothstep(0.55, 1.0, length((vPlace - uSpot.xyz) / uSpotSize));
+  totalEmissiveRadiance += (diffuseColor.rgb * 1.6 + 0.16) * vec3(1.0, 0.8, 0.45) * spot * uSpot.w;
   vec3 upright = normalize(vFacing) * (gl_FrontFacing ? 1.0 : -1.0);
   int room = roomAt(vPlace + upright * 0.03);
   if (room >= 0) {
@@ -106,6 +111,9 @@ export function createMaterials(layout: Layout) {
     uViewport: { value: new Vector2(1, 1) },
     // Compared with the finished pixel, so it must not be converted to linear light.
     uPage: { value: new Vector3(...[16, 8, 0].map((shift) => ((PAGE >> shift) & 255) / 255)) },
+    /** A lamp held over whatever was just earned: where, and how strong. */
+    uSpot: { value: new Vector4() },
+    uSpotSize: { value: new Vector3(1, 1, 1) },
     uTime: { value: 0 },
     uRain: { value: 0 },
   };

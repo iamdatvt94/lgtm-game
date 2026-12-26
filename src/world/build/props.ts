@@ -1,5 +1,5 @@
 import type { Kit, Paint } from '../kit';
-import { CARD, GREEN, INK, PAPER, RED, STEEL, WOOD, WOOD_DARK, YELLOW } from '../palette';
+import { GREEN, INK, PAPER, RED, STEEL, WOOD, WOOD_DARK, YELLOW } from '../palette';
 
 const GLASS = 0xcaf5e6;
 
@@ -55,7 +55,7 @@ export function drawBigJar(kit: Kit): void {
 }
 
 export function drawParcel(kit: Kit): void {
-  kit.box(0, 0, 0, [0.54, 0.42, 0.44], CARD, 0.025);
+  kit.box(0, 0, 0, [0.54, 0.42, 0.44], YELLOW, 0.025);
   kit.box(0, 0, 0, [0.12, 0.427, 0.447], PAPER);
   kit.box(0.17, 0.2, 0.221, [0.13, 0.1, 0.01], GREEN);
 }
