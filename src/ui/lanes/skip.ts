@@ -5,6 +5,7 @@ const PRESSES = ['keydown', 'pointerdown'];
 const RELEASES = ['keyup', 'pointerup', 'pointercancel', 'blur'];
 /** A click follows its release at once with a mouse, and a little later with a finger. */
 const CLICK_DELAY = 400;
+const LONGEST_PRESS = 10_000;
 
 const listen = (types: string[], listener: (event: never) => void) => {
   for (const type of types) addEventListener(type, listener as EventListener, true);
@@ -25,15 +26,22 @@ export function onSkip(skip: () => void): () => void {
   const stop = listen(PRESSES, (event: Press) => {
     if (isRepeat(event)) return;
     stop();
-    absorb();
+    absorb(event);
     skip();
   });
   return stop;
 }
 
-/** Stops the clicks and submits of the current press. This outlives the component. */
-function absorb(): void {
+/**
+ * Stops the clicks and submits of one press, until that same key or pointer is up. Other presses in
+ * the meantime change nothing. This outlives the component.
+ */
+function absorb(press: Press): void {
   let isReleased = false;
+  const isSame = (event: Press) =>
+    'code' in press
+      ? 'code' in event && event.code === press.code
+      : 'pointerId' in event && event.pointerId === press.pointerId;
   const stops = [
     listen(ACTIONS, (event: Event) => {
       event.preventDefault();
@@ -42,12 +50,17 @@ function absorb(): void {
     }),
     listen(RELEASES, (event: Event) => {
       // Moving the focus sends `blur` too, but only losing the window hides the release.
-      if (event.type === 'blur' && event.target !== window) return;
+      if (event.type === 'blur' ? event.target !== window : !isSame(event as Press)) return;
       isReleased = true;
       setTimeout(done, CLICK_DELAY);
     }),
+    // After the release, any press is a new wish. The same key going down again also shows that its
+    // release was lost. The current press is on its way already, so this does not hear it.
+    listen(PRESSES, (event: Press) => {
+      if (!isRepeat(event) && (isReleased || isSame(event))) done();
+    }),
   ];
   const done = () => stops.forEach((stop) => stop());
-  // Any later press is a new wish. This does not hear the current one: it is on its way already.
-  stops.push(listen(PRESSES, (event: Press) => isRepeat(event) || done()));
+  // If a release never arrives, the page must not stay blocked.
+  setTimeout(done, LONGEST_PRESS);
 }

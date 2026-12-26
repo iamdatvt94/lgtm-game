@@ -238,6 +238,44 @@ test('the press that skips does nothing else', async ({ page }) => {
   expect(await runs()).toBe(3);
 });
 
+test('another key does not end the press that skips', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  const approve = page.getByRole('button', { name: 'Approve' });
+  await run(page).click();
+  await approve.hover();
+  await page.mouse.down();
+  await page.keyboard.press('Shift');
+  await page.mouse.up();
+  await expect.poll(() => events(page)).toEqual(['run', 'split', 'end']);
+
+  await run(page).click();
+  await approve.focus();
+  await page.keyboard.down('Space');
+  await page.keyboard.press('x');
+  await page.keyboard.up('Space');
+  await expect.poll(() => events(page)).toEqual(['run', 'split', 'end', 'run', 'split', 'end']);
+  await approve.click();
+  expect((await events(page)).at(-1)).toBe('approve');
+});
+
+for (const type of ['blur', 'pointercancel']) {
+  test(`the page works again after a release that ends in ${type}`, async ({ page }) => {
+    await freeze(page);
+    await page.goto('lanes.html?only=marks-split&play');
+    await run(page).click();
+    // The press starts, but its release never arrives.
+    await page.evaluate((name) => {
+      const pointer = { pointerId: 77, bubbles: true };
+      document.body.dispatchEvent(new PointerEvent('pointerdown', pointer));
+      if (name === 'blur') window.dispatchEvent(new Event(name));
+      else document.body.dispatchEvent(new PointerEvent(name, pointer));
+    }, type);
+    await page.getByRole('button', { name: 'Approve' }).click();
+    expect((await events(page)).at(-1)).toBe('approve');
+  });
+}
+
 test('holding the Enter that runs does not skip', async ({ page }) => {
   await freeze(page);
   await page.goto('lanes.html?only=marks-split&play');
