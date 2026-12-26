@@ -47,7 +47,7 @@ The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` 
 | Engine                                              | 260 kB |
 | World code, loaded afterwards                       | 200 kB |
 
-These are targets. The check starts at the size measured when it is added. The pull request that removes CodeMirror or React lowers the limit. A group that does not exist yet passes.
+These are targets. The check starts at the size measured when it is added. The pull request that removes React lowers the limit. A group that does not exist yet passes.
 
 ## Imports, checked in CI
 
@@ -56,6 +56,8 @@ These are targets. The check starts at the size measured when it is added. The p
 ## Diff
 
 Render tokens as text, never with `innerHTML`. Use `<ins>` and `<del>`, with `user-select: none` on `<del>`, so that copied text is the new code.
+
+`scripts/diff-plugin.mjs` makes the diff while Vite builds. Import `src/puzzles/<id>/index.ts?diff` to get its lines and coloured tokens as plain data. The data comes from `before` and `after` only, never from the answer. In development the plugin also allows inline styles, because Vite needs them; the built page does not.
 
 ## Preact
 

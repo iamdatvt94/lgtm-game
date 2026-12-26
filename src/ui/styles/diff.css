@@ -1,58 +1,88 @@
-/* The long selectors outrank the styles CodeMirror injects. */
-
 .diff {
-  border: 1px solid var(--rule);
-}
-
-.diff > :is(h3, pre) {
-  padding: var(--space-8) var(--space-12);
-}
-
-.diff .cm-editor.cm-focused {
-  outline: none;
-}
-
-.diff .cm-scroller {
-  font: var(--text-14)/1.6 var(--mono);
-}
-
-.diff .cm-content {
+  margin: 0;
   padding: var(--space-8) 0;
+  border: 1px solid var(--rule);
+  background: #fff;
+  font: var(--text-14)/1.5 var(--mono);
+  list-style: none;
 }
 
-.diff :is(.cm-line, .cm-deletedLine) {
-  position: relative;
-  padding: 0 var(--space-12) 0 1.75rem;
+.diff li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  column-gap: 0.375rem;
+  padding-right: var(--space-8);
 }
 
-.diff .cm-deletedChunk {
-  padding: 0;
-  background: none;
+.diff li > b {
+  text-align: center;
 }
 
-.diff .cm-editor .cm-content .cm-changedLine {
-  background: var(--added);
+.diff .removed {
+  background: var(--canary-row);
 }
 
-.diff .cm-editor .cm-content .cm-deletedLine {
-  background: var(--removed);
+.diff .added {
+  background: var(--mint-row);
 }
 
-.diff :is(.cm-changedLine, .cm-deletedLine)::before {
+/* The two row colours are equally bright, so the dark gutter tells them apart without colour. */
+.diff .added > b {
+  background: var(--form);
+  color: #fff;
+}
+
+/* Copied text is the new code. Safari still needs the prefix. */
+.diff :is(.removed, b, .hidden-words) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* A wrapped line continues two characters further in than it started. */
+.diff code {
+  min-height: 1lh;
+  padding-left: calc((var(--indent) + 2) * 1ch);
+  font-size: inherit;
+  text-indent: calc((var(--indent) + 2) * -1ch);
+  white-space: pre-wrap;
+}
+
+.diff :is(ins, del) {
+  text-decoration: none;
+}
+
+.hidden-words {
   position: absolute;
-  left: 0.6rem;
-  content: '+';
-  font-weight: 700;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.diff .cm-deletedLine::before {
-  content: '−';
+.diff .keyword {
+  color: var(--code-keyword);
+  font-weight: 600;
 }
 
-.diff .cm-editor .cm-content .cm-changedText {
-  background: #b4da84;
+.diff .string {
+  color: var(--code-string);
 }
 
-.diff .cm-editor .cm-content .cm-deletedText {
-  background: #f3aea7;
+.diff .number {
+  color: var(--code-number);
+}
+
+.diff .comment {
+  color: var(--code-comment);
+}
+
+@media (max-width: 43.74rem) {
+  .diff {
+    font-size: 0.8125rem;
+  }
+
+  .diff li {
+    grid-template-columns: 1.125rem minmax(0, 1fr);
+  }
 }

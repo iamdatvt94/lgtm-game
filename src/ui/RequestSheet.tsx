@@ -1,40 +1,42 @@
+import { useState } from 'react';
 import type { Puzzle } from '../puzzles/types';
 import { Diff } from './Diff';
 import { useFocusOnMount } from './useFocusOnMount';
 
 export function RequestSheet({ puzzle }: { puzzle: Puzzle }) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
+  // Matches the narrow layout in request-sheet.css.
+  const [wide] = useState(() => matchMedia('(min-width: 43.75rem)').matches);
+  const [lead, ...rules] = puzzle.spec.split(/\n+/);
   const params = puzzle.params.map(({ name, type }) => `${name}: ${type}`).join(', ');
 
   return (
-    <article className="sheet">
-      <header className="form-head">
-        <span>Request for human approval</span>
-        <span>White copy: reviewer</span>
-      </header>
+    <article className="sheet request">
       <h1 ref={heading} tabIndex={-1}>
         {puzzle.title}
       </h1>
-      <dl className="fields">
-        <div>
-          <dt>Message from {puzzle.agent}</dt>
-          <dd>{puzzle.message}</dd>
-        </div>
-        <div>
-          <dt>What the code must do</dt>
-          <dd>{puzzle.spec}</dd>
-        </div>
-        <div>
-          <dt>Signature</dt>
-          <dd>
-            <code>
-              {puzzle.fn}({params})
-            </code>
-          </dd>
-        </div>
-      </dl>
-      <h2>Changes</h2>
-      <Diff before={puzzle.before} after={puzzle.after} />
+      <section className="must">
+        <h2>What it must do</h2>
+        <p>{lead}</p>
+      </section>
+      <Diff puzzleId={puzzle.id} />
+      <section className="says">
+        <h2>{puzzle.agent}, the agent who wrote it</h2>
+        <p>{puzzle.message}</p>
+      </section>
+      <details className="rules" open={wide}>
+        <summary>Full rules ({rules.length})</summary>
+        <ul>
+          {rules.map((rule) => (
+            <li key={rule}>{rule.replace(/^- /, '')}</li>
+          ))}
+        </ul>
+        <p>
+          <code>
+            {puzzle.fn}({params})
+          </code>
+        </p>
+      </details>
     </article>
   );
 }
