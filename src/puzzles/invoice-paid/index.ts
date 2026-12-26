@@ -25,11 +25,11 @@ const accepts = `function accepts(...args) {
   if (payments.length > 10) return "payments can hold at most 10 amounts.";
   for (const payment of payments) {
     if (!isAmount(payment, 500)) {
-      return "Each payment must be from 1 to 500, with at most two decimals.";
+      return "Each payment must be from 1 to 500 dollars, with at most two decimals.";
     }
   }
   if (!isAmount(amountDue, 5000)) {
-    return "amountDue must be from 1 to 5000, with at most two decimals.";
+    return "amountDue must be from 1 to 5000 dollars, with at most two decimals.";
   }
   return true;
 }`;
@@ -41,8 +41,8 @@ export const invoicePaid: Puzzle = {
   spec: `Tells whether an invoice is paid. Returns true when the payments add up to amountDue or more, and false otherwise.
 
 - Every amount is a whole number of cents, written in dollars with at most two decimals, such as 12.5 or 30.25.
-- payments holds 0 to 10 amounts, each from 1 to 500.
-- amountDue is from 1 to 5000.
+- payments holds 0 to 10 amounts, each from 1 to 500 dollars.
+- amountDue is from 1 to 5000 dollars.
 - With no payments, the invoice is not paid.`,
   message:
     'Replaced the loop with a reduce. Both sides of the comparison were multiplied by 100, so I cancelled it, the way you would in a fraction.',

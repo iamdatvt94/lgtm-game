@@ -42,10 +42,21 @@ const dollars = (min: number, max: number, ...edges: number[]) =>
     (cents) => cents / 100,
   );
 
-/** Half of the invoices are due within one cent of what was paid, where the answer changes. */
+/**
+ * Three in four invoices are due within one cent of what was paid, where the answer changes. The
+ * others, and those whose amount would leave the allowed range, are due any amount. At least one
+ * list in five is the longest that the spec allows, with payments at the top of their range.
+ */
 const invoices = fc
   .tuple(
-    fc.array(dollars(1, 500, 1.1, 1.2, 2.2, 2.4, 4.35), { maxLength: 10 }),
+    fc.oneof(
+      {
+        weight: 8,
+        arbitrary: fc.array(dollars(1, 500, 1.1, 1.2, 2.2, 2.4, 4.35), { maxLength: 10 }),
+      },
+      { weight: 1, arbitrary: fc.array(dollars(499, 500), { minLength: 10, maxLength: 10 }) },
+      { weight: 1, arbitrary: fc.constant(Array.from({ length: 10 }, () => 500)) },
+    ),
     dollars(1, 5000),
     fc.constantFrom(null, -1, 0, 1),
   )
@@ -90,9 +101,16 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   },
 
   'split-bill': {
-    args: fc.tuple(
-      fc.oneof(int(0, 60), int(0, 100_000, 1, 19, 20, 21, 99_999)),
-      int(1, 20, 2, 3, 7, 19),
+    args: fc.oneof(
+      {
+        weight: 4,
+        arbitrary: fc.tuple(
+          fc.oneof(int(0, 60), int(0, 100_000, 1, 19, 20, 21, 99_999)),
+          int(1, 20, 2, 3, 7, 19),
+        ),
+      },
+      // The largest bills and the fullest table that the spec allows.
+      { weight: 1, arbitrary: fc.tuple(int(99_980, 100_000, 99_999), fc.constant(20)) },
     ),
     // Deals the bill out one cent at a time, around the table.
     oracle: (total: number, people: number) => {
