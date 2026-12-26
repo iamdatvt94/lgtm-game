@@ -87,6 +87,92 @@ const slotTimes = fc.oneof(
     }),
 );
 
+const flag = fc.boolean();
+
+/** Every word the role rules use, names that built-in objects use, and names nobody defined. */
+const memberName = fc.oneof(
+  fc.constantFrom('viewer', 'editor', 'owner'),
+  fc.constantFrom('view', 'comment', 'edit', 'invite', 'close_workspace'),
+  fc.constantFrom(
+    ...[Object.prototype, Object, Function.prototype]
+      .flatMap((holder) => Object.getOwnPropertyNames(holder))
+      .filter((name) => /^[a-z_]{1,20}$/.test(name)),
+  ),
+  fc.constantFrom('a', '_', 'views', 'vie', 'owners', 'x'.repeat(20), '_'.repeat(20)),
+  fc.string({
+    unit: fc.constantFrom(...'abcdefghijklmnopqrstuvwxyz_'),
+    minLength: 1,
+    maxLength: 20,
+  }),
+);
+
+/** Sets of permissions: any, none, all, a single one, and all but one. */
+const permissionSet = fc.oneof(
+  fc.integer({ min: 0, max: 255 }),
+  fc.constantFrom(0, 255),
+  fc.constantFrom(1, 2, 4, 8, 16, 32, 64, 128),
+  fc.constantFrom(254, 253, 251, 247, 239, 223, 191, 127),
+);
+
+/**
+ * Sorted lists. A short range gives many equal readings, the full range covers the limits, and
+ * the last kind is always as long as the spec allows.
+ */
+const sortedReadings = fc
+  .oneof(
+    fc.array(fc.integer({ min: 0, max: 6 }), { maxLength: 20 }),
+    fc.array(int(0, 1000, 1, 999), { maxLength: 20 }),
+    fc.array(int(0, 1000, 1, 999), { minLength: 20, maxLength: 20 }),
+  )
+  .map((readings) => readings.sort((a, b) => a - b));
+
+/** A few names, so that order lines often hit the same product, and sometimes one not in stock. */
+const product = fc.constantFrom('tent', 'stove', 'lamp', 'rope', 'a', 'abcdefgh', 'mug');
+
+/** Small counts make orders that just fit or just fail. Large ones cover the limits. */
+const stockAndOrder = fc.oneof(int(3, 100, 1, 2), fc.constant(100)).chain((most) =>
+  fc.tuple(
+    fc
+      .uniqueArray(fc.tuple(product, int(0, most, 1, 2)), {
+        maxLength: 6,
+        selector: ([name]) => name,
+      })
+      .map((entries) => Object.fromEntries(entries) as Record<string, number>),
+    fc.array(fc.tuple(product, int(1, most, 2, 3)), { maxLength: 6 }),
+  ),
+);
+
+const seatsAndTaken = fc
+  .tuple(int(1, 6, 2), int(1, 8, 2))
+  .chain(([rows, seatsPerRow]) =>
+    fc.tuple(
+      fc.constant(rows),
+      fc.constant(seatsPerRow),
+      fc.array(fc.tuple(int(0, rows - 1), int(0, seatsPerRow - 1)), { maxLength: 10 }),
+    ),
+  );
+
+/** One [arrival, departure] pair with arrival before departure. */
+const booking = (lastDay: number) =>
+  fc
+    .uniqueArray(int(1, lastDay), { minLength: 2, maxLength: 2 })
+    .map((days) => days.sort((a, b) => a - b));
+
+/** A short season gives touching, nested and equal bookings. A whole year covers the limits. */
+const twoBookings = fc.oneof(
+  fc.tuple(booking(6), booking(6)),
+  fc.tuple(booking(365), booking(365)),
+  booking(365).map((a) => [a, [...a]]),
+  // The second booking starts or ends where the first one does.
+  fc
+    .tuple(booking(365), int(1, 365), fc.constantFrom(0, 1), fc.boolean())
+    .filter(([a, day, shared]) => day !== a[shared]!)
+    .map(([a, day, shared, swap]) => {
+      const b = [a[shared]!, day].sort((x, y) => x - y);
+      return swap ? [b, a] : [a, b];
+    }),
+);
+
 /** Keyed by puzzle id. Required for every `clean` puzzle, recommended for the others. */
 export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   'shipping-fee': {
@@ -258,5 +344,174 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
     args: dates,
     oracle: (year: number, month: number, day: number) =>
       (Date.UTC(year, month - 1, day) - Date.UTC(year, 0, 1)) / DAY_MS + 1,
+  },
+
+  'permission-flags': {
+    args: fc.oneof(
+      fc.tuple(permissionSet, permissionSet),
+      // A user who holds all, some or none of what is needed, with or without extras.
+      fc
+        .tuple(permissionSet, permissionSet, permissionSet)
+        .map(([need, drop, extra]) => [(need & ~drop) | extra, need]),
+      permissionSet.map((same) => [same, same]),
+    ),
+    // Reads the binary digits as text, so that no arithmetic on bits is shared with the puzzle.
+    oracle: (have: number, need: number) => {
+      const held = have.toString(2).padStart(8, '0');
+      const needed = need.toString(2).padStart(8, '0');
+      return [...needed].every((digit, i) => digit === '0' || held[i] === '1');
+    },
+  },
+
+  'user-settings': {
+    args: fc.tuple(
+      fc.tuple(flag, flag, flag).map(([dark, email, sms]) => ({ dark, alerts: { email, sms } })),
+      fc
+        .tuple(fc.option(flag), fc.option(fc.tuple(fc.option(flag), fc.option(flag))))
+        .map(([dark, alerts]) => ({
+          ...(dark !== null && { dark }),
+          ...(alerts && {
+            alerts: {
+              ...(alerts[0] !== null && { email: alerts[0] }),
+              ...(alerts[1] !== null && { sms: alerts[1] }),
+            },
+          }),
+        })),
+    ),
+    // Names each of the three settings in turn, where the puzzle loops over keys.
+    oracle: (
+      defaults: { dark: boolean; alerts: { email: boolean; sms: boolean } },
+      user: { dark?: boolean; alerts?: { email?: boolean; sms?: boolean } },
+    ) => ({
+      dark: 'dark' in user ? user.dark : defaults.dark,
+      alerts: {
+        email: user.alerts && 'email' in user.alerts ? user.alerts.email : defaults.alerts.email,
+        sms: user.alerts && 'sms' in user.alerts ? user.alerts.sms : defaults.alerts.sms,
+      },
+    }),
+  },
+
+  'role-table': {
+    args: fc.tuple(memberName, memberName),
+    oracle: (role: string, action: string) =>
+      new Set([
+        'viewer view',
+        'editor view',
+        'editor comment',
+        'editor edit',
+        'owner view',
+        'owner comment',
+        'owner edit',
+        'owner invite',
+        'owner close_workspace',
+      ]).has(`${role} ${action}`),
+  },
+
+  'closest-departures': {
+    args: fc.tuple(
+      fc.oneof(
+        fc.array(fc.integer({ min: 0, max: 30 }), { minLength: 2, maxLength: 20 }),
+        fc.array(int(0, 1439, 9, 10, 99, 100, 999, 1000), { minLength: 2, maxLength: 20 }),
+        fc.array(fc.integer({ min: 0, max: 1439 }), { minLength: 20, maxLength: 20 }),
+      ),
+    ),
+    // Marks every minute with a bus, then measures from each marked minute to the one before it.
+    oracle: (departures: number[]) => {
+      const buses = new Map<number, number>();
+      for (const minute of departures) buses.set(minute, (buses.get(minute) ?? 0) + 1);
+      let smallest = Infinity;
+      let previous = -Infinity;
+      for (let minute = 0; minute < 1440; minute++) {
+        const count = buses.get(minute) ?? 0;
+        if (count > 1) return 0;
+        if (count === 1) {
+          smallest = Math.min(smallest, minute - previous);
+          previous = minute;
+        }
+      }
+      return smallest;
+    },
+  },
+
+  'leaderboard-page': {
+    args: fc.tuple(
+      fc.oneof(
+        fc.array(fc.integer({ min: 0, max: 12 }), { maxLength: 30 }),
+        fc.array(int(0, 9999, 1, 9, 10, 99, 100), { maxLength: 30 }),
+        fc.array(fc.integer({ min: 0, max: 9999 }), { minLength: 30, maxLength: 30 }),
+      ),
+      int(1, 10, 2, 3),
+      int(1, 10, 2, 3),
+    ),
+    // Hands out the rows one rank at a time, always taking the best score that is left.
+    oracle: (scores: number[], page: number, pageSize: number) => {
+      const left = [...scores];
+      const rows: number[] = [];
+      for (let rank = 0; rank < page * pageSize && left.length > 0; rank++) {
+        const best = Math.max(...left);
+        left.splice(left.indexOf(best), 1);
+        if (rank >= (page - 1) * pageSize) rows.push(best);
+      }
+      return rows;
+    },
+  },
+
+  'sorted-insert': {
+    args: fc
+      .tuple(
+        sortedReadings,
+        int(0, 1000, 1, 999),
+        fc.nat(),
+        fc.constantFrom(-1, 0, 1),
+        fc.boolean(),
+      )
+      .map(([readings, anywhere, pick, nudge, near]) => {
+        // Half of the values sit on a reading or right next to one.
+        const reading = readings[pick % Math.max(readings.length, 1)];
+        const value =
+          near && reading !== undefined ? Math.min(1000, Math.max(0, reading + nudge)) : anywhere;
+        return [readings, value];
+      }),
+    // The insert position is the number of readings that have to stay in front of the value.
+    oracle: (readings: number[], value: number) =>
+      readings.filter((reading) => reading < value).length,
+  },
+
+  'seat-map': {
+    args: seatsAndTaken,
+    // Asks, seat by seat, whether the seat is on the list.
+    oracle: (rows: number, seatsPerRow: number, taken: number[][]) =>
+      Array.from({ length: rows }, (_, row) =>
+        Array.from({ length: seatsPerRow }, (_, seat) =>
+          taken.some((pair) => pair[0] === row && pair[1] === seat) ? 1 : 0,
+        ),
+      ),
+  },
+
+  'booking-overlap': {
+    args: twoBookings,
+    // Looks for a day of the first booking that the second one occupies too.
+    oracle: (a: number[], b: number[]) => {
+      for (let day = a[0]!; day < a[1]!; day++) {
+        if (day >= b[0]! && day < b[1]!) return true;
+      }
+      return false;
+    },
+  },
+
+  'fill-order': {
+    args: stockAndOrder,
+    // Adds up what is ordered of each product, without tracking anything line by line.
+    oracle: (stock: Record<string, number>, lines: [string, number][]) => {
+      const ordered = (product: string) =>
+        lines.reduce((sum, [name, quantity]) => (name === product ? sum + quantity : sum), 0);
+      const names = Object.keys(stock);
+      const filled =
+        lines.every(([name]) => names.includes(name)) &&
+        names.every((name) => ordered(name) <= stock[name]!);
+      return Object.fromEntries(
+        names.map((name) => [name, stock[name]! - (filled ? ordered(name) : 0)]),
+      );
+    },
   },
 };
