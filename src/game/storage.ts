@@ -1,7 +1,8 @@
 import type { Puzzle } from '../puzzles/types';
 import type { Comparison } from './comparison';
 import { MAX_MISSES, SHIFT_LENGTH } from './rules';
-import { INTRO, isLastReview, type GameState, type Result, type Shift } from './shift';
+import { isAhead } from './daily';
+import { isLastReview, type Result, type Shift } from './shift';
 
 const KEY = 'lgtm.daily';
 const VERSION = 1;
@@ -9,7 +10,14 @@ const VERSION = 1;
 /** Accessing localStorage can itself throw, so callers pass a getter. */
 type GetStorage = () => Pick<Storage, 'getItem' | 'setItem'>;
 
-export function saveDaily(shift: Shift, storage: GetStorage = () => localStorage): void {
+/** Saves `shift` unless another tab already saved a later shift or more progress. */
+export function saveDaily(
+  shift: Shift,
+  puzzles: readonly Puzzle[],
+  storage: GetStorage = () => localStorage,
+): void {
+  const saved = loadDaily(puzzles, storage);
+  if (saved && !isAhead(shift, saved)) return;
   const queue = shift.queue.map(({ id }) => id);
   try {
     storage().setItem(KEY, JSON.stringify({ ...shift, version: VERSION, queue }));
@@ -18,32 +26,32 @@ export function saveDaily(shift: Shift, storage: GetStorage = () => localStorage
   }
 }
 
-/** Returns the saved shift for `number`, or the intro when there is none that can be trusted. */
+/** Returns the saved shift, or `null` when there is none that can be trusted. */
 export function loadDaily(
   puzzles: readonly Puzzle[],
-  number: number,
   storage: GetStorage = () => localStorage,
-): GameState {
+): Shift | null {
   try {
-    return parse(JSON.parse(storage().getItem(KEY) ?? 'null'), puzzles, number) ?? INTRO;
+    return parse(JSON.parse(storage().getItem(KEY) ?? 'null'), puzzles);
   } catch {
-    return INTRO;
+    return null;
   }
 }
 
-function parse(data: unknown, puzzles: readonly Puzzle[], number: number): Shift | null {
-  if (!isRecord(data) || data.version !== VERSION || data.number !== number) return null;
-  const { status, misses, results } = data;
+function parse(data: unknown, puzzles: readonly Puzzle[]): Shift | null {
+  if (!isRecord(data) || data.version !== VERSION) return null;
+  const { status, number, tried, results } = data;
+  if (typeof number !== 'number' || !Number.isInteger(number)) return null;
   if (status !== 'reviewing' && status !== 'reviewed' && status !== 'finished') return null;
-  if (!isMisses(misses) || !Array.isArray(results) || !results.every(isResult)) return null;
+  if (!isTried(tried) || !Array.isArray(results) || !results.every(isResult)) return null;
 
   const queue = parseQueue(data.queue, puzzles);
   if (!queue || results.length > queue.length) return null;
 
-  const shift: Shift = { status, number, queue, results, misses };
+  const shift: Shift = { status, number, queue, results, tried };
   const consistent = {
     reviewing: !isLastReview(shift),
-    reviewed: results.length > 0 && misses === 0,
+    reviewed: results.length > 0 && tried.length === 0,
     finished: isLastReview(shift),
   };
   return consistent[status] ? shift : null;
@@ -73,6 +81,12 @@ function isComparison(value: unknown): value is Comparison {
 
 const isPair = (value: unknown) =>
   isRecord(value) && typeof value.expected === 'string' && typeof value.actual === 'string';
+
+const isTried = (value: unknown): value is string[] =>
+  Array.isArray(value) &&
+  value.length <= MAX_MISSES &&
+  new Set(value).size === value.length &&
+  value.every((input) => typeof input === 'string');
 
 const isMisses = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 0 && Number(value) <= MAX_MISSES;

@@ -13,6 +13,7 @@ import {
 import type { Puzzle } from '../puzzles/types';
 import { ComparisonTable } from './ComparisonTable';
 import { useFocusOnMount } from './useFocusOnMount';
+import { useSettled } from './useSettled';
 import { describeVerdict } from './verdicts';
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
 
 export function RevealSlip({ shift, puzzle, result, dispatch }: Props) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
+  const settled = useSettled(puzzle.id);
   const { stamp, heading: title, bad } = describeVerdict(puzzle, result);
   const { misses } = result;
   const incident = result.decision === 'approved' && puzzle.verdict === 'bug';
@@ -64,7 +66,12 @@ export function RevealSlip({ shift, puzzle, result, dispatch }: Props) {
       )}
       <h3>{puzzle.verdict === 'bug' ? 'What was wrong' : 'Why it was fine'}</h3>
       <p>{puzzle.explanation}</p>
-      <button type="button" className="primary" onClick={() => dispatch({ type: 'next' })}>
+      <button
+        type="button"
+        className="primary"
+        aria-disabled={!settled}
+        onClick={() => settled && dispatch({ type: 'next', puzzleId: puzzle.id })}
+      >
         {nextLabel(shift)}
       </button>
     </section>

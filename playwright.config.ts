@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   workers: 2,
+  // Playing a whole shift takes about 15 seconds, because buttons lock briefly on every screen.
+  timeout: 60_000,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     ...devices['Desktop Chrome'],

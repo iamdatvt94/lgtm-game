@@ -8,11 +8,13 @@ import { describeVerdict } from './verdicts';
 
 interface Props {
   shift: Shift;
+  /** Whether practice can bring requests that this shift did not have. */
+  poolIsLarger: boolean;
   onPractice(): void;
   onLeavePractice(): void;
 }
 
-export function FinalReport({ shift, onPractice, onLeavePractice }: Props) {
+export function FinalReport({ shift, poolIsLarger, onPractice, onLeavePractice }: Props) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const total = balance(shift);
@@ -44,33 +46,24 @@ export function FinalReport({ shift, onPractice, onLeavePractice }: Props) {
           <b>{formatMoney(total)}</b>
           <span>{formatChange(total - STARTING_BALANCE)} over the shift</span>
         </p>
-        <table>
-          <caption>What you decided</caption>
-          <thead>
-            <tr>
-              <th scope="col">Request</th>
-              <th scope="col">Outcome</th>
-              <th scope="col">Money</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shift.queue.map((puzzle, index) => {
-              const result = shift.results[index];
-              // Only a miss that emptied the account leaves a request undecided but paid for.
-              const unfinished = index === shift.results.length ? shift.misses * MISS : 0;
-              const verdict = result && describeVerdict(puzzle, result);
-              return (
-                <tr key={puzzle.id}>
-                  <th scope="row">{puzzle.title}</th>
-                  <td className={verdict?.bad ? 'bad' : undefined}>
-                    {verdict?.stamp ?? 'Not decided'}
-                  </td>
-                  <td>{formatChange(result ? totalChange(puzzle, result) : unfinished)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <h2>What you decided</h2>
+        <ul className="recap">
+          {shift.queue.map((puzzle, index) => {
+            const result = shift.results[index];
+            // Only a miss that emptied the account leaves a request undecided but paid for.
+            const unfinished = index === shift.results.length ? shift.tried.length * MISS : 0;
+            const verdict = result && describeVerdict(puzzle, result);
+            return (
+              <li key={puzzle.id}>
+                <span>{puzzle.title}</span>
+                <b className={verdict?.bad ? 'bad' : undefined}>
+                  {verdict?.stamp ?? 'Not decided'}
+                </b>
+                <b>{formatChange(result ? totalChange(puzzle, result) : unfinished)}</b>
+              </li>
+            );
+          })}
+        </ul>
         <div className="share">
           <pre aria-label="Result to share">{text}</pre>
           <div>
@@ -93,8 +86,11 @@ export function FinalReport({ shift, onPractice, onLeavePractice }: Props) {
             </button>
           )}
           <p>
+            {poolIsLarger
+              ? 'Practice draws from every request on file.'
+              : 'Practice is these same requests in another order. There are no others on file yet.'}{' '}
             {practising
-              ? 'Practice does not change today’s result.'
+              ? 'It does not change today’s result.'
               : 'The next shift starts at midnight UTC. You are on it. There is nobody else.'}
           </p>
         </div>

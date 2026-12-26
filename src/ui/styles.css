@@ -151,7 +151,8 @@ button.primary:hover {
   background: #0c3d34;
 }
 
-button[aria-disabled='true'] {
+/* Buttons also lock for a moment when a screen appears. That should not flicker. */
+.running button {
   border-style: dashed;
   cursor: progress;
 }
@@ -223,6 +224,58 @@ button[aria-disabled='true'] {
 .funds b {
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
+}
+
+.funds span {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gain {
+  background: var(--yellow);
+}
+
+.loss {
+  background: var(--pink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .funds span {
+    transform-origin: right;
+    animation: land 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem) scale(1.8);
+    }
+  }
+}
+
+@media (max-width: 59.99rem) {
+  .desk-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 0 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--desk);
+    font-size: 0.875rem;
+  }
+
+  .desk-bar strong,
+  .shift-name {
+    display: none;
+  }
+
+  .funds b {
+    font-size: 1.125rem;
+  }
 }
 
 .desk {
@@ -347,7 +400,8 @@ textarea {
 }
 
 .slip .stamp {
-  font-size: 1.75rem;
+  /* One word that cannot wrap, so large text must still fit a narrow screen. */
+  font-size: min(1.75rem, 10vw);
 }
 
 .pink .stamp {
@@ -382,47 +436,41 @@ textarea {
 
 /* Final report */
 
-table {
-  width: 100%;
-  border-collapse: collapse;
+.recap {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-caption,
-th {
-  text-align: left;
-}
-
-caption {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-thead th {
-  color: var(--form);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
-tbody th {
-  font-weight: 400;
-}
-
-th,
-td {
-  padding: 0.4rem 0.75rem 0.4rem 0;
+.recap li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  padding: 0.4rem 0;
   border-bottom: 1px solid var(--rule);
-  vertical-align: top;
 }
 
-td {
-  font-weight: 700;
+.recap span {
+  flex: 1 1 9rem;
 }
 
-th:last-child,
-td:last-child {
-  padding-right: 0;
+.recap b {
+  flex: 0 1 5.5rem;
+}
+
+.recap b:last-child {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .recap span {
+    flex-basis: 100%;
+  }
+
+  .recap b {
+    flex: 1 1 auto;
+  }
 }
 
 .bad {
@@ -446,7 +494,7 @@ td:last-child {
   border: 1px solid var(--rule);
 }
 
-.diff > :is(p, h3, pre) {
+.diff > :is(h3, pre) {
   padding: 0.5rem 0.75rem;
 }
 
