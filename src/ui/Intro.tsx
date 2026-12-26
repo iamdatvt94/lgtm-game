@@ -1,52 +1,66 @@
-import { formatChange, formatMoney } from '../game/money';
-import { BLOCKED, BROKEN, MISS, SHIFT_LENGTH, SHIPPED, STARTING_BALANCE } from '../game/rules';
+import { useState } from 'react';
+import { formatChange } from '../game/money';
+import { MAX_NAME_LENGTH } from '../game/name';
+import { BLOCKED, BROKEN, MISS, SHIFT_LENGTH, SHIPPED } from '../game/rules';
 
-export function Intro({ number, onStart }: { number: number; onStart(): void }) {
+interface Props {
+  company: string;
+  /** Gets whatever is in the field. Blank text gives the company its first name back. */
+  onRename(name: string): void;
+  onStart(): void;
+}
+
+export function Intro({ company, onRename, onStart }: Props) {
+  const [draft, setDraft] = useState<string | null>(null);
+
   return (
     <main className="intro">
-      <article className="sheet">
-        <header className="form-head">
-          <strong>LGTM</strong>
-          <span>Night shift {number}</span>
-        </header>
+      <div>
         <h1>You are the last human code reviewer.</h1>
         <p className="lead">
-          Everyone else has been replaced by agents. Tonight they opened {SHIFT_LENGTH} pull
-          requests, and some of them are wrong. Approve the good ones. Break the bad ones by typing
-          an input that makes them misbehave.
+          Everyone else here is an AI agent. Tonight they want you to approve {SHIFT_LENGTH} pull
+          requests. Read each change, then approve it or type an input that breaks it.
         </p>
-        <dl className="rates">
-          <div>
-            <dt>Approve good code</dt>
-            <dd>{formatChange(SHIPPED)}</dd>
-          </div>
-          <div>
-            <dt>Break bad code</dt>
-            <dd>{formatChange(BROKEN)}</dd>
-          </div>
-          <div>
-            <dt>Probe and find nothing</dt>
-            <dd>{formatChange(MISS)}</dd>
-          </div>
-          <div>
-            <dt>Block without proof</dt>
-            <dd>{formatChange(BLOCKED)}</dd>
-          </div>
-          <div>
-            <dt>Approve a bug</dt>
-            <dd>You’ll read about it</dd>
-          </div>
-        </dl>
         <div className="start">
-          <button type="button" className="primary" onClick={onStart}>
+          <button type="button" onClick={onStart}>
             Start the shift
           </button>
-          <p>
-            The company has {formatMoney(STARTING_BALANCE)}. Try to leave some. Takes about five
-            minutes.
-          </p>
+          <p>No account.</p>
         </div>
-      </article>
+      </div>
+      <aside className="sheet">
+        <table>
+          <caption>What your judgement is worth</caption>
+          <tbody>
+            {[
+              ['Break a bad change', formatChange(BROKEN)],
+              ['Approve a good change', formatChange(SHIPPED)],
+              ['Try an input, find nothing', formatChange(MISS)],
+              ['Block without proof', formatChange(BLOCKED)],
+              ['Approve a bug', 'You will read about it'],
+            ].map(([what, worth]) => (
+              <tr key={what}>
+                <th scope="row">{what}</th>
+                <td>{worth}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <label htmlFor="company">Name your company</label>
+        <input
+          id="company"
+          maxLength={MAX_NAME_LENGTH}
+          autoComplete="off"
+          spellCheck={false}
+          value={draft ?? company}
+          onChange={({ target }) => {
+            setDraft(target.value);
+            onRename(target.value);
+          }}
+          // The field ends up with the name that is in use, also after a name that is not allowed.
+          onBlur={() => setDraft(null)}
+        />
+      </aside>
     </main>
   );
 }

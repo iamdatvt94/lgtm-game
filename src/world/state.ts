@@ -24,6 +24,7 @@ export function after(state: WorldState, event: WorldEvent): WorldState {
 export function same(a: WorldState, b: WorldState): boolean {
   return (
     a.seed === b.seed &&
+    a.name === b.name &&
     a.health === b.health &&
     (a.ended ?? false) === (b.ended ?? false) &&
     a.decisions.length === b.decisions.length &&

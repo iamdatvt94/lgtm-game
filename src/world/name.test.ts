@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { spell } from './build/lettering';
+import { roofName, spell } from './build/lettering';
 import { companyName } from './name';
 import { planLayout } from './plan';
 
@@ -24,4 +24,21 @@ test('no company has a name that is rude in some language', () => {
       name,
     ).toEqual([]);
   }
+});
+
+test.each([
+  ['BITBARN', 'BITBARN'],
+  ['Halloway Paper Company', 'HALLOWAY'],
+  ['Zoë’s Đặng Ltd.', 'ZOES DANG'],
+  ['Straße 9', 'STRASSE 9'],
+  ['Internationalisation', 'INTERNATIONA'],
+  ['株式会社 🦆', 'LGTM'],
+  ['<b>x</b>', 'B X B'],
+])('the sign for %s says %s', (name, sign) => {
+  expect(roofName(name)).toBe(sign);
+  expect(spell(sign).letters).toHaveLength(sign.length);
+});
+
+test('every name of the seeds fits on the roof as it is', () => {
+  for (const seed of seeds) expect(roofName(companyName(seed))).toBe(companyName(seed));
 });

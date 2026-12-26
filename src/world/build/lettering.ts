@@ -8,7 +8,7 @@ const GLYPHS: Record<string, string> = {
   X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
   0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111',
   4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001010010',
-  8: '111101111101111', 9: '111101111001111',
+  ' ': '00000', 8: '111101111101111', 9: '111101111001111',
 }; // prettier-ignore
 
 const HEIGHT = 5;
@@ -42,4 +42,29 @@ export function spell(word: string): { columns: number; letters: Letter[] } {
     return letter;
   });
   return { columns: left - 1, letters };
+}
+
+/** More letters than this are too small to read from the street. */
+const ROOF = 12;
+/** Letters that do not come apart into a plain one and an accent. */
+const PLAIN: Readonly<Record<string, string>> = { Đ: 'D', Ø: 'O', Ł: 'L', Æ: 'AE', Œ: 'OE' };
+
+/**
+ * What the sign says for a name: as many whole words as fit, in the plain capitals and digits that
+ * the sign maker has. A name with none of those gets the letters that every pull request here gets.
+ */
+export function roofName(name: string): string {
+  const words = name
+    .normalize('NFD')
+    .replace(/[\p{M}'’.]/gu, '')
+    .toUpperCase()
+    .replace(/[ĐØŁÆŒ]/g, (letter) => PLAIN[letter]!)
+    .split(/[^A-Z0-9]+/)
+    .filter((word) => word !== '');
+  let sign = (words.shift() ?? 'LGTM').slice(0, ROOF);
+  for (const word of words) {
+    if (sign.length + 1 + word.length > ROOF) break;
+    sign += ` ${word}`;
+  }
+  return sign;
 }

@@ -10,6 +10,7 @@ import {
 } from 'three';
 import { actFor, type Act, type Set as ActSet } from './acts';
 import { Blend } from './blend';
+import { roofName } from './build/lettering';
 import { drawCondition, drawMark, markPlace } from './build/marks';
 import { drawDesk, drawOutside, DESK_Y } from './build/outside';
 import { drawRooms } from './build/rooms';
@@ -157,7 +158,8 @@ function direct(
     set.mark = history.marks.find(({ id, kind }) => id === latest && kind !== 'repair') ?? null;
 
     const kit = new Kit(VIEWS);
-    drawCondition(kit, layout, look, history);
+    const name = roofName(state.name ?? layout.name);
+    drawCondition(kit, { ...layout, name }, look, history);
     for (const mark of history.marks) {
       if (mark !== set.mark) kit.at(...markPlace(layout, mark), () => drawMark(kit, layout, mark));
     }

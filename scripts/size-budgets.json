@@ -17,8 +17,8 @@
       "id": "first-screen",
       "name": "First screen: HTML, JS, CSS",
       "target": 30,
-      "limit": 104.2,
-      "note": "Measured 103.18 kB when CodeMirror was removed; it was 231.33 kB just before. It holds React and the puzzle content, with the diff of each puzzle that the build makes (about 24 kB together, 5 kB of it diffs). Each new puzzle adds about 0.9 kB here, until puzzle content is a file of its own. A pull request that adds puzzles may have to raise this limit, and must say so.",
+      "limit": 81.8,
+      "note": "Measured 81.06 kB when the puzzles got a file of their own and the bar, the world slot and the new intro arrived. Before that the group held the puzzles too: 103.18 kB, against 104.62 kB for both groups now.",
       "files": ["index.html", "favicon.svg"],
       "sources": ["index.html", "src/ui/"],
       "chunks": []
@@ -28,18 +28,20 @@
       "name": "Puzzle content, in its own file",
       "target": 30,
       "limit": 30,
+      "note": "Measured 23.56 kB when vite.config.ts gave the puzzles a file of their own, with the diff of each puzzle that the build makes. The page asks for it together with the first screen. Each new puzzle adds about 0.9 kB.",
       "files": [],
       "sources": ["src/puzzles/"],
-      "chunks": []
+      "chunks": ["puzzles"]
     },
     {
       "id": "interface-later",
       "name": "Interface, loaded afterwards",
       "target": 25,
       "limit": 25,
-      "note": "From docs/design/SPEC.md: the lanes, drawings, sound, outcomes and museum. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen.",
+      "note": "From docs/design/SPEC.md: the lanes, drawings, sound, outcomes and museum. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
       "files": [],
       "sources": [
+        "src/ui/shell/Company.tsx",
         "src/ui/lanes/",
         "src/ui/outcomes/",
         "src/ui/museum/",

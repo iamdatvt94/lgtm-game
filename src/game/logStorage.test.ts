@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bug, clean } from './fixtures';
 import { entriesOf, isSeed, serializeLog, withoutOldestInputs, type LogEntry } from './log';
-import { COPY_PREFIX, loadLog, LOG_KEY, recordDecisions } from './logStorage';
+import { COPY_PREFIX, loadLog, LOG_KEY, openLog, recordDecisions } from './logStorage';
 import { balance, INTRO, reduce, type Action, type Shift } from './shift';
 import { loadDaily, saveDaily } from './storage';
 
@@ -644,5 +644,35 @@ describe('practice', () => {
     saveDaily(practice, puzzles, tab().storage);
     loadDaily(puzzles, tab().storage);
     expect(values.get(LOG_KEY)).toBe(before);
+  });
+});
+
+describe('openLog', () => {
+  it('creates one company, and finds the same one again', () => {
+    const { storage } = browser().tab();
+    expect(openLog(storage, () => 7)).toEqual({ seed: 7, entries: [] });
+    expect(openLog(storage, () => 8)).toEqual({ seed: 7, entries: [] });
+    recordDecisions(finished(3), storage, () => 9);
+    const log = openLog(storage, () => 10);
+    expect(log.seed).toBe(7);
+    expect(log.entries).toHaveLength(4);
+  });
+
+  it('still gives a company when storage is blocked', () => {
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    expect(openLog(blocked, () => 7)).toEqual({ seed: 7, entries: [] });
+  });
+
+  it('keeps a save it cannot read aside, and leaves a newer one alone', () => {
+    const damaged = browser({ [LOG_KEY]: '{oops' }).tab().storage;
+    expect(openLog(damaged, () => 7).seed).toBe(7);
+    expect(damaged().getItem(`${COPY_PREFIX}1`)).toBe('{oops');
+
+    const text = JSON.stringify({ version: 2, seed: 3, entries: [] });
+    const newer = browser({ [LOG_KEY]: text }).tab().storage;
+    expect(openLog(newer, () => 7).seed).toBe(7);
+    expect(newer().getItem(LOG_KEY)).toBe(text);
   });
 });
