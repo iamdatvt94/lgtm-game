@@ -67,6 +67,7 @@ describe('parseArgs', () => {
     ['"\\u0041\\ud83d\\ude00\\\\u0041", "\\b\\f\\r"', ['A\u{1f600}\\u0041', '\b\f\r']],
     ['"é 日本 \u{1f600}", "2024-02-29"', ['é 日本 \u{1f600}', '2024-02-29']],
     ['"\\ud800"', ['\ud800']],
+    ['"\x7f\x85\u2028\u2029\u202e\ufeff", "\\u0000"', ['\x7f\x85\u2028\u2029\u202e\ufeff', '\0']],
     ['"// no", "/* no */", "<!-- no"', ['// no', '/* no */', '<!-- no']],
     ['[], [1, 2,], [[3], []],', [[], [1, 2], [[3], []]]],
     ['{}, { a: 1, "b c": [2], true: 3, }', [{}, { a: 1, 'b c': [2], true: 3 }]],
@@ -105,7 +106,7 @@ describe('parseArgs', () => {
     '"a\nb"',
     '"a\\\nb"',
     '"\ud800"',
-    '"\u2028"',
+    '"\x1f"',
     '"\0"',
     '`a`',
     '/a/',
@@ -170,6 +171,24 @@ describe('parseArgs', () => {
     expect(parseArgs('1,'.repeat(1_000))).toHaveLength(1_000);
     expect(parseArgs('1,'.repeat(1_001))).toBeNull();
     expect(parseArgs(`"${'\\'.repeat(1_997)}"`)).toBeNull();
+  });
+
+  it('reads every string that the sandbox writes', async () => {
+    const engine = reader();
+    await fc.assert(
+      fc.property(fc.string({ unit: 'binary', maxLength: 60 }), (text) => {
+        const canonical = engine.read(JSON.stringify(text))!;
+        expect(parseArgs(canonical)).toEqual([[text]]);
+      }),
+      { numRuns: 5_000, seed: SEED },
+    );
+    // Every character that needs no pair, in pieces that fit the limit on length.
+    for (let start = 0; start < 0x10000; start += 256) {
+      const codes = Array.from({ length: 256 }, (_, offset) => start + offset);
+      const text = String.fromCharCode(...codes);
+      expect(parseArgs(engine.read(JSON.stringify(text))!)).toEqual([[text]]);
+    }
+    engine.close();
   });
 
   const space = fc.constantFrom('', '', ' ', '\n', ' \t', '\r\n');
