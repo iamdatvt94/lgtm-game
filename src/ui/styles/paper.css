@@ -17,41 +17,7 @@
   min-width: 0;
 }
 
-.sheet.canary {
-  background: var(--yellow);
-  box-shadow: 4px 4px 0 var(--pink);
-}
-
-.sheet.pink {
-  background: var(--pink);
-  box-shadow: none;
-}
-
-.form-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--space-16);
-  padding-bottom: var(--space-8);
-  border-bottom: 2px solid var(--form);
-  color: var(--form);
-  font-size: var(--text-14);
-}
-
 .lead {
   max-width: 60ch;
   font-size: 1.0625rem;
-}
-
-.change {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-12);
-}
-
-.change b {
-  font-size: var(--text-28);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }

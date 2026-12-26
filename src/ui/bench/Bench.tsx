@@ -7,21 +7,18 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { createJudge } from '../../engine/client';
 import { formatChange, formatMoney } from '../../game/money';
 import { BLOCKED, MAX_MISSES, MISS, SHIPPED } from '../../game/rules';
 import type { Action } from '../../game/shift';
 import type { Puzzle } from '../../puzzles/types';
 import { useSettled } from '../useSettled';
-import { exampleOf, examine, recall, type Finding } from './examine';
-import { usePictures } from './pictures';
+import * as later from '../later';
 import { isStill, smoothly } from './smoothly';
-import { reduceBench, startOf } from './state';
+import { reduceBench, startOf, type BenchState } from './state';
 import { useDock } from './useDock';
 import { useWholePress } from './useWholePress';
-import { didOf, noteOf, spokenOf, triesLeft } from './words';
 
-const judge = createJudge();
+const triesLeft = (left: number) => `${left} ${left === 1 ? 'try' : 'tries'} left`;
 
 /** What just happened, for the sound. No cue comes before the screen shows the same. */
 export type Cue = 'press' | 'print' | 'match' | 'split' | 'stamp';
@@ -51,10 +48,19 @@ const STAMP_MS = 520;
 const PARTED_MS = 300;
 const SLOW_MS = 200;
 
+const PRICE = formatMoney(-MISS);
+
+const FAILED: BenchState['finding'] & {} = {
+  kind: 'failed',
+  note: 'The sandbox broke, not the code. No charge.',
+  reason: 'Run it again.',
+};
+
 export function Bench({ puzzle, tried, desk }: Props) {
   const [state, send] = useReducer(reduceBench, puzzle.exampleInput, startOf);
   const { input, phase, finding, known } = state;
-  const [pictures, dropPictures] = usePictures();
+  const [pictures, dropPictures] = later.pictures.use();
+  const [kit] = later.kit.use();
   const [isSlow, setSlow] = useState(false);
   const bench = useRef<HTMLElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -75,9 +81,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
     };
   });
 
-  useEffect(() => {
-    exampleOf(judge, puzzle).catch(() => {});
-  }, [puzzle]);
+  useEffect(() => kit?.sandbox.prepare(puzzle), [kit, puzzle]);
 
   // The field is gone after the last miss, and the focus would go with it.
   useEffect(() => {
@@ -104,14 +108,11 @@ export function Bench({ puzzle, tried, desk }: Props) {
   useEffect(() => {
     for (const key of tried) {
       if (Object.hasOwn(known, key)) continue;
-      recall(judge, puzzle, key).then(
-        (result) => result && send({ type: 'recall', key, result }),
-        () => {},
-      );
+      kit?.sandbox.recall(puzzle, key).then((clue) => clue && send({ type: 'recall', key, clue }));
     }
     // A miss of this visit is known before it is in the list.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [tried.length]);
+  }, [kit, tried.length]);
 
   const run = async (event: FormEvent) => {
     event.preventDefault();
@@ -119,14 +120,12 @@ export function Bench({ puzzle, tried, desk }: Props) {
     send({ type: 'run' });
     desk.onProbe();
     desk.onCue?.('press');
-    let found: Finding | { kind: 'failed' };
-    try {
-      found = await examine(judge, puzzle, input, () => latest.current.tried);
-    } catch {
-      // A worker that failed to load keeps failing, so the next run gets a new one.
-      judge.dispose();
-      found = { kind: 'failed' };
-    }
+    const found = await later.kit
+      .get()
+      .then(({ sandbox }) =>
+        sandbox.examine({ puzzle, input, tried: () => latest.current.tried, price: PRICE }),
+      )
+      .catch(() => FAILED);
     // Another tab has decided this request in the meantime.
     if (!latest.current.isHere) return;
     // Saved now, so that a reload during the print neither loses nor repeats it.
@@ -173,11 +172,18 @@ export function Bench({ puzzle, tried, desk }: Props) {
   };
 
   const edit = (text: string) => send({ type: 'edit', input: text });
+  const pick = (old: string) => {
+    edit(old);
+    field.current?.focus();
+  };
   const isPrinting = phase === 'printing';
   const result = finding && 'result' in finding ? finding.result : null;
-  const note = finding && !isPrinting ? noteOf(finding) : null;
-  const did = note && result?.kind === 'same' ? didOf(result.expected) : null;
-  const changed = did && finding && 'comparison' in finding && finding.comparison.mutation;
+  const told = isPrinting ? null : finding;
+  const match = told && 'did' in told ? told : null;
+  let spoken = isSlow ? 'Running both versions…' : '';
+  if (match)
+    spoken = match.spoken + (match.kind === 'missed' && left ? ` ${triesLeft(left)}.` : '');
+  else if (told) spoken = `${told.note} ${'reason' in told ? told.reason : ''}`;
   const drawing = pictures?.drawingOf(puzzle.id);
   const classes = [
     'bench',
@@ -238,8 +244,8 @@ export function Bench({ puzzle, tried, desk }: Props) {
           >
             Run
             <small id="cost">
-              <span className="wide">A miss costs {formatMoney(-MISS)}. </span>
-              <span className="narrow">Miss {formatChange(MISS)} </span>
+              <span className="wide">A miss costs {PRICE}. </span>
+              <span className="narrow">Miss −{PRICE} </span>
               {triesLeft(left)}
             </small>
           </button>
@@ -264,49 +270,23 @@ export function Bench({ puzzle, tried, desk }: Props) {
       )}
       <div className="note">
         {isSlow && <p>Running both versions…</p>}
-        {note && (
+        {told && (
           <p>
-            <b>{note[0]}</b> {note[1]}
+            <b>{told.note}</b> {'reason' in told && told.reason}
           </p>
         )}
-        {did && (
-          <p className="full">
-            Both versions {did[0]} <code>{did[1]}</code>
-            {changed && (
-              <>
-                {' '}
-                and left the input as <code>{changed.expected}</code>
-              </>
-            )}
-          </p>
-        )}
+        {match && kit && <kit.Full match={match} />}
       </div>
-      {tried.length > 0 && (
-        <ul className="clues" aria-label="Your clues">
-          {tried.toReversed().map((key) => {
-            const clue = Object.hasOwn(known, key) ? known[key] : undefined;
-            const pick = () => {
-              if (isLocked || left === 0) return;
-              edit(clue?.input ?? key);
-              field.current?.focus();
-            };
-            return (
-              <li key={key}>
-                <button
-                  type="button"
-                  title={left > 0 ? 'Edit this input again' : undefined}
-                  aria-disabled={isLocked || left === 0}
-                  onClick={pick}
-                >
-                  <span>{key}</span> {clue && <span>both {didOf(clue.expected).join(' ')}</span>}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      {kit && tried.length > 0 && (
+        <kit.Clues
+          tried={tried}
+          known={known}
+          isLocked={isLocked}
+          onPick={left ? pick : undefined}
+        />
       )}
       <div className="decide">
-        <h2 ref={decision} tabIndex={-1}>
+        <h2 ref={decision} tabIndex={-1} className={left > 0 ? 'sr' : undefined}>
           {left > 0 ? 'Or decide now' : 'No tries left. Approve it or block it.'}
         </h2>
         <button
@@ -330,7 +310,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
         </button>
       </div>
       <p className="sr" role="status">
-        {isSlow ? 'Running both versions…' : note && finding ? spokenOf(finding, left) : ''}
+        {spoken}
       </p>
     </section>
   );

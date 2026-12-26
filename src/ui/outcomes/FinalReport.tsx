@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { formatChange, formatMoney } from '../game/money';
-import { MISS, STARTING_BALANCE } from '../game/rules';
-import { shareText } from '../game/share';
-import { balance, totalChange, type Shift } from '../game/shift';
-import { useFocusOnMount } from './useFocusOnMount';
-import { describeVerdict } from './verdicts';
+import { formatChange, formatMoney } from '../../game/money';
+import { MISS, STARTING_BALANCE } from '../../game/rules';
+import { shareText } from '../../game/share';
+import { balance, totalChange, type Shift } from '../../game/shift';
+import { useFocusOnMount } from '../useFocusOnMount';
+import { describeVerdict } from '../verdicts';
 
 interface Props {
   shift: Shift;

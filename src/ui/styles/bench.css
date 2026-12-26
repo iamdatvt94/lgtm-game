@@ -14,8 +14,7 @@
   font-family: var(--display);
 }
 
-.bench > *,
-.bench li {
+.bench > * {
   min-width: 0;
 }
 
@@ -139,6 +138,41 @@
   min-height: 1.5rem;
 }
 
+.decide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--machine-line);
+}
+
+.decide h2 {
+  grid-column: 1 / -1;
+  font-size: var(--text-16);
+}
+
+.decide button {
+  cursor: progress;
+}
+
+.running .run {
+  opacity: 0.7;
+}
+
+/* Room for the lanes from the start, so that nothing moves when they arrive or part. */
+.copies {
+  min-height: 7.5rem;
+}
+
+.plain .copies,
+.plain .drawn-input {
+  display: none;
+}
+
+.note {
+  min-height: 1.5rem;
+}
+
 .note code {
   color: var(--quiet-on-desk);
 }
@@ -231,25 +265,6 @@
   background: #dfe9e2;
 }
 
-/* Approve stamps the part of the request that is on the screen. */
-.approval {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.approval .stamp {
-  position: sticky;
-  top: 40vh;
-  width: fit-content;
-  margin: 7rem var(--space-24) 0 auto;
-  padding: var(--space-12) 1.6rem var(--space-8);
-  border-radius: 3px;
-  background: var(--paper);
-  font: 700 var(--text-44) / 1.1 var(--display);
-  rotate: -6deg;
-}
-
 /* Beside the request: everything in one column that stays in view */
 @media (min-width: 1100px) {
   .bench {
@@ -323,11 +338,6 @@
 
   .note {
     grid-area: note;
-  }
-
-  .clues {
-    grid-area: clues;
-    align-content: start;
   }
 
   .decide {
@@ -441,36 +451,9 @@
     display: none;
   }
 
-  /* One row that scrolls sideways, so that the clues do not push the code away. */
-  .clues {
-    display: flex;
-    overflow-x: auto;
-  }
-
-  .clues li {
-    flex: none;
-    max-width: 72%;
-  }
-
-  .bench .clues button {
-    display: block;
-    min-height: 2.75rem;
-    padding: var(--space-4) 10px;
-  }
-
-  .clues span {
-    display: block;
-  }
-
   /* The keyboard is open: the rest of the screen belongs to the code. */
-  .typing :is(.clues, .decide) {
+  .typing .decide {
     display: none;
-  }
-
-  .approval .stamp {
-    top: 30vh;
-    margin-right: var(--space-12);
-    font-size: min(var(--text-28), 9vw);
   }
 }
 
@@ -482,48 +465,5 @@
 
   .run {
     transition: translate var(--time-press);
-  }
-
-  .approval .stamp {
-    animation: land var(--time-stamp) var(--ease-land) both;
-  }
-
-  @keyframes land {
-    from {
-      opacity: 0;
-      rotate: -11deg;
-      scale: 1.7;
-    }
-
-    45% {
-      opacity: 1;
-    }
-  }
-
-  /* The bench becomes the slip with the result. Everything else changes at once. */
-  .bench,
-  .slip {
-    view-transition-name: bench;
-  }
-
-  ::view-transition-group(bench) {
-    overflow: clip;
-    animation-duration: var(--time-morph);
-  }
-
-  ::view-transition-old(bench),
-  ::view-transition-new(bench) {
-    height: 100%;
-    animation-duration: var(--time-morph);
-    object-fit: none;
-    object-position: top;
-  }
-
-  ::view-transition-old(root) {
-    display: none;
-  }
-
-  ::view-transition-new(root) {
-    animation: none;
   }
 }

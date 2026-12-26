@@ -1,13 +1,13 @@
-import type { Compared, Finding } from './examine';
+import type { Clue, Finding } from './sandbox';
 
 export interface BenchState {
   input: string;
   /** Only `ready` takes a press. `leaving` ends with another screen. */
   phase: 'ready' | 'running' | 'printing' | 'leaving';
   /** The last run. What it found is a secret until `phase` is no longer `printing`. */
-  finding: Finding | { kind: 'failed' } | null;
-  /** What earlier inputs returned, by the text that the shift keeps of them. */
-  known: Readonly<Record<string, Compared>>;
+  finding: Finding | { kind: 'failed'; note: string; reason: string } | null;
+  /** What earlier inputs did, by the text that the shift keeps of them. */
+  known: Readonly<Record<string, Clue>>;
 }
 
 export type BenchAction =
@@ -17,7 +17,7 @@ export type BenchAction =
   /** The lanes have shown the result, or never will. */
   | { type: 'shown' }
   | { type: 'decide' }
-  | { type: 'recall'; key: string; result: Compared };
+  | { type: 'recall'; key: string; clue: Clue };
 
 export const startOf = (input: string): BenchState => ({
   input,
@@ -38,12 +38,10 @@ export function reduceBench(state: BenchState, action: BenchAction): BenchState 
       if (phase !== 'running') return state;
       const { finding: found } = action;
       if (!('result' in found)) return { ...state, phase: 'ready', finding: found };
-      return {
-        ...state,
-        phase: 'printing',
-        finding: found,
-        known: { ...known, [found.comparison.input]: found.result },
-      };
+      const next: BenchState = { ...state, phase: 'printing', finding: found };
+      if (found.kind === 'broken') return next;
+      const clue = { input: found.result.input, did: found.did };
+      return { ...next, known: { ...known, [found.comparison.input]: clue } };
     }
     case 'shown':
       if (phase !== 'printing') return state;
@@ -51,6 +49,6 @@ export function reduceBench(state: BenchState, action: BenchAction): BenchState 
     case 'decide':
       return phase === 'ready' ? { ...state, phase: 'leaving' } : state;
     case 'recall':
-      return { ...state, known: { [action.key]: action.result, ...known } };
+      return { ...state, known: { [action.key]: action.clue, ...known } };
   }
 }

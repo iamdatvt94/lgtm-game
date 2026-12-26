@@ -8,9 +8,9 @@ import { currentIndex, INTRO, reduce, type Action, type GameState } from '../gam
 import { loadDaily, saveDaily } from '../game/storage';
 import { puzzles } from '../puzzles';
 import { companyName } from '../world/name';
-import { FinalReport } from './FinalReport';
 import { Intro } from './Intro';
-import { loadPictures } from './bench/pictures';
+import { outcomes, pictures } from './later';
+import { PlainReport } from './Plain';
 import { ReviewDesk } from './ReviewDesk';
 import { Bar } from './shell/Bar';
 import type { Screen } from './shell/facts';
@@ -65,7 +65,8 @@ export function App() {
 
   const [probes, setProbes] = useState(0);
   // The first screen is complete without them, and the first run is better with them.
-  useEffect(() => void loadPictures().catch(() => {}), []);
+  useEffect(() => void pictures.get().catch(() => {}), []);
+  const [results] = outcomes.use();
 
   // A decision is saved at once, but the page must not tell it before the lanes or the stamp do. Until
   // then every part of the page shows how things were.
@@ -111,17 +112,10 @@ export function App() {
       />
       {shift.status === 'intro' ? (
         <Intro company={company} onRename={rename} onStart={startDaily} />
-      ) : shift.status === 'finished' ? (
-        <FinalReport
-          key={practising ? 'practice' : 'daily'}
-          shift={shift}
-          poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
-          onPractice={startPractice}
-          onLeavePractice={() => dispatchPractice({ type: 'leave' })}
-        />
-      ) : (
+      ) : shift.status !== 'finished' ? (
         <ReviewDesk
           shift={shift}
+          results={results}
           dispatch={dispatch}
           commit={(action) => {
             setHeld(latest.current);
@@ -130,6 +124,16 @@ export function App() {
           reveal={() => setHeld(null)}
           onProbe={() => setProbes((count) => count + 1)}
         />
+      ) : results ? (
+        <results.FinalReport
+          key={practising ? 'practice' : 'daily'}
+          shift={shift}
+          poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
+          onPractice={startPractice}
+          onLeavePractice={() => dispatchPractice({ type: 'leave' })}
+        />
+      ) : (
+        results === null && <PlainReport />
       )}
     </>
   );

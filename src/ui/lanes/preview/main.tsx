@@ -4,6 +4,7 @@ import { drawInput, parseArgs } from '../../../drawings';
 import { Lanes, Sketch, type LanesProps } from '..';
 import { SCENARIOS, type Scenario } from './scenarios';
 import '../../styles/base.css';
+import '../lanes.css';
 import './preview.css';
 
 /**

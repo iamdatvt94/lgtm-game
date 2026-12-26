@@ -1,0 +1,82 @@
+/* What a run left behind. Loaded with the sandbox. */
+
+.note code {
+  color: var(--quiet-on-desk);
+}
+
+/* The picture shows the whole result, unless it says that a part is cut. */
+.bench:has(.lanes:not([data-cut])) .full {
+  display: none;
+}
+
+.clues {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bench .clues :is(button, p) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 2.125rem;
+  padding: 0.375rem var(--space-12);
+  border: solid var(--form);
+  border-width: 0 0 0 5px;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--form);
+  font: var(--text-14) / 1.35 var(--mono);
+  text-align: left;
+}
+
+.bench .clues button:hover {
+  background: #fff;
+}
+
+.clues span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clues span:first-child {
+  color: var(--ink);
+}
+
+@media (max-width: 1099.98px) {
+  .clues {
+    grid-area: clues;
+  }
+}
+
+/* One row that scrolls sideways, so that the clues do not push the code away. */
+@media (max-width: 699.98px) {
+  .clues {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .clues li {
+    flex: none;
+    max-width: 72%;
+  }
+
+  .bench .clues :is(button, p) {
+    display: block;
+    min-height: 2.75rem;
+    padding: var(--space-4) 10px;
+  }
+
+  .clues span {
+    display: block;
+  }
+
+  .typing .clues {
+    display: none;
+  }
+}
