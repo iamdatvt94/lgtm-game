@@ -192,6 +192,7 @@ describe('judge', () => {
     ['a regular expression that looks like a comment', `/[/*]/, ${'['.repeat(60)} /* */`],
     ['an HTML comment that looks like a string', `<!-- "\n${'['.repeat(60)} "`],
     ['an HTML comment after a block comment', `/* */ --> "\n${'['.repeat(60)} "`],
+    ['a rare line break that ends a comment', `//\u2028/"/, ${'['.repeat(60)}${']'.repeat(60)}//"`],
     ['a template that looks like a string', `\`"\`, ${'['.repeat(60)} "`],
     ['closing brackets in regular expressions', String.raw`[/\)/, `.repeat(60)],
     ['a division', `1 / 2, ${'[1], '.repeat(60)}`],
