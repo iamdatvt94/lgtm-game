@@ -4,14 +4,17 @@ import type { World, WorldOptions } from './types';
 
 export type { Outcome, World, WorldDecision, WorldEvent, WorldOptions, WorldState } from './types';
 
-/** Throws if the browser cannot give the canvas a WebGL 2 context. */
+/**
+ * Throws if the browser cannot give the canvas a WebGL 2 context. The first picture appears once the
+ * shaders are compiled; the world may be used, or disposed of, before that.
+ */
 export function createWorld(
   canvas: HTMLCanvasElement,
   { state, reducedMotion, onLost }: WorldOptions,
 ): World {
   canvas.setAttribute('aria-hidden', 'true');
   const stage = createStage(canvas, state, reducedMotion);
-  const ticker = createTicker(canvas, (now) => {
+  const ticker = createTicker(canvas, stage.prepare(), (now) => {
     if (stage.draw(now)) return 'busy';
     return reducedMotion ? 'still' : 'idle';
   });

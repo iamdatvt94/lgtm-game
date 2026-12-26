@@ -71,3 +71,46 @@ test('events and then the state show the same picture as the state alone', async
   expect(gpu).toMatch(/swiftshader/i);
   expect(different).toEqual([]);
 });
+
+test('a world used before its shaders are ready ends in the right picture', async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const { canvas, createWorld, scenarios, events, after } = window.preview;
+    const start = { ...scenarios['day-1'], seed: 3 };
+    const next = after(start, events['shipped-bug']);
+    const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
+    const create = (state: typeof next) =>
+      createWorld(canvas, { state, reducedMotion: true, onLost() {} });
+    const picture = async (world: ReturnType<typeof create>) => {
+      const before = window.preview.drawn;
+      while (window.preview.drawn === before) await wait(20);
+      // The browser takes a picture away once it is shown, so read one in the frame that draws it.
+      world.resize();
+      await new Promise(requestAnimationFrame);
+      return canvas.toDataURL();
+    };
+
+    const shown = create(next);
+    const alone = await picture(shown);
+    const blank = document.createElement('canvas');
+    blank.width = canvas.width;
+    blank.height = canvas.height;
+    const empty = alone === blank.toDataURL();
+    shown.dispose();
+
+    const told = create({ ...start, seed: 4 });
+    told.setState(start);
+    told.apply(events['shipped-bug']);
+    const early = await picture(told);
+    const drawn = window.preview.drawn;
+    await wait(300);
+    const more = window.preview.drawn - drawn;
+    told.dispose();
+
+    const gone = window.preview.drawn;
+    create(start).dispose();
+    await wait(500);
+    return { same: early === alone, empty, more, late: window.preview.drawn - gone };
+  });
+  expect(result).toEqual({ same: true, empty: false, more: 0, late: 0 });
+});

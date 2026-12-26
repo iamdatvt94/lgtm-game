@@ -200,6 +200,13 @@ export function createStage(
     renderer,
     resize,
 
+    /** Compiles the shaders without blocking the page, as the first drawing would. */
+    async prepare(): Promise<void> {
+      // Without this extension there is nothing to wait for, and Three.js would log a warning.
+      if (!renderer.getContext().getExtension('KHR_parallel_shader_compile')) return;
+      await renderer.compileAsync(set.scene, set.camera);
+    },
+
     /** Whether anything changed. */
     setState(next: WorldState): boolean {
       if (same(state, next)) return false;

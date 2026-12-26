@@ -9,6 +9,8 @@ export const test = base.extend<{ problems: string[] }>({
       const problems: string[] = [];
       page.on('pageerror', (error) => problems.push(error.message));
       page.on('console', (message) => {
+        // Tests read pixels back, and some drivers call that slow.
+        if (/GPU stall due to ReadPixels/.test(message.text())) return;
         if (['error', 'warning'].includes(message.type())) problems.push(message.text());
       });
       page.on('request', (request) => {
