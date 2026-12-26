@@ -2,13 +2,16 @@
   "about": [
     "Who may import what. `pnpm check:imports` reads this file and fails when a file breaks a rule.",
     "The rules come from the table in AGENTS.md and from 'Imports, checked in CI' in docs/ARCHITECTURE.md.",
-    "A zone is a folder or a file. A file may always import files of its own zone.",
+    "A zone is a folder, a file, or a pattern in which `*` stands for one name. When two zones cover a file, the longer path wins.",
+    "A file may always import files of its own zone. The files of a pattern zone are single files and share nothing.",
     "`mayImport` lists what else it may import. `how` is one of:",
     "  any (the default), types (only `import type`), types-or-dynamic (`import type` or `import()`), none.",
     "When two entries match, the longer `from` wins. `in: tests` limits an entry to test files.",
-    "`packages` lists the npm packages a zone may use. `*` means any package, `node:*` means the modules built into Node.",
+    "`importedOnlyBy` names the only zones whose code may import a zone. Tests are not held to it.",
+    "`packages` lists the npm packages a zone may use. `*` means every package that package.json names, and the modules built into Node. `node:*` means only the latter.",
     "A zone whose folder does not exist yet simply has nothing to check.",
-    "A file under `everyFileNeedsARule` that is in no zone fails, so a new folder cannot arrive without a rule."
+    "A file under `everyFileNeedsARule` that is in no zone fails, so a new folder cannot arrive without a rule.",
+    "`skipFolders` are left out at the top of the project only."
   ],
   "sourceExtensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
   "skipFolders": [".git", "node_modules", "dist", "coverage", "test-results", "playwright-report"],
@@ -35,8 +38,15 @@
     {
       "name": "src/puzzles",
       "paths": ["src/puzzles"],
-      "mayImport": [{ "from": "src/engine", "in": "tests" }, { "from": "src/drawings" }],
+      "mayImport": [{ "from": "src/engine", "in": "tests" }],
       "packages": []
+    },
+    {
+      "name": "src/puzzles/*/drawing.ts",
+      "paths": ["src/puzzles/*/drawing.ts"],
+      "mayImport": [{ "from": "src/drawings" }],
+      "packages": [],
+      "importedOnlyBy": ["src/ui"]
     },
     {
       "name": "src/game",
@@ -47,7 +57,11 @@
     {
       "name": "src/ui",
       "paths": ["src/ui"],
-      "mayImport": [{ "from": "src" }, { "from": "src/world", "how": "types-or-dynamic" }],
+      "mayImport": [
+        { "from": "src" },
+        { "from": "src/world", "how": "types-or-dynamic" },
+        { "from": "src/world/name.ts" }
+      ],
       "packages": "*"
     },
     {
@@ -59,10 +73,7 @@
     {
       "name": "src/drawings",
       "paths": ["src/drawings"],
-      "mayImport": [
-        { "from": "src", "how": "types" },
-        { "from": "src/world", "how": "none" }
-      ],
+      "mayImport": [],
       "packages": []
     },
     {
