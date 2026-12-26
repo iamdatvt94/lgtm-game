@@ -22,8 +22,8 @@ const accepts = `function accepts(...args) {
   if (typeof text !== "string" || text.length > 80 || !isPrintable(text)) {
     return "text must be a string of 0 to 80 printable ASCII characters.";
   }
-  if (typeof term !== "string" || term.length < 1 || term.length > 20 || !isPrintable(term)) {
-    return "term must be a string of 1 to 20 printable ASCII characters.";
+  if (typeof term !== "string" || term.length < 1 || term.length > 6 || !isPrintable(term)) {
+    return "term must be a string of 1 to 6 printable ASCII characters.";
   }
   return true;
 }`;
@@ -34,7 +34,7 @@ export const matchCount: Puzzle = {
   agent: 'Greppy',
   spec: `Counts how many times a search term appears in a line of text. The number is shown next to each search result.
 
-- text is 0 to 80 characters long and term is 1 to 20 characters long. Both hold only printable ASCII characters (codes 32 to 126, from the space to ~).
+- text is 0 to 80 characters long and term is 1 to 6 characters long. Both hold only printable ASCII characters (codes 32 to 126, from the space to ~).
 - Only exact copies of term count. Upper and lower case letters are different.
 - Matches are found from left to right and do not overlap: after a match, the search goes on right behind it. So "aa" is found 2 times in "aaaaa".`,
   message:

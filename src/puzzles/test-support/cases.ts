@@ -52,7 +52,15 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   },
 
   'badge-initials': {
-    args: fc.tuple(fc.oneof(stringOf('abYZ ', 40), stringOf(`${LETTERS} `, 40))),
+    args: fc.tuple(
+      fc.oneof(
+        stringOf('abYZ ', 40),
+        stringOf(`${LETTERS} `, 40),
+        // The longest name allowed, up to the largest number of words that fits in it.
+        stringOf('ab ', 40, 40),
+        fc.constantFrom('a '.repeat(20), ' a'.repeat(20), 'a'.repeat(40), ' '.repeat(40)),
+      ),
+    ),
     // Picks every letter that has no letter in front of it, without cutting the name into words.
     oracle: (name: string) => (name.match(/\b[a-z]/gi) ?? []).join('').toUpperCase(),
   },
@@ -77,8 +85,11 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   'match-count': {
     args: fc.oneof(
       fc.tuple(stringOf('ab', 80), stringOf('ab', 3, 1)),
-      fc.tuple(stringOf('abB ', 80), stringOf('abB ', 20, 1)),
-      fc.tuple(stringOf(PRINTABLE, 80), stringOf(PRINTABLE, 20, 1)),
+      fc.tuple(stringOf('abB ', 80), stringOf('abB ', 6, 1)),
+      fc.tuple(stringOf(PRINTABLE, 80), stringOf(PRINTABLE, 6, 1)),
+      // The longest text allowed, with the shortest and the longest term.
+      fc.tuple(stringOf('ab', 80, 80), fc.oneof(stringOf('ab', 1, 1), stringOf('ab', 6, 6))),
+      fc.tuple(fc.constant('a'.repeat(80)), fc.constantFrom('a', 'a'.repeat(6))),
     ),
     // Cutting the text at every match leaves one piece more than there are matches.
     oracle: (text: string, term: string) => text.split(term).length - 1,
@@ -111,6 +122,14 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
           .tuple(stringOf('abZ -~', 12), fc.array(stringOf('abZ -~', 8), { maxLength: 10 }))
           .map(([stem, endings]) => endings.map((ending) => stem + ending)),
         fc.array(stringOf(PRINTABLE, 20), { maxLength: 10 }),
+        // The largest list allowed: 10 names of 20 characters, alike up to the last two or not at all.
+        fc
+          .tuple(
+            stringOf('abZ -~', 18, 18),
+            fc.array(stringOf('ab', 2, 2), { minLength: 10, maxLength: 10 }),
+          )
+          .map(([stem, endings]) => endings.map((ending) => stem + ending)),
+        fc.array(stringOf(PRINTABLE, 20, 20), { minLength: 10, maxLength: 10 }),
       ),
     ),
     // Walks along the first name for as long as every name has the same character there.

@@ -36,7 +36,7 @@ export const outsideSpec: Partial<Record<string, readonly string[]>> = {
   'match-count': [
     '"a".repeat(81), "a"',
     '"abc", ""',
-    '"abc", "a".repeat(21)',
+    '"abc", "a".repeat(7)',
     '"a\\x1fb", "a"',
     '"a\\x7fb", "a"',
     '"caf\\u00e9", "a"',
