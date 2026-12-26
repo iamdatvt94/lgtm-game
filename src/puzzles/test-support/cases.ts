@@ -114,6 +114,18 @@ const permissionSet = fc.oneof(
   fc.constantFrom(254, 253, 251, 247, 239, 223, 191, 127),
 );
 
+/**
+ * Sorted lists. A short range gives many equal readings, the full range covers the limits, and
+ * the last kind is always as long as the spec allows.
+ */
+const sortedReadings = fc
+  .oneof(
+    fc.array(fc.integer({ min: 0, max: 6 }), { maxLength: 20 }),
+    fc.array(int(0, 1000, 1, 999), { maxLength: 20 }),
+    fc.array(int(0, 1000, 1, 999), { minLength: 20, maxLength: 20 }),
+  )
+  .map((readings) => readings.sort((a, b) => a - b));
+
 /** Keyed by puzzle id. Required for every `clean` puzzle, recommended for the others. */
 export const fuzzCases: Partial<Record<string, FuzzCase>> = {
   'shipping-fee': {
@@ -346,5 +358,75 @@ export const fuzzCases: Partial<Record<string, FuzzCase>> = {
         'owner invite',
         'owner close_workspace',
       ]).has(`${role} ${action}`),
+  },
+
+  'closest-departures': {
+    args: fc.tuple(
+      fc.oneof(
+        fc.array(fc.integer({ min: 0, max: 30 }), { minLength: 2, maxLength: 20 }),
+        fc.array(int(0, 1439, 9, 10, 99, 100, 999, 1000), { minLength: 2, maxLength: 20 }),
+        fc.array(fc.integer({ min: 0, max: 1439 }), { minLength: 20, maxLength: 20 }),
+      ),
+    ),
+    // Marks every minute with a bus, then measures from each marked minute to the one before it.
+    oracle: (departures: number[]) => {
+      const buses = new Map<number, number>();
+      for (const minute of departures) buses.set(minute, (buses.get(minute) ?? 0) + 1);
+      let smallest = Infinity;
+      let previous = -Infinity;
+      for (let minute = 0; minute < 1440; minute++) {
+        const count = buses.get(minute) ?? 0;
+        if (count > 1) return 0;
+        if (count === 1) {
+          smallest = Math.min(smallest, minute - previous);
+          previous = minute;
+        }
+      }
+      return smallest;
+    },
+  },
+
+  'leaderboard-page': {
+    args: fc.tuple(
+      fc.oneof(
+        fc.array(fc.integer({ min: 0, max: 12 }), { maxLength: 30 }),
+        fc.array(int(0, 9999, 1, 9, 10, 99, 100), { maxLength: 30 }),
+        fc.array(fc.integer({ min: 0, max: 9999 }), { minLength: 30, maxLength: 30 }),
+      ),
+      int(1, 10, 2, 3),
+      int(1, 10, 2, 3),
+    ),
+    // Hands out the rows one rank at a time, always taking the best score that is left.
+    oracle: (scores: number[], page: number, pageSize: number) => {
+      const left = [...scores];
+      const rows: number[] = [];
+      for (let rank = 0; rank < page * pageSize && left.length > 0; rank++) {
+        const best = Math.max(...left);
+        left.splice(left.indexOf(best), 1);
+        if (rank >= (page - 1) * pageSize) rows.push(best);
+      }
+      return rows;
+    },
+  },
+
+  'sorted-insert': {
+    args: fc
+      .tuple(
+        sortedReadings,
+        int(0, 1000, 1, 999),
+        fc.nat(),
+        fc.constantFrom(-1, 0, 1),
+        fc.boolean(),
+      )
+      .map(([readings, anywhere, pick, nudge, near]) => {
+        // Half of the values sit on a reading or right next to one.
+        const reading = readings[pick % Math.max(readings.length, 1)];
+        const value =
+          near && reading !== undefined ? Math.min(1000, Math.max(0, reading + nudge)) : anywhere;
+        return [readings, value];
+      }),
+    // The insert position is the number of readings that have to stay in front of the value.
+    oracle: (readings: number[], value: number) =>
+      readings.filter((reading) => reading < value).length,
   },
 };

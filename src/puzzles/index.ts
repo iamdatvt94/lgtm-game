@@ -1,8 +1,10 @@
 import { basketDiscount } from './basket-discount';
+import { closestDepartures } from './closest-departures';
 import { dayOfYear } from './day-of-year';
 import { fewestBoxes } from './fewest-boxes';
 import { invoicePaid } from './invoice-paid';
 import { jobStart } from './job-start';
+import { leaderboardPage } from './leaderboard-page';
 import { locationCount } from './location-count';
 import { maintenanceWindows } from './maintenance-windows';
 import { nextSlot } from './next-slot';
@@ -12,6 +14,7 @@ import { rateLimit } from './rate-limit';
 import { roleTable } from './role-table';
 import { seatPricing } from './seat-pricing';
 import { shippingFee } from './shipping-fee';
+import { sortedInsert } from './sorted-insert';
 import { splitBill } from './split-bill';
 import type { Puzzle } from './types';
 import { userSettings } from './user-settings';
@@ -23,13 +26,16 @@ export const puzzles: readonly Puzzle[] = [
   jobStart,
   seatPricing,
   quietHours,
+  closestDepartures,
   permissionFlags,
   nextSlot,
   locationCount,
+  sortedInsert,
   userSettings,
   dayOfYear,
   splitBill,
   worstDip,
+  leaderboardPage,
   basketDiscount,
   roleTable,
   invoicePaid,
