@@ -85,7 +85,8 @@ test('an act that interrupts another starts from the picture on screen', async (
     copy.width = canvas.width;
     copy.height = canvas.height;
     const context = copy.getContext('2d', { willReadFrequently: true })!;
-    const stage = createStage(canvas, { ...scenarios['day-7'], seed: 8 }, false);
+    const start = { ...scenarios['day-7'], seed: 8 };
+    const stage = createStage(canvas, start, false);
     const picture = (now: number) => {
       for (let frame = 0; frame < 4; frame++) stage.draw(now);
       context.drawImage(canvas, 0, 0);
@@ -93,17 +94,54 @@ test('an act that interrupts another starts from the picture on screen', async (
     };
     const changed = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
       a.filter((value, index) => Math.abs(value - b[index]!) > 24).length;
-    stage.apply(events.caught, 0);
-    const before = picture(0.8);
-    stage.apply(events.miss, 0.8);
-    const first = changed(before, picture(0.8));
-    const later = changed(before, picture(1.1));
+    const acts = [['caught', 0.8], ['blocked', 1], ['shipped-bug', 1.3], ['shipped-clean', 0.9]] as const; // prettier-ignore
+    const seen = acts.map(([name, at]) => {
+      stage.setState(start);
+      picture(0);
+      stage.apply(events[name], 0);
+      const before = picture(at);
+      stage.apply(events.miss, at);
+      const first = changed(before, picture(at));
+      const later = changed(before, picture(at + 0.3));
+      return { name, first, later };
+    });
     stage.dispose();
-    return { first, later };
+    return seen;
   });
   console.log('interrupted', JSON.stringify(moved));
-  expect(moved.later).toBeGreaterThan(1000);
-  expect(moved.first).toBeLessThan(moved.later / 20);
+  for (const { first, later } of moved) {
+    expect(later).toBeGreaterThan(1000);
+    expect(first).toBeLessThan(later / 20);
+  }
+});
+
+test('paper and smoke in the air shrink away when another act interrupts', async ({ page }) => {
+  await open(page);
+  const seen = await page.evaluate(() => {
+    const { canvas, createStage, scenarios, events } = window.preview;
+    return Object.entries({ blocked: 1, 'shipped-bug': 1.3, 'shipped-clean': 0.9 } as const).map(
+      ([name, at]) => {
+        const start = { ...scenarios['day-7'], seed: 8 };
+        const stage = createStage(canvas, start, false);
+        const triangles = (now: number) => {
+          stage.draw(now);
+          return stage.renderer.info.render.triangles;
+        };
+        triangles(0);
+        stage.apply(events[name as 'blocked'], 0);
+        const before = triangles(at);
+        stage.apply(events.probing, at);
+        const [first, during, after] = [0, 0.1, 0.16].map((age) => triangles(at + age));
+        stage.dispose();
+        return { name, before, first, during, after };
+      },
+    );
+  });
+  console.log('in the air', JSON.stringify(seen));
+  for (const { before, first, during, after } of seen) {
+    expect(first).toBe(before);
+    expect(during).toBeGreaterThan(after!);
+  }
 });
 
 test('the ends of a very wide strip are the colour of the page', async ({ page }) => {
