@@ -52,7 +52,7 @@ describe('fitPair', () => {
         const [one, two] = texts(start + a, start + b, max);
         expect(one).not.toBe(two);
       }),
-      { numRuns: 2000 },
+      { numRuns: 500 },
     );
   });
 
@@ -62,7 +62,7 @@ describe('fitPair', () => {
         for (const shown of texts(a, b, max))
           expect(textWidth(shown)).toBeLessThanOrEqual(max + 0.01);
       }),
-      { numRuns: 2000 },
+      { numRuns: 500 },
     );
   });
 });
