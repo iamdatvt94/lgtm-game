@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 async function idling(ready: Promise<unknown> = Promise.resolve()) {
-  const draw = vi.fn((_: number): Pace => 'idle');
+  const draw = vi.fn<(seconds: number) => Pace>(() => 'idle');
   const ticker = createTicker({} as HTMLCanvasElement, ready, draw);
   /** Frames drawn in this many milliseconds. */
   const during = async (time: number) => {
