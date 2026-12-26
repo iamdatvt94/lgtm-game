@@ -114,7 +114,7 @@ The judge runs `reference` and `after` separately with the same arguments. These
 
 Error messages are not compared.
 
-Resource limits count as behavior. Each call has 32 MiB of memory, a budget of about 1 million loop steps, and a stack for about 100 nested calls of a small function, or 50 through a callback such as `map`. A function that runs out throws or times out, so a correct change that recurses or loops much more than the reference would lose on large input. The limit in `accepts` must rule that out. The sandbox also has no `eval` or `Function`.
+Resource limits count as behavior. Each call has 32 MiB of memory, a budget of about 1 million loop steps, and a stack for about 100 nested calls of a small function, or 50 through a callback such as `map`. A function that runs out throws or times out, so a correct change that recurses or loops much more than the reference would lose on large input. The limit in `accepts` must rule that out. Test a `clean` puzzle at the largest size that `accepts` allows, or that fits in the 2,000 characters a player can type. The sandbox also has no `eval` or `Function`.
 
 Return only plain data: primitives, arrays, plain objects, `Map` and `Set`. Results must not depend on the current time, the time zone, the locale or randomness. The sandbox has no `Date`, and `Math.random()` always returns the same number.
 
@@ -123,7 +123,7 @@ Return only plain data: primitives, arrays, plain objects, `Map` and `Set`. Resu
 Run `pnpm test`.
 
 - For a `bug` puzzle, the tests run `breakingInput` and require it to break the change.
-- For a `clean` puzzle, add a [fast-check](https://fast-check.dev/) generator that produces valid arguments. The tests use it to compare `after` with `reference`, and tell you if the generator is missing. Make it reach the edge cases a player would try, such as empty arrays, duplicates and limits. It must include input of the largest size that `accepts` allows, or that fits in the 2,000 characters a player can type, because that is where `after` could hit a resource limit.
+- For a `clean` puzzle, add a [fast-check](https://fast-check.dev/) generator that produces valid arguments. The tests use it to compare `after` with `reference`, and tell you if the generator is missing. Make it reach the edge cases a player would try, such as empty arrays, duplicates and limits.
 
 Then play your puzzle with `pnpm dev`, and ask someone who has not seen the answer to try it.
 
