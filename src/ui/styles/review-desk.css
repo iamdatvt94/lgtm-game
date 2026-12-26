@@ -1,0 +1,99 @@
+/* The bar, the two columns, and the slip that both DecisionSlip and RevealSlip use. */
+
+.desk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-24);
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: var(--space-12) 1.25rem 0;
+  color: var(--on-desk);
+}
+
+.funds {
+  margin-left: auto;
+}
+
+.funds b {
+  font-size: var(--text-20);
+  font-variant-numeric: tabular-nums;
+}
+
+.funds span {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gain {
+  background: var(--yellow);
+}
+
+.loss {
+  background: var(--pink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .funds span {
+    transform-origin: right;
+    animation: land 0.45s var(--ease-land);
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem) scale(1.8);
+    }
+  }
+}
+
+@media (max-width: 59.99rem) {
+  .desk-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 0 var(--space-12);
+    padding: var(--space-8) var(--space-12);
+    background: var(--desk);
+    font-size: var(--text-14);
+  }
+
+  .desk-bar strong,
+  .shift-name {
+    display: none;
+  }
+
+  .funds b {
+    font-size: 1.125rem;
+  }
+}
+
+.desk {
+  display: grid;
+  gap: var(--space-24);
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: var(--space-12) 1.25rem var(--space-32) var(--space-12);
+}
+
+@media (min-width: 60rem) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    align-items: start;
+  }
+
+  .slip {
+    position: sticky;
+    top: var(--space-12);
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+  }
+}
+
+.slip p {
+  font-size: 0.9375rem;
+}

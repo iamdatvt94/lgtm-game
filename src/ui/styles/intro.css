@@ -1,0 +1,41 @@
+.intro {
+  display: grid;
+  align-items: center;
+  max-width: 46rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-16) 1.25rem var(--space-24) var(--space-12);
+}
+
+.intro h1 {
+  font-size: clamp(2rem, 1.1rem + 4.6vw, 3.75rem);
+}
+
+.rates {
+  border-top: 1px solid var(--rule);
+}
+
+.rates > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rates dd {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-16);
+}
+
+.start p {
+  flex: 1 1 14rem;
+}

@@ -1,0 +1,23 @@
+.comparison {
+  border: 1px solid currentcolor;
+}
+
+.comparison > div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: var(--space-8);
+  padding: 0.35rem 0.6rem;
+}
+
+.comparison > div + div {
+  border-top: 1px solid var(--rule);
+}
+
+.comparison code {
+  white-space: pre-wrap;
+}
+
+.differs {
+  color: var(--red);
+  font-weight: 700;
+}

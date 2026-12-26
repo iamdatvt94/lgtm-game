@@ -1,0 +1,156 @@
+/* Tokens, reset and type. Everything here applies to every screen. */
+
+:root {
+  /* Desk and machine */
+  --desk: #24403a;
+  --machine: #14302a;
+  --machine-line: #3d6458;
+  --on-desk: #e6eee8;
+  --quiet-on-desk: #a9c3b8;
+  --on-machine-red: #ff9aa4;
+
+  /* Paper. Each colour has one meaning: white is the request, canary old code, mint new code, pink trouble. */
+  --paper: #fcfdf9;
+  --canary: #f7e08a;
+  --canary-row: #fdf3c4;
+  --mint: #a9dcb4;
+  --mint-row: #def3df;
+  --pink: #f7cdd2;
+
+  /* Ink */
+  --ink: #18231f;
+  --form: #14564a;
+  --rule: #8fb3a8;
+  --red: #a31526;
+
+  /* The one action that matters on a screen */
+  --lamp: #ffc53d;
+  --focus: #1d4fc4;
+
+  --code-keyword: #1b3f86;
+  --code-number: #8a3412;
+  --code-string: #7a2a63;
+  --code-comment: #4c5f58;
+
+  /* Colours of the first design. Remove each one with the last rule that uses it. */
+  --yellow: #f7e697;
+  --added: #dff0c4;
+  --removed: #fbdad6;
+
+  /* Type. A size is named after its pixels at the browser's default text size. */
+  --display:
+    Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow',
+    sans-serif-condensed, sans-serif;
+  --body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-28: 1.75rem;
+  --text-44: 2.75rem;
+  --text-64: 4rem;
+
+  /* Space, named the same way */
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+
+  --radius-button: 3px;
+  --radius-machine: 5px;
+
+  /* Motion. Use these only inside `prefers-reduced-motion: no-preference`. */
+  --ease-land: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --time-press: 90ms;
+  --time-split: 220ms;
+  --time-morph: 200ms;
+  --time-stamp: 180ms;
+  --time-receipt: 320ms;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font: var(--text-16)/1.5 var(--body);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+pre {
+  margin: 0;
+}
+
+/* Leaves the stamp or the desk bar in view when a heading receives focus. */
+:is(h1, h2)[tabindex] {
+  scroll-margin-top: 9rem;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: var(--text-20);
+  line-height: 1.25;
+}
+
+h3 {
+  font-size: var(--text-16);
+}
+
+code,
+pre,
+textarea {
+  font-family: var(--mono);
+  font-size: var(--text-14);
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+dt,
+label {
+  color: var(--form);
+  font-size: var(--text-14);
+}
+
+textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 2px solid var(--form);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  /* Below 16px, iOS zooms the page when the field gets focus. */
+  font-size: var(--text-16);
+  resize: vertical;
+}
