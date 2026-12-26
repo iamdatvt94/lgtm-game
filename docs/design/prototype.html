@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light">
+<title>LGTM interface prototype</title>
+<style>/* A four-part form on a night desk. White is yours, canary is the old code, mint is the new code,
+   pink is the copy the company keeps when it goes wrong. Those four meanings never change. */
+:root {
+  --desk: #24403a; --machine: #14302a; --machine-line: #3d6458; --on-desk: #e6eee8; --quiet-on-desk: #a9c3b8;
+  --paper: #fcfdf9; --canary: #f7e08a; --canary-row: #fdf3c4; --mint: #a9dcb4; --mint-row: #def3df;
+  --pink: #f7cdd2; --ink: #18231f; --form: #14564a; --rule: #8fb3a8; --red: #a31526; --lamp: #ffc53d; --focus: #1d4fc4;
+  --on-machine-red: #ff9aa4;
+  --display: Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif-condensed, sans-serif;
+  --body: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --land: cubic-bezier(.2, .9, .3, 1);
+}
+*, ::before, ::after { box-sizing: border-box; }
+html { background: var(--desk); }
+body { margin: 0; min-height: 100vh; color: var(--on-desk); font: 16px/1.5 var(--body); overflow-wrap: break-word; }
+h1, h2, h3, p, ul, ol, dl, dd, pre, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3, .num, button, .lab { font-family: var(--display); }
+h1 { font-size: 28px; line-height: 1.12; letter-spacing: -.01em; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 1.2; font-weight: 700; }
+code, pre, textarea { font-family: var(--mono); font-size: 14px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+:is(.bar, .bench, .hero, .museum, .skip) :focus-visible, .skip:focus-visible { outline-color: #fff; }
+[tabindex="-1"]:focus { outline: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; z-index: 9; left: 8px; top: -80px; padding: 12px 16px; background: var(--paper); color: var(--ink); }
+.skip:focus { top: 8px; }
+
+/* Buttons */
+button { min-height: 44px; padding: 8px 18px; border: 2px solid var(--form); border-radius: 3px; background: transparent; color: var(--form); font-size: 16px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+button:hover { background: rgb(20 86 74 / .1); }
+button:active { transform: translateY(1px); }
+.primary { background: var(--form); color: #fff; }
+.primary:hover { background: #0d3f36; }
+[aria-disabled=true] { cursor: progress; } .run[aria-disabled=true] { opacity: .7; }
+.link { min-height: 44px; padding: 8px 0; border: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Bar and world */
+.bar { display: flex; align-items: center; gap: var(--s5); min-height: 56px; padding: 6px var(--s5); }
+.id { display: flex; align-items: center; gap: var(--s4); min-width: 0; font-family: var(--display); font-size: 16px; }
+.id b { font-size: 20px; }
+.tray { display: flex; gap: 5px; }
+.tray i { width: 14px; height: 18px; border: 1.5px solid var(--quiet-on-desk); border-radius: 1px; }
+.tray .now { background: var(--paper); border-color: var(--paper); }
+.tray .good { background: var(--mint); border-color: var(--mint); }
+.tray .bad { background: var(--pink); border-color: var(--pink); }
+.money { margin-left: auto; display: flex; align-items: baseline; gap: 10px; font-family: var(--display); font-size: 16px; }
+.money b { font-size: 28px; font-variant-numeric: tabular-nums; }
+.sound { min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--quiet-on-desk); color: var(--on-desk); font-size: 16px; }
+.sound:hover { background: rgb(255 255 255 / .1); }
+.world { position: relative; height: 96px; overflow: hidden; background: #10231f; }
+.world svg { display: block; }
+.world small { position: absolute; right: 8px; bottom: 6px; padding: 2px 7px; background: var(--machine); color: var(--on-desk); font-size: 14px; }
+[data-screen=intro] .world { height: 300px; }
+:is([data-screen=proof], [data-screen=clean], [data-screen=blocked]) .world { height: 130px; }
+[data-screen=incident] .world { height: 240px; }
+[data-screen=end] .world { height: 220px; }
+:is([data-screen=museum], [data-screen=challenge], [data-screen=states]) .world { display: none; }
+
+/* Paper */
+.sheet { min-width: 0; padding: var(--s5); background: var(--paper); color: var(--ink); box-shadow: 4px 4px 0 var(--canary), 8px 8px 0 var(--mint), 12px 12px 0 var(--pink); }
+.sheet .lab, .note { color: var(--form); }
+main { padding: var(--s4) var(--s5) var(--s5); overflow-x: clip; }
+
+/* Intro */
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: var(--s6) var(--s7); max-width: 1180px; margin: 0 auto; padding-top: var(--s6); }
+.intro h1 { font-size: clamp(44px, 5.2vw, 64px); line-height: 1; letter-spacing: -.02em; }
+.intro .lead { max-width: 54ch; margin: var(--s4) 0 var(--s5); font-size: 16px; }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.start button { min-height: 56px; padding: 10px 28px; border-color: var(--lamp); background: var(--lamp); color: var(--ink); font-size: 20px; }
+.start button:hover { background: #ffd670; }
+.intro .start :focus-visible { outline-color: #fff; }
+.intro .sheet { align-self: start; padding: var(--s4) var(--s5) var(--s5); }
+.pay { width: 100%; margin-bottom: var(--s4); border-collapse: collapse; }
+.pay caption { padding-bottom: 6px; text-align: left; font: 700 20px var(--display); }
+.pay :is(td, th) { padding: 7px 0; border-top: 1px solid var(--rule); text-align: left; font-weight: 400; }
+.pay td { text-align: right; font: 700 16px var(--display); }
+.name label { display: block; font: 600 16px var(--display); }
+.name input { width: 100%; height: 44px; padding: 0 12px; border: 2px solid var(--form); border-radius: 0; background: #fff; color: var(--ink); font: 16px var(--body); }
+
+/* Review */
+.review { display: grid; grid-template-columns: minmax(0, 1fr) 480px; align-items: start; gap: var(--s6); }
+.request { position: relative; }
+.request { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4) var(--s5); }
+.request > * { grid-column: 1 / -1; min-width: 0; }
+.request .must { grid-area: 2 / 1; } .request .says { grid-area: 2 / 2; }
+.fact .lab { display: block; margin-bottom: 2px; font-weight: 600; font-size: 16px; }
+.fact { font-size: 16px; line-height: 1.45; }
+.diff { padding: var(--s2) 0; border: 1px solid var(--rule); background: #fff; font: 14px/1.5 var(--mono); }
+.diff li { display: grid; column-gap: 6px; grid-template-columns: 20px minmax(0, 1fr); padding-right: 8px; }
+.diff li > b { text-align: center; }
+/* The two row tints are equally bright, so the gutter carries the difference without colour. */
+.diff .ins > b { background: var(--form); color: #fff; }
+.diff li > code { padding-left: calc(var(--in) * 1ch + 2ch); text-indent: -2ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff .del { background: var(--canary-row); }
+.diff .ins { background: var(--mint-row); }
+summary { min-height: 44px; }
+.k { color: #1b3f86; font-weight: 600; } .n { color: #8a3412; } .s { color: #7a2a63; } .c { color: #4c5f58; }
+
+.rules summary { padding: 10px 0; font: 600 16px var(--display); color: var(--form); cursor: pointer; }
+.rules ul { display: grid; gap: 6px; padding-left: 18px; list-style: square; font-size: 16px; line-height: 1.45; }
+
+/* The bench */
+.bench { position: sticky; top: var(--s4); display: grid; gap: 10px; max-height: calc(100vh - 32px); overflow-y: auto; padding: var(--s3) var(--s4) var(--s4); border: 1px solid var(--machine-line); border-radius: 5px; background: var(--machine); }
+.bench form { display: contents; }
+.bench label { font: 700 20px/1.2 var(--display); }
+.ask { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
+.types { color: var(--quiet-on-desk); font-size: 14px; }
+.slip { padding: 8px 12px; background: var(--paper); color: var(--ink); }
+.slip .call { display: flex; align-items: flex-start; font: 16px/24px var(--mono); }
+.slip .call span { padding: 7px 0; color: var(--form); }
+.slip textarea { flex: 1; min-width: 0; height: 40px; max-height: 112px; padding: 6px 4px; border: 0; border-bottom: 2px solid var(--form); border-radius: 0; background: #fff; color: var(--ink); font: 16px/24px var(--mono); resize: none; }
+.slip textarea:focus { outline: 3px solid var(--focus); outline-offset: -3px; }
+.paper-draw { min-height: 104px; margin: 8px -12px 0; }
+.paper-draw p { padding: 8px 12px 0; color: var(--form); font-size: 16px; }
+.run { min-height: 52px; border-color: var(--lamp); background: var(--lamp); color: var(--ink); font-size: 20px; }
+.run:hover { background: #ffd670; }
+.run small, .decide small { display: block; font: 400 14px/1.3 var(--body); }
+.pressing .run { transform: translateY(4px); transition: transform 90ms; }
+.ribbons { min-height: 119px; display: grid; align-items: center; overflow: hidden; }
+.result { font-size: 16px; }
+.result { min-height: 24px; }
+.result b { font-family: var(--display); font-size: 16px; }
+.result code { font-size: 14px; overflow-wrap: anywhere; }
+.clues { display: grid; gap: 6px; }
+.clues li { background: var(--paper); }
+.clues button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; width: 100%; min-height: 34px; padding: 6px 12px; border: 0; border-left: 5px solid var(--form); border-radius: 0; color: var(--ink); font: 14px/1.35 var(--mono); text-align: left; }
+.clues span { display: block; color: var(--form); }
+.clues button :is(span, em) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; }
+.clues em { display: block; }
+.decide { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--machine-line); }
+.decide h2 { grid-column: 1 / -1; font-size: 16px; }
+.bench:not(.spent) .decide h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.decide button { border-color: var(--on-desk); color: var(--on-desk); }
+.decide button:hover { background: rgb(255 255 255 / .1); }
+.decide .approve { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.decide .approve:hover { background: #dfe9e2; }
+
+/* Drawings */
+svg text { font: 14px var(--mono); fill: var(--ink); }
+.sketch { display: block; }
+.sketch .lab { font: 600 14px var(--display); fill: var(--form); }
+.sketch .dimt { font-size: 14px; fill: var(--form); }
+.sketch .big { font-size: 16px; font-weight: 700; }
+.ln, .hand, .ring, .box, .open { fill: none; stroke: var(--form); stroke-width: 1.5; }
+.thin { stroke: var(--rule); stroke-width: 1; }
+.hand { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.box { fill: #fff; } .bar-fill, .sketch .bar { fill: var(--form); } .sketch .bg { fill: var(--paper); }
+.dot { fill: var(--ink); } .open { fill: var(--paper); stroke-width: 2.5; stroke: var(--ink); } .dial-end { fill: none; }
+.ribbon { display: block; }
+.ribbon .old { fill: var(--canary); } .ribbon .new { fill: var(--mint); } .ribbon .hole { fill: var(--machine); }
+.ribbon .perf { stroke: var(--machine); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.ribbon .lane { font: 600 14px var(--display); }
+.ribbon .out { font: 700 16px var(--mono); } .ribbon .word { font-size: 16px; }
+.large .ribbon .lane { font-size: 16px; } .large .ribbon .word { font-size: 20px; } .large .ribbon .wedge { font-size: 16px; }
+.ribbon .wedge { font: 600 14px var(--display); fill: var(--on-machine-red); }
+.ribbon .yes { fill: var(--ink); } .ribbon .tick, .ribbon .dash { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .ribbon .dash { stroke: var(--ink); }
+.ribbon .no { fill: none; stroke: var(--ink); stroke-width: 1.75; }
+.ribbon .hot { fill: #fff; stroke: var(--red); stroke-width: 2.5; }
+.ic, .crate { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.key { display: flex; gap: var(--s4); margin-top: 6px; font-size: 14px; color: var(--quiet-on-desk); }
+.key svg { vertical-align: -4px; margin-right: 5px; }
+
+/* Stamp */
+.stamp { display: inline-block; padding: 6px 16px 4px; border: 4px double currentcolor; border-radius: 3px; color: var(--red); font: 700 28px/1.1 var(--display); transform: rotate(-6deg); }
+.stamp.ok { color: var(--form); }
+.land { animation: land 180ms var(--land) both; animation-delay: var(--wait, 0ms); }
+@keyframes land { from { opacity: 0; transform: rotate(-11deg) scale(1.7); } 45% { opacity: 1; } }
+.request > .stamp { position: absolute; right: 28px; top: 40%; padding: 12px 26px 8px; background: var(--paper); font-size: 44px; }
+
+/* Outcomes */
+.figure { font: 700 44px/1 var(--display); font-variant-numeric: tabular-nums; }
+.figure small { font: 400 16px var(--body); }
+.proof { display: grid; gap: var(--s5); max-width: 1180px; margin: 0 auto; }
+.hero { position: relative; padding: var(--s4) var(--s5); border-radius: 5px; background: var(--machine); border: 1px solid var(--machine-line); }
+.hero > header { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); margin-bottom: var(--s3); }
+.hero .on-paper { padding: 8px 0 0; background: var(--paper); }
+.hero .ribbons { min-height: 0; view-transition-name: ribbons; }
+.hero .stamp { background: var(--paper); flex: none; }
+.returned { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 16px; margin-top: 8px; font-size: 16px; }
+.returned dt { font-family: var(--display); }
+.returned code { overflow-wrap: anywhere; }
+.score { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s3) var(--s5); margin-left: auto; }
+.foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s4); }
+.score .primary { border-color: var(--lamp); background: var(--lamp); color: var(--ink); }
+.after { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s6); align-items: start; }
+.why { display: grid; gap: var(--s3); justify-items: start; }
+.why.sheet { box-shadow: none; }
+.why .primary { margin-top: var(--s2); }
+
+.outage { max-width: 860px; margin: 0 auto; position: relative; background: var(--pink); color: var(--ink); }
+.outage .band { display: flex; justify-content: space-between; gap: var(--s4); padding: 10px var(--s6); background: var(--red); color: #fff; font: 600 16px var(--display); }
+.outage .in { display: grid; gap: var(--s4); padding: var(--s5) var(--s6) var(--s6); }
+.outage h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.04; }
+.outage .figure { color: var(--red); }
+.log { display: grid; gap: 4px; padding: var(--s3) 0; border-block: 1px solid var(--red); }
+.log li { display: grid; grid-template-columns: 56px 1fr; }
+.log time { font-family: var(--display); font-weight: 600; }
+.outage .hero { color: var(--on-desk); }
+.foot { position: sticky; z-index: 2; bottom: 0; padding: var(--s3) var(--s6); background: var(--pink); border-top: 1px solid var(--red); }
+[data-screen=incident] main { padding-top: 0; }
+
+.receipt { max-width: 520px; margin: var(--s5) auto 0; padding: var(--s6); display: grid; gap: var(--s4); justify-items: start; background: var(--paper); color: var(--ink); }
+.receipt.blocked { background: var(--pink); }
+.feed { animation: feed 320ms var(--land) both; }
+@keyframes feed { from { clip-path: inset(0 0 100% 0); transform: translateY(-24px); } to { clip-path: inset(0 0 0 0); } }
+
+/* End */
+.end { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s6); max-width: 1100px; margin: 0 auto; align-items: start; }
+.end h1 { font-size: 44px; line-height: 1.02; }
+.end table { width: 100%; margin-top: var(--s5); border-collapse: collapse; }
+.end :is(td, th) { padding: 10px 8px 10px 0; border-top: 1px solid var(--rule); text-align: left; font-weight: 400; vertical-align: top; }
+.end td:last-child, .end th:last-child { padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.end td { font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.end .bad { color: var(--red); }
+.share { display: grid; gap: var(--s3); }
+.share pre { padding: var(--s4); background: var(--machine); border: 1px dashed var(--quiet-on-desk); color: var(--on-desk); white-space: pre-wrap; line-height: 1.6; }
+.share .primary, .museum .primary { border-color: var(--lamp); background: var(--lamp); color: var(--ink); }
+.share button { width: 100%; }
+.share .second { border-color: var(--on-desk); color: var(--on-desk); }
+
+/* Museum */
+.museum { max-width: 1180px; margin: 0 auto; }
+.museum > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s3) var(--s5); margin-bottom: var(--s6); }
+.museum h1 { font-size: 44px; }
+.museum .second { border-color: var(--on-desk); color: var(--on-desk); }
+.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: var(--s7) var(--s6); }
+.exhibit { display: grid; grid-template-rows: auto 1fr; gap: var(--s3); }
+.frame { display: grid; align-items: center; min-height: 172px; padding: var(--s4); border: 10px solid #0f211d; outline: 1px solid var(--machine-line); background: var(--machine); box-shadow: 0 10px 0 -4px rgb(0 0 0 / .25); }
+.frame.escaped { border-color: var(--pink); }
+.plate { display: grid; gap: 4px; align-content: start; justify-items: start; }
+.plate code { color: var(--on-desk); }
+.empty { max-width: 520px; padding: var(--s6); border: 2px dashed var(--quiet-on-desk); display: grid; gap: var(--s4); justify-items: start; }
+dialog { width: min(520px, calc(100vw - 24px)); padding: var(--s5); border: 0; background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: rgb(10 22 19 / .75); }
+dialog h2 { margin-bottom: var(--s2); }
+dialog code { display: block; margin: var(--s4) 0; padding: 12px; border: 1px dashed var(--form); overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: var(--s3); }
+
+/* State board */
+.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: var(--s5); }
+.board .hero { padding: var(--s4); display: flex; flex-direction: column; gap: 10px; }
+
+/* Tablet and phone: the bench is a dock, so the code and the controls are always both in view. */
+@media (max-width: 1099px) {
+  .review { display: block; padding-bottom: calc(var(--dock, 240px) + 24px); }
+  .bench { position: fixed; z-index: 5; inset: auto 0 var(--kb, 0px); gap: 10px var(--s4); max-height: 70vh; padding: 12px var(--s5); border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -10px 24px rgb(0 0 0 / .3); }
+  .bench { grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: 'slip run' 'slip decide' 'rib clues' 'res clues'; grid-template-rows: auto 1fr; align-items: start; }
+  .bench .ask { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .slip { grid-area: slip; } .run { grid-area: run; } .ribbons { grid-area: rib; min-height: 0; } .result { grid-area: res; } .clues { grid-area: clues; } .decide { grid-area: decide; }
+  .decide { padding: 0; border: 0; gap: 8px; } .decide button { padding-inline: 6px; } .clues, .clues li { min-width: 0; }
+  .bench.spent { grid-template-areas: 'rib decide' 'res clues'; }
+  .intro { grid-template-columns: 1fr; } .after { grid-template-columns: 1fr; }
+  .end { grid-template-columns: 1fr; }
+}
+@media (max-width: 699px) {
+  main { padding: var(--s3); }
+  .bar { gap: 10px; min-height: 48px; padding: 2px var(--s3); }
+  .id { gap: 10px; font-size: 16px; } .id b { font-size: 20px; } .id span { display: none; }
+  .tray i { width: 11px; height: 15px; }
+  .money span { position: absolute; clip-path: inset(50%); } .money b { font-size: 20px; }
+  .sound { padding: 4px 8px; font-size: 14px; }
+  [data-screen=review] .world { display: none; }
+  :is([data-screen=intro], [data-screen=end]) .world { height: 200px; }
+  .sheet { padding: var(--s4); box-shadow: 3px 3px 0 var(--canary), 6px 6px 0 var(--mint), 9px 9px 0 var(--pink); margin-right: 6px; }
+  .intro { gap: var(--s5); padding-top: var(--s3); } .intro .lead { margin: var(--s3) 0 var(--s4); font-size: 16px; }
+  .start button { width: 100%; }
+  h1 { font-size: 20px; }
+  .review { padding-top: 0; }
+  .request { display: flex; flex-direction: column; gap: 10px; }
+  .request .diff { margin-inline: calc(-1 * var(--s4)); border-inline: 0; } .diff { font-size: 13px; }
+  .diff li { grid-template-columns: 18px minmax(0, 1fr); }
+  .bench { grid-template-columns: minmax(0, 1fr) 104px; grid-template-areas: 'rib rib' 'res res' 'slip run' 'clues clues' 'decide decide'; grid-template-rows: none; gap: 8px; padding: 10px var(--s3) max(10px, env(safe-area-inset-bottom)); }
+  .bench form { display: contents; }
+  .slip { display: flex; flex-direction: column-reverse; padding: 6px 10px; grid-column: 1; }
+  .slip .call span:last-child { display: none; } .run small { font-size: 14px; }
+  .slip .call { min-width: 0; } .slip .call .fn { display: none; }
+  .paper-draw { min-height: 66px; margin: 0 -10px 4px; }
+  .bench:not(.idle) .paper-draw { display: none; } .bench:not(.idle) .run { min-height: 0; } .run { align-self: stretch; }
+  .bench.spent { grid-template-areas: 'rib rib' 'res res' 'clues clues' 'decide decide'; }
+  .paper-draw p { padding: 4px 10px 0; font-size: 14px; }
+  .run { padding: 4px; font-size: 16px; }
+  .result { font-size: 14px; min-height: 0; } .result:empty { display: none; } .result b { font-size: 16px; }
+  .ribbons:empty, .bench.idle .ribbons { display: none; }
+  .decide small { font-size: 14px; } .decide button { padding: 5px 8px; font-size: 16px; }
+  .clues { display: flex; overflow-x: auto; } .clues li { flex: none; max-width: 72%; } .clues button { display: block; min-height: 44px; padding: 4px 10px; }
+  .request > .stamp { font-size: 28px; top: 180px; right: 16px; }
+  .hero { padding: var(--s3); margin-inline: calc(-1 * var(--s3)); border-inline: 0; border-radius: 0; }
+  .hero .stamp { font-size: 20px; padding: 5px 10px 3px; }
+  .large .ribbon .lane { font-size: 14px; } .large .ribbon .word { font-size: 16px; } .large .ribbon .wedge { font-size: 14px; }
+  .outage { margin: 0 calc(-1 * var(--s3)) calc(-1 * var(--s3)); } .foot { padding-inline: var(--s4); } .foot .primary, .score .primary, .score { width: 100%; } .score { justify-content: space-between; } .outage .in, .outage .band { padding-inline: var(--s4); } .outage .in { padding-block: var(--s4) var(--s5); }
+  .receipt { margin: var(--s2) 0 0; padding: var(--s5) var(--s4); }
+  .end h1, .museum h1 { font-size: 28px; } .figure { font-size: 28px; }
+  .why .primary, .outage .primary, .receipt .primary { width: 100%; }
+}
+/* Short laptops: the world and the drawing give way before the decision buttons do. */
+@media (min-width: 1100px) and (max-height: 760px) {
+  [data-screen=review] .world { height: 52px; }
+  .paper-draw { min-height: 66px; } .ribbons { min-height: 95px; } .bench { gap: 8px; max-height: calc(100vh - 16px); top: 8px; }
+}
+/* 200% zoom and landscape phones: nothing is docked, because a dock would cover everything. */
+@media (max-width: 1099px) and (max-height: 480px) and (orientation: landscape) {
+  .bench { position: static; max-height: none; margin-top: var(--s4); } .review { padding-bottom: 0; }
+}
+/* A phone keyboard is open: keep the input and Run, give the rest to the code. */
+.typing .decide, .typing .clues { display: none; }
+
+::view-transition-group(ribbons) { animation-duration: 200ms; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) { .sheet, .bench, .hero, .slip, .receipt, .outage { border: 1px solid; } .ribbon, .sketch { forced-color-adjust: none; } .paper-draw { background: #fff; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#probe">Skip to the test bench</a>
+<header class="bar">
+  <div class="id" id="id"></div>
+  <div class="money" id="money"></div>
+  <button type="button" class="sound" id="sound" aria-pressed="false">Sound off</button>
+</header>
+<div class="world" id="world" role="img"></div>
+<main id="main"></main>
+<div class="sr" role="status" id="live"></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<script>const PUZZLES = {"basket-discount":{"id":"basket-discount","title":"Extract discountOn so receipts can reuse it","agent":"Helper Function Helen","spec":"Returns what the customer pays for a basket, in whole cents.\n\n- The discount is percentOff percent of the sum of all prices, rounded to the nearest cent. Exactly half a cent rounds up.\n- The result is the sum of all prices minus that discount.\n- prices holds 0 to 20 whole numbers of cents, each from 1 to 100000. percentOff is a whole number from 0 to 100.","message":"Moved the discount into its own function, so the receipt page can show it next to each item. The formula is copied character for character.","fn":"basketTotal","params":[{"name":"prices","type":"number[]"},{"name":"percentOff","type":"number"}],"exampleInput":"[1000, 2500], 10","before":"function basketTotal(prices, percentOff) {\n  let sum = 0;\n  for (const price of prices) {\n    sum += price;\n  }\n  const discount = Math.round((sum * percentOff) / 100);\n  return sum - discount;\n}","after":"const discountOn = (amount, percentOff) =>\n  Math.round((amount * percentOff) / 100);\n\nfunction basketTotal(prices, percentOff) {\n  let total = 0;\n  for (const price of prices) {\n    total += price - discountOn(price, percentOff);\n  }\n  return total;\n}","reference":"function basketTotal(prices, percentOff) {\n  let sum = 0;\n  for (const price of prices) {\n    sum += price;\n  }\n  const discount = Math.round((sum * percentOff) / 100);\n  return sum - discount;\n}","accepts":"function accepts(...args) {\n  if (args.length !== 2) return \"Pass exactly two arguments: prices, percentOff.\";\n  const [prices, percentOff] = args;\n  if (!Array.isArray(prices)) return \"prices must be a list of numbers.\";\n  if (prices.length > 20) return \"prices can hold at most 20 numbers.\";\n  for (const price of prices) {\n    if (!Number.isInteger(price) || price < 1 || price > 100000) {\n      return \"Each price must be a whole number from 1 to 100000.\";\n    }\n  }\n  if (\n    !Number.isInteger(percentOff) || Object.is(percentOff, -0) || percentOff < 0 || percentOff > 100\n  ) {\n    return \"percentOff must be a whole number from 0 to 100.\";\n  }\n  return true;\n}","verdict":"bug","breakingInput":"[5, 5], 10","explanation":"The spec rounds once, on the sum. The new code rounds once per item, and the rounding errors add up. For two items at 5 cents and 10% off, the discount should be 1 cent, but each item rounds its half cent up and the customer gets 2.","incident":"Half-price sale makes 1-cent screws free, customer arrives with a truck","incidentCost":75000},"fewest-boxes":{"id":"fewest-boxes","title":"Pack boxes without the lookup table","agent":"Boxworth","spec":"Returns the smallest number of boxes that hold exactly the given number of items.\n\n- Every box must be completely full. Each size can be used any number of times.\n- If no combination of full boxes holds exactly that many items, the result is -1.\n- items is a whole number from 1 to 60. sizes holds 1 to 5 different whole numbers from 1 to 60, in any order, and must not be modified.","message":"The old version filled in a table for every smaller order, including ones nobody placed. This one packs the biggest boxes first and backs up when the items do not fit.","fn":"fewestBoxes","params":[{"name":"items","type":"number"},{"name":"sizes","type":"number[]"}],"exampleInput":"10, [2, 5]","before":"function fewestBoxes(items, sizes) {\n  const best = [0];\n  for (let n = 1; n <= items; n++) {\n    best[n] = Infinity;\n    for (const size of sizes) {\n      if (size <= n) {\n        best[n] = Math.min(best[n], best[n - size] + 1);\n      }\n    }\n  }\n  return best[items] === Infinity ? -1 : best[items];\n}","after":"function fewestBoxes(items, sizes) {\n  const largestFirst = [...sizes].sort((a, b) => b - a);\n\n  function pack(left, from) {\n    if (left === 0) return 0;\n    for (let i = from; i < largestFirst.length; i++) {\n      if (largestFirst[i] > left) continue;\n      const rest = pack(left - largestFirst[i], i);\n      if (rest !== -1) return rest + 1;\n    }\n    return -1;\n  }\n\n  return pack(items, 0);\n}","reference":"function fewestBoxes(items, sizes) {\n  const best = [0];\n  for (let n = 1; n <= items; n++) {\n    best[n] = Infinity;\n    for (const size of sizes) {\n      if (size <= n) {\n        best[n] = Math.min(best[n], best[n - size] + 1);\n      }\n    }\n  }\n  return best[items] === Infinity ? -1 : best[items];\n}","accepts":"function accepts(...args) {\n  if (args.length !== 2) return \"Pass exactly two arguments: items, sizes.\";\n  const [items, sizes] = args;\n  const isCount = (value) => Number.isInteger(value) && value >= 1 && value <= 60;\n  if (!isCount(items)) return \"items must be a whole number from 1 to 60.\";\n  if (!Array.isArray(sizes) || sizes.length < 1 || sizes.length > 5) {\n    return \"sizes must be a list of 1 to 5 numbers.\";\n  }\n  for (const size of sizes) {\n    if (!isCount(size)) return \"Each size must be a whole number from 1 to 60.\";\n  }\n  if (new Set(sizes).size !== sizes.length) return \"sizes must all be different.\";\n  return true;\n}","verdict":"bug","breakingInput":"6, [1, 3, 4]","explanation":"It returns the first combination that fits, not the smallest. For 6 items it starts with the box of 4 and finishes with two boxes of 1, which makes 3 boxes. Two boxes of 3 would do.","incident":"Order that fits in 2 boxes arrives in 30, 29 of them holding one sock","incidentCost":120000},"location-count":{"id":"location-count","title":"Count warehouse locations in linear time","agent":"Big-O Bot","spec":"Returns how many different warehouse locations appear in a list of scans.\n\n- Each scan is a pair [aisle, shelf]. Aisles are numbered 1 to 40. Every aisle has shelves numbered 1 to 120.\n- Two scans are the same location only if both the aisle and the shelf are equal.\n- The list holds 0 to 50 scans, in any order. The same location may be scanned many times.","message":"The old code compared every scan with every other scan, which I took personally. A Set does it in one pass.","fn":"countLocations","params":[{"name":"scans","type":"[number, number][]"}],"exampleInput":"[[3, 14], [3, 15], [3, 14]]","before":"function countLocations(scans) {\n  const seen = [];\n  for (const [aisle, shelf] of scans) {\n    const known = seen.some(([a, s]) => a === aisle && s === shelf);\n    if (!known) {\n      seen.push([aisle, shelf]);\n    }\n  }\n  return seen.length;\n}","after":"// One number per location, so a Set can compare them.\nconst locationId = (aisle, shelf) => aisle * 100 + shelf;\n\nfunction countLocations(scans) {\n  const seen = new Set();\n  for (const [aisle, shelf] of scans) {\n    seen.add(locationId(aisle, shelf));\n  }\n  return seen.size;\n}","reference":"function countLocations(scans) {\n  const seen = [];\n  for (const [aisle, shelf] of scans) {\n    const known = seen.some(([a, s]) => a === aisle && s === shelf);\n    if (!known) {\n      seen.push([aisle, shelf]);\n    }\n  }\n  return seen.length;\n}","accepts":"function accepts(...args) {\n  if (args.length !== 1) return \"Pass exactly one argument: scans.\";\n  const [scans] = args;\n  if (!Array.isArray(scans)) return \"scans must be a list of [aisle, shelf] pairs.\";\n  if (scans.length > 50) return \"scans can hold at most 50 pairs.\";\n  for (const scan of scans) {\n    if (!Array.isArray(scan) || scan.length !== 2) return \"Each scan must be an [aisle, shelf] pair.\";\n    const [aisle, shelf] = scan;\n    if (!Number.isInteger(aisle) || aisle < 1 || aisle > 40) {\n      return \"Each aisle must be a whole number from 1 to 40.\";\n    }\n    if (!Number.isInteger(shelf) || shelf < 1 || shelf > 120) {\n      return \"Each shelf must be a whole number from 1 to 120.\";\n    }\n  }\n  return true;\n}","verdict":"bug","breakingInput":"[[1, 101], [2, 1]]","explanation":"Multiplying the aisle by 100 leaves room for shelves up to 100, but shelves go up to 120. Aisle 1 shelf 101 and aisle 2 shelf 1 both become 201 and are counted once.","incident":"Warehouse misplaces 800 shelves, insists they are \"logically adjacent\"","incidentCost":60000},"maintenance-windows":{"id":"maintenance-windows","title":"Merge maintenance windows by counting open ones","agent":"Sweepy","spec":"Combines maintenance windows into the shortest list that covers the same time.\n\n- Each window is a pair [start, end] in whole minutes from 0 to 1440, with start before end.\n- Windows that overlap, or that touch because one ends at the minute another starts, become one window.\n- The result is ordered by start. The input holds 0 to 20 windows in any order, may contain duplicates, and must not be modified.","message":"Walks through the day and counts how many windows are open. When the count reaches zero, a merged window is done. The status page wants that count next, so this saves us a second rewrite.","fn":"mergeWindows","params":[{"name":"windows","type":"[number, number][]"}],"exampleInput":"[[60, 120], [90, 150], [300, 360]]","before":"function mergeWindows(windows) {\n  const sorted = [...windows].sort((a, b) => a[0] - b[0]);\n  const merged = [];\n  for (const [start, end] of sorted) {\n    const last = merged[merged.length - 1];\n    if (last && start <= last[1]) {\n      last[1] = Math.max(last[1], end);\n    } else {\n      merged.push([start, end]);\n    }\n  }\n  return merged;\n}","after":"function mergeWindows(windows) {\n  const events = [];\n  for (const [start, end] of windows) {\n    events.push({ time: start, change: 1 }, { time: end, change: -1 });\n  }\n  events.sort((a, b) => a.time - b.time || b.change - a.change);\n\n  const merged = [];\n  let open = 0;\n  let openedAt = 0;\n  for (const { time, change } of events) {\n    if (open === 0) openedAt = time;\n    open += change;\n    if (open === 0) merged.push([openedAt, time]);\n  }\n  return merged;\n}","reference":"function mergeWindows(windows) {\n  const sorted = [...windows].sort((a, b) => a[0] - b[0]);\n  const merged = [];\n  for (const [start, end] of sorted) {\n    const last = merged[merged.length - 1];\n    if (last && start <= last[1]) {\n      last[1] = Math.max(last[1], end);\n    } else {\n      merged.push([start, end]);\n    }\n  }\n  return merged;\n}","accepts":"function accepts(...args) {\n  if (args.length !== 1) return \"Pass exactly one argument: windows.\";\n  const [windows] = args;\n  if (!Array.isArray(windows)) return \"windows must be a list of [start, end] pairs.\";\n  if (windows.length > 20) return \"windows can hold at most 20 pairs.\";\n  const isMinute = (value) =>\n    Number.isInteger(value) && !Object.is(value, -0) && value >= 0 && value <= 1440;\n  for (const pair of windows) {\n    if (!Array.isArray(pair) || pair.length !== 2) return \"Each window must be a [start, end] pair.\";\n    const [start, end] = pair;\n    if (!isMinute(start) || !isMinute(end)) {\n      return \"start and end must be whole numbers from 0 to 1440.\";\n    }\n    if (start >= end) return \"Each window must start before it ends.\";\n  }\n  return true;\n}","verdict":"clean","explanation":"The risky moment is when one window ends as another starts. The sort puts starts (+1) before ends (-1) at the same minute, so the count never touches zero there and the windows stay joined. Nested and duplicate windows only push the count higher."},"quiet-hours":{"id":"quiet-hours","title":"Remove the special cases from isQuiet","agent":"Branchless Dave","spec":"Tells whether notifications are muted at a given hour. Hours are whole numbers from 0 to 23.\n\n- Quiet hours begin at start and last until end. The start hour is quiet, the end hour is not.\n- If end is earlier than start, quiet hours run past midnight and finish the next day.\n- If start and end are equal, there are no quiet hours.","message":"A day is a circle, so I treated it like one. The midnight case and the equal case are gone because they were never special.","fn":"isQuiet","params":[{"name":"hour","type":"number"},{"name":"start","type":"number"},{"name":"end","type":"number"}],"exampleInput":"14, 9, 17","before":"function isQuiet(hour, start, end) {\n  if (start === end) {\n    return false;\n  }\n  if (start < end) {\n    return hour >= start && hour < end;\n  }\n  return hour >= start || hour < end;\n}","after":"function isQuiet(hour, start, end) {\n  const sinceStart = (hour - start + 24) % 24;\n  const duration = (end - start + 24) % 24;\n  return sinceStart < duration;\n}","reference":"function isQuiet(hour, start, end) {\n  if (start === end) {\n    return false;\n  }\n  if (start < end) {\n    return hour >= start && hour < end;\n  }\n  return hour >= start || hour < end;\n}","accepts":"function accepts(...args) {\n  if (args.length !== 3) return \"Pass exactly three arguments: hour, start, end.\";\n  const isHour = (value) =>\n    Number.isInteger(value) && !Object.is(value, -0) && value >= 0 && value <= 23;\n  return args.every(isHour) || \"hour, start and end must be whole numbers from 0 to 23.\";\n}","verdict":"clean","explanation":"Both sides are distances walked clockwise from start, and adding 24 keeps them from going negative. An hour is quiet exactly when it is reached before end. If start equals end the duration is 0, and no distance is below 0, so nothing is quiet."},"rate-limit":{"id":"rate-limit","title":"Rate limiter: stop storing every request","agent":"Memory Marie","spec":"Decides which requests from one client are allowed. Returns a list with true (allowed) or false (refused) for each request, in order.\n\n- times holds the second at which each request arrived: 0 to 30 whole numbers from 0 to 3600, in ascending order. Equal times are fine and are handled in list order.\n- A request at second t is refused if limit or more earlier requests were allowed at a second greater than t - 60. Otherwise it is allowed.\n- Refused requests do not count towards the limit.\n- limit is a whole number from 1 to 10.","message":"We kept a list of every allowed request just to count it. Now there is one counter and one timestamp, and memory use no longer depends on how popular we are.","fn":"checkRequests","params":[{"name":"times","type":"number[]"},{"name":"limit","type":"number"}],"exampleInput":"[0, 10, 20, 90], 2","before":"function checkRequests(times, limit) {\n  const allowed = [];\n  return times.map((time) => {\n    const recent = allowed.filter((t) => t > time - 60);\n    if (recent.length >= limit) {\n      return false;\n    }\n    allowed.push(time);\n    return true;\n  });\n}","after":"function checkRequests(times, limit) {\n  let windowStart = -Infinity;\n  let used = 0;\n  return times.map((time) => {\n    if (time - windowStart >= 60) {\n      windowStart = time;\n      used = 0;\n    }\n    if (used >= limit) {\n      return false;\n    }\n    used += 1;\n    return true;\n  });\n}","reference":"function checkRequests(times, limit) {\n  const allowed = [];\n  return times.map((time) => {\n    const recent = allowed.filter((t) => t > time - 60);\n    if (recent.length >= limit) {\n      return false;\n    }\n    allowed.push(time);\n    return true;\n  });\n}","accepts":"function accepts(...args) {\n  if (args.length !== 2) return \"Pass exactly two arguments: times, limit.\";\n  const [times, limit] = args;\n  if (!Array.isArray(times)) return \"times must be a list of numbers.\";\n  if (times.length > 30) return \"times can hold at most 30 numbers.\";\n  let previous = 0;\n  for (const time of times) {\n    if (!Number.isInteger(time) || Object.is(time, -0) || time < 0 || time > 3600) {\n      return \"Each time must be a whole number from 0 to 3600.\";\n    }\n    if (time < previous) return \"times must be in ascending order.\";\n    previous = time;\n  }\n  if (!Number.isInteger(limit) || limit < 1 || limit > 10) {\n    return \"limit must be a whole number from 1 to 10.\";\n  }\n  return true;\n}","verdict":"bug","breakingInput":"[0, 50, 60, 70], 2","explanation":"The spec looks back 60 seconds from every request. The new code resets its counter 60 seconds after a window opened and forgets requests made late in that window. With a limit of 2, requests at 0, 50, 60 and 70 all pass, although 50, 60 and 70 are only 20 seconds apart.","incident":"Rate limiter defeated by a client with a sense of timing","incidentCost":90000},"shipping-fee":{"id":"shipping-fee","title":"Name the magic numbers in shippingFee","agent":"Tidy McRefactor","spec":"Returns the shipping fee for an order. All amounts are whole cents.\n\n- override is the fee set by the support team, from 0 to 10000, or null if they did not set one. When it is set, it is the fee, whatever the subtotal.\n- Otherwise shipping is free from a subtotal of 5000, and costs 599 below that.\n\nsubtotal is from 0 to 1000000.","message":"Gave the magic numbers names and removed two if statements. Three branches walked in, one line walked out.","fn":"shippingFee","params":[{"name":"subtotal","type":"number"},{"name":"override","type":"number | null"}],"exampleInput":"2500, 300","before":"function shippingFee(subtotal, override) {\n  if (override !== null) {\n    return override;\n  }\n  if (subtotal >= 5000) {\n    return 0;\n  }\n  return 599;\n}","after":"const FREE_SHIPPING_FROM = 5000;\nconst STANDARD_FEE = 599;\n\nfunction shippingFee(subtotal, override) {\n  const standard = subtotal >= FREE_SHIPPING_FROM ? 0 : STANDARD_FEE;\n  return override || standard;\n}","reference":"function shippingFee(subtotal, override) {\n  if (override !== null) {\n    return override;\n  }\n  if (subtotal >= 5000) {\n    return 0;\n  }\n  return 599;\n}","accepts":"function accepts(...args) {\n  if (args.length !== 2) return \"Pass exactly two arguments: subtotal, override.\";\n  const [subtotal, override] = args;\n  const isCents = (value, max) =>\n    Number.isInteger(value) && !Object.is(value, -0) && value >= 0 && value <= max;\n  if (!isCents(subtotal, 1000000)) return \"subtotal must be a whole number from 0 to 1000000.\";\n  if (override !== null && !isCents(override, 10000)) {\n    return \"override must be null or a whole number from 0 to 10000.\";\n  }\n  return true;\n}","verdict":"bug","breakingInput":"2500, 0","explanation":"An override of 0 means \"ship it for free\", but || treats 0 as if no override was set, so small orders are charged the standard fee. The old code only skipped null, which is what ?? does.","incident":"Customers promised free shipping billed $5.99 for the apology","incidentCost":40000},"worst-dip":{"id":"worst-dip","title":"Find the worst dip in a single pass","agent":"Captain Hindsight","spec":"Returns the largest fall in an account balance: the biggest value of (earlier balance - later balance) over all pairs of days. The two days do not have to be next to each other.\n\n- balances holds one whole number per day, oldest first, each from -1000000 to 1000000.\n- If the balance never falls, or there are fewer than two days, the result is 0.\n- The list holds 0 to 50 days.","message":"Two nested loops became one. It reads the history backwards, which is also how the finance team reads it.","fn":"worstDip","params":[{"name":"balances","type":"number[]"}],"exampleInput":"[100, 80, 120, 90]","before":"function worstDip(balances) {\n  let worst = 0;\n  for (let i = 0; i < balances.length; i++) {\n    for (let j = i + 1; j < balances.length; j++) {\n      worst = Math.max(worst, balances[i] - balances[j]);\n    }\n  }\n  return worst;\n}","after":"function worstDip(balances) {\n  let worst = 0;\n  let lowest = Infinity;\n  for (let i = balances.length - 1; i >= 0; i--) {\n    lowest = Math.min(lowest, balances[i]);\n    worst = Math.max(worst, balances[i] - lowest);\n  }\n  return worst;\n}","reference":"function worstDip(balances) {\n  let worst = 0;\n  for (let i = 0; i < balances.length; i++) {\n    for (let j = i + 1; j < balances.length; j++) {\n      worst = Math.max(worst, balances[i] - balances[j]);\n    }\n  }\n  return worst;\n}","accepts":"function accepts(...args) {\n  if (args.length !== 1) return \"Pass exactly one argument: balances.\";\n  const [balances] = args;\n  if (!Array.isArray(balances)) return \"balances must be a list of numbers.\";\n  if (balances.length > 50) return \"balances can hold at most 50 numbers.\";\n  for (const balance of balances) {\n    if (!Number.isInteger(balance) || Object.is(balance, -0) || Math.abs(balance) > 1000000) {\n      return \"Each balance must be a whole number from -1000000 to 1000000.\";\n    }\n  }\n  return true;\n}","verdict":"clean","explanation":"Going backwards, lowest is the smallest balance from the current day onwards, which is the best partner for that day. Including the day itself only adds a difference of 0, which can never beat the starting value of worst."}};
+/* ---------- 1. Reading what was typed. Never evaluated: literals only. ---------- */
+function parseArgs(source) {
+  let i = 0;
+  const fail = () => { throw 0; };
+  const space = () => { while (/\s/.test(source[i] || '')) i++; };
+  const eat = (c) => { space(); if (source[i] !== c) return false; i++; return true; };
+  const WORDS = { true: true, false: false, null: null, undefined: undefined, NaN: NaN, Infinity: Infinity };
+  function list(end) {
+    const out = [];
+    while (!eat(end)) { out.push(value()); if (!eat(',')) { if (!eat(end)) fail(); break; } }
+    return out;
+  }
+  function value() {
+    space();
+    const rest = source.slice(i);
+    if (eat('[')) return list(']');
+    if (eat('-')) { const v = value(); return typeof v === 'number' ? -v : fail(); }
+    let m = /^(\d[\d_]*\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(rest);
+    if (m) { i += m[0].length; return Number(m[0].replace(/_/g, '')); }
+    m = /^(["'])((?:\\.|(?!\1)[^\\\n])*)\1/.exec(rest);
+    if (m) { i += m[0].length; return m[2].replace(/\\(.)/g, (_, c) => ({ n: '\n', t: '\t' })[c] || c); }
+    m = /^[A-Za-z]+/.exec(rest);
+    if (m && Object.hasOwn(WORDS, m[0])) { i += m[0].length; return WORDS[m[0]]; }
+    return fail();
+  }
+  try {
+    const out = [];
+    space();
+    while (i < source.length) { out.push(value()); space(); if (i < source.length && !eat(',')) fail(); space(); }
+    return out;
+  } catch { return null; }
+}
+const show = (v) => Object.is(v, -0) ? '-0' : Array.isArray(v) ? `[${v.map(show).join(', ')}]` : typeof v === 'string' ? JSON.stringify(v) : String(v);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const nums = (v) => Array.isArray(v) && v.length > 0 && v.every(isNum);
+const pairs = (v) => Array.isArray(v) && v.length > 0 && v.every((p) => Array.isArray(p) && p.length === 2 && p.every(isNum));
+
+/* ---------- 2. Helpers a contributor uses. They return data, or null for nonsense. ---------- */
+const timeline = (at, o = {}) => (nums(at) ? { kind: 'timeline', at, columns: at.length, ...o } : null);
+const bars = (values, o = {}) => (nums(values) ? { kind: 'bars', values, columns: values.length, ...o } : null);
+const spans = (list, o = {}) => (pairs(list) ? { kind: 'spans', list, ...o } : null);
+const dial = (of, marks) => (marks.every((m) => isNum(m.at) && m.at >= 0 && m.at < of) ? { kind: 'dial', of, marks } : null);
+const units = (count, sizes, o = {}) => (Number.isInteger(count) && count >= 0 && count <= 60 && nums(sizes) && sizes.length <= 6 && sizes.every((z) => z > 0 && z <= 200) ? { kind: 'units', count, sizes, ...o } : null);
+const cells = (rows) => ({ kind: 'cells', rows });
+const marks = (list, [yes, no], each = 'item') => (Array.isArray(list) ? { kind: 'marks', items: list.map((v) => ({ on: v === true, text: show(v) })), yes, no, each } : null);
+const token = (text, icon) => ({ kind: 'token', text: String(text), icon });
+const pile = (count, noun) => (isNum(count) && count >= 0 ? { kind: 'token', text: `${count} ${noun}${count === 1 ? '' : (/x$/.test(noun) ? 'es' : 's')}`, pile: count } : null);
+
+/* ---------- 3. The drawings. Three custom ones; every other puzzle is automatic. ---------- */
+const DRAWINGS = {
+  'rate-limit': {
+    input: (times, limit) => timeline(times, { unit: 's', ruler: 60, aside: `limit ${show(limit)}` }),
+    output: (allowed) => marks(allowed, ['allowed', 'refused'], 'request'),
+  },
+  'fewest-boxes': {
+    input: (items, sizes) => units(items, sizes, { unit: 'items', container: 'box sizes' }),
+    output: (count) => (count === -1 ? token('No exact fit (-1)') : pile(count, 'box')),
+  },
+  'quiet-hours': {
+    input: (hour, start, end) => dial(24, [
+      { at: hour, label: 'hour', hand: true }, { at: start, label: 'start' }, { at: end, label: 'end' },
+    ]),
+    output: (quiet) => token(show(quiet), quiet === true ? 'bell-off' : 'bell'),
+  },
+};
+function autoInput(args, params) {
+  if (args.length === 1 && nums(args[0]) && args[0].length > 1) return bars(args[0]);
+  if (args.length === 2 && nums(args[0]) && args[0].length > 1 && !Array.isArray(args[1])) return bars(args[0], { aside: `${params[1]?.name ?? ''} ${show(args[1])}` });
+  return cells(args.map((v, n) => ({ name: params[n]?.name ?? `extra ${n + 1}`, items: Array.isArray(v) ? v.map(show) : [show(v)], list: Array.isArray(v) })));
+}
+const autoOutput = (v) => Array.isArray(v) && v.length > 0 && v.length <= 12
+  ? { kind: 'list', items: v.map((x) => ({ text: show(x) })) } : token(show(v));
+/* A drawing must never break the bench, so any error or null falls back to the automatic one. */
+function drawInput(puzzle, args) {
+  if (!args) return null;
+  let s = null;
+  try { s = DRAWINGS[puzzle.id]?.input?.(...args); } catch {}
+  return s ?? autoInput(args, puzzle.params);
+}
+function drawOutput(puzzle, outcome) {
+  if (outcome.type === 'throw') return token(`Throws: ${outcome.message}`, 'problem');
+  if (outcome.type === 'timeout') return token('Never finishes', 'problem');
+  let p = null;
+  try { p = DRAWINGS[puzzle.id]?.output?.(outcome.value); } catch {}
+  return p ?? autoOutput(outcome.value);
+}
+
+/* ---------- 4. Renderers (one module in the app; contributors never touch it) ---------- */
+const gutter = (W) => (W < 420 ? 62 : W > 700 ? 104 : 84);
+const colX = (i, n, W) => { const L = gutter(W), w = Math.min((W - L - 10) / n, W > 700 ? 190 : 92); return L + w * (i + 0.5); };
+const T = (x, y, s, c = '', a = 'middle') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${c}" text-anchor="${a}">${esc(s)}</text>`;
+/* A side note such as "percentOff 10" goes on two lines when it would not fit beside the columns. */
+const aside = (s, y, L) => { const cut = s.lastIndexOf(' '), wide = s.length * 7 > L - 14; return wide && cut > 0 ? T(10, y - 17, fit(s.slice(0, cut), Math.floor(L / 6.6)), 'lab', 'start') + T(10, y, s.slice(cut + 1), 'val', 'start') : T(10, y, s, 'lab', 'start'); };
+const fit = (s, max) => (s.length > max ? s.slice(0, Math.max(1, max - 1)) + '…' : s);
+
+function sketchSVG(s, W, compact) {
+  const L = gutter(W), R = W - 10;
+  let H = compact ? 66 : 104, g = '';
+  if (s.kind === 'timeline') {
+    const n = s.at.length, lo = Math.min(...s.at), hi = Math.max(...s.at);
+    const span = Math.max(hi - lo, s.ruler || 1), right = colX(n - 1, n, W) + (n < 4 ? 40 : 0), left = colX(0, n, W);
+    const end = Math.max(right, left + 120), X = (t) => left + ((t - lo) / span) * (Math.min(end, R - 6) - left);
+    const axis = compact ? 20 : 34, foot = H - 18, step = Math.ceil(n / ((R - L) / 34));
+    if (s.ruler) {
+      const w = Math.min(X(lo + s.ruler), R) - left, y = compact ? 7 : 13;
+      g += `<path d="M${left} ${y - 4}v8M${left} ${y}h${w.toFixed(1)}m0-4v8" class="ln dim"/>` + `<rect x="${left + w / 2 - 20}" y="${y - 8}" width="40" height="16" class="bg"/>` + T(left + w / 2, y + 4, `${s.ruler} ${s.unit}`, 'dimt');
+    }
+    g += `<path d="M${left - 8} ${axis}H${Math.min(end, R) + 4}" class="ln"/>`;
+    s.at.forEach((t, i) => {
+      const x = X(t), c = colX(i, n, W);
+      g += `<path d="M${x.toFixed(1)} ${axis}C${x.toFixed(1)} ${axis + 20} ${c.toFixed(1)} ${foot - 26} ${c.toFixed(1)} ${foot - 12}" class="ln thin"/><circle cx="${x.toFixed(1)}" cy="${axis}" r="4" class="dot"/>`;
+      if (i % step === 0) g += T(c, foot + 3, t, 'val');
+    });
+    if (s.aside) g += aside(s.aside, foot + 3, L);
+  } else if (s.kind === 'bars') {
+    const n = s.values.length, lo = Math.min(0, ...s.values), hi = Math.max(0, ...s.values), top = 6, base = H - 22;
+    const Y = (v) => base - ((v - lo) / (hi - lo || 1)) * (base - top), step = Math.ceil(n / ((R - L) / 42));
+    const w = Math.min(((R - L) / n) * 0.6, 34);
+    s.values.forEach((v, i) => {
+      const x = colX(i, n, W), a = Math.min(Y(v), Y(0)), b = Math.max(Y(v), Y(0));
+      g += `<rect x="${(x - w / 2).toFixed(1)}" y="${a.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(b - a, 1.5).toFixed(1)}" class="bar"/>`;
+      if (i % step === 0) g += T(x, H - 5, v, 'val');
+    });
+    g += `<path d="M${L} ${Y(0).toFixed(1)}H${R}" class="ln"/>`;
+    if (s.aside) g += aside(s.aside, H - 5, L);
+  } else if (s.kind === 'units') {
+    const n = Math.min(s.count, 60), big = Math.max(...s.sizes), per = 10, d = compact ? 9 : 13;
+    H = compact ? 72 : 112;
+    g += T(10, 14, `${s.count} ${s.unit}`, 'lab', 'start');
+    for (let i = 0; i < n; i++) g += `<circle cx="${15 + (i % per) * d}" cy="${26 + Math.floor(i / per) * d * (compact ? 0.92 : 1)}" r="${d * 0.32}" class="dot"/>`;
+    const x0 = compact ? 124 : 176, avail = R - x0 - 28, u = Math.min(d, avail / big), rows = s.sizes.length, rh = Math.min((H - 24) / rows, 24);
+    g += T(x0, 14, s.container, 'lab', 'start');
+    s.sizes.forEach((z, r) => {
+      const y = 22 + r * rh, bh = rh - 4;
+      g += `<rect x="${x0}" y="${y}" width="${(z * u).toFixed(1)}" height="${bh}" class="box"/>`;
+      if (u > 3) for (let k = 1; k < z; k++) g += `<path d="M${(x0 + k * u).toFixed(1)} ${y}v${bh}" class="ln thin"/>`;
+      g += T(x0 + z * u + 8, y + bh / 2 + 4.5, z, 'val', 'start');
+    });
+  } else if (s.kind === 'dial') {
+    H = compact ? 92 : 112;
+    const r = H / 2 - 15, cx = r + 34, cy = H / 2;
+    const at = (v, q) => { const a = (v / s.of) * 2 * Math.PI - Math.PI / 2; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q]; };
+    g += `<circle cx="${cx}" cy="${cy}" r="${r}" class="ring"/>`;
+    for (let h = 0; h < s.of; h++) { const [a, b] = at(h, r), [c, e] = at(h, r - (h % 6 ? 4 : 8)); g += `<path d="M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${e.toFixed(1)}" class="ln"/>`; }
+    for (const q of [0, 6, 12, 18]) {
+      if (s.marks.some((m) => !m.hand && Math.abs(((m.at - q + 36) % 24) - 12) < 2)) continue; const [x, y] = at(q, r + 9); g += T(x, y + 4, q, 'dimt'); }
+    s.marks.forEach((m, i) => {
+      const [x, y] = at(m.at, r);
+      if (m.hand) { const [hx, hy] = at(m.at, r - 13); g += `<path d="M${cx} ${cy}L${hx.toFixed(1)} ${hy.toFixed(1)}" class="hand"/><circle cx="${cx}" cy="${cy}" r="4" class="dot"/>`; }
+      else g += i === 1 ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6.5" class="dot"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === 2 ? 9.5 : 6}" class="open"/>`;
+      const ly = cy + (i - (s.marks.length - 1) / 2) * 26 + 5, lx = cx + r + 40;
+      g += m.hand ? `<path d="M${lx - 6} ${ly - 5}h13" class="hand"/>` : i === 1 ? `<circle cx="${lx}" cy="${ly - 5}" r="6" class="dot"/>` : `<circle cx="${lx}" cy="${ly - 5}" r="6" class="open"/>`;
+      g += T(lx + 18, ly, m.label, 'lab', 'start') + T(lx + 58, ly, m.at, 'val big', 'start');
+    });
+  } else if (s.kind === 'spans') {
+    const lo = Math.min(...s.list.flat()), hi = Math.max(...s.list.flat()), X = (v) => 12 + ((v - lo) / (hi - lo || 1)) * (W - 24), rh = Math.min(20, (H - 20) / s.list.length);
+    s.list.forEach(([a, b], i) => { const y = 4 + i * rh; g += `<rect x="${X(Math.min(a, b)).toFixed(1)}" y="${y}" width="${Math.max(3, Math.abs(X(b) - X(a))).toFixed(1)}" height="${rh - 5}" class="bar"/>`; });
+    g += `<path d="M8 ${H - 18}H${W - 16}" class="ln"/>` + T(8, H - 4, lo, 'val', 'start') + T(W - 16, H - 4, hi, 'val', 'end');
+  } else {
+    const rh = 26; H = Math.max(34, s.rows.length * rh + 8);
+    s.rows.forEach((row, r) => {
+      const y = 6 + r * rh; let x = L;
+      g += T(10, y + 15, fit(row.name, Math.floor(L / 7)), 'lab', 'start');
+      if (row.items.length === 0) g += T(x, y + 15, 'empty list', 'dimt', 'start');
+      row.items.some((t, i) => {
+        t = fit(t, 24);
+        const w = t.length * 7.6 + 14;
+        if (x + w > R - 40 && i < row.items.length - 1) { g += T(x + 2, y + 15, `and ${row.items.length - i} more`, 'dimt', 'start'); return true; }
+        g += `<rect x="${x}" y="${y}" width="${w}" height="21" class="box"/>` + T(x + w / 2, y + 15, t, 'val');
+        x += w + 5;
+      });
+    });
+  }
+  return `<svg class="sketch" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
+}
+
+/* Where two printouts first differ. null means they match. */
+function firstDifference(a, b) {
+  if (a.items && b.items) {
+    for (let i = 0; i < Math.max(a.items.length, b.items.length); i++) if (a.items[i]?.text !== b.items[i]?.text) return i;
+    return null;
+  }
+  return a.text === b.text && a.kind === b.kind ? null : 0;
+}
+
+const ICON = {
+  bell: '<path d="M-7 5h14c-2-2-2-4-2-7a5 5 0 0 0-10 0c0 3 0 5-2 7zM-2 7.5h4" class="ic"/>',
+  'bell-off': '<path d="M-7 5h14c-2-2-2-4-2-7a5 5 0 0 0-10 0c0 3 0 5-2 7zM-2 7.5h4M-9-9L9 9" class="ic"/>',
+  problem: '<path d="M0-8L9 7H-9zM0-3v5M0 4.2v.6" class="ic"/>',
+};
+
+/* The two copies: canary is the old code, mint is the new code. They run joined and part at k. */
+function ribbonSVG({ a, b, W, lane, k, shown = 1e9, gap = 1, blank, tie = true }) {
+  const L = gutter(W), G = Math.round(lane * 0.62), H = lane * 2 + G + 4, mid = H / 2, R = W - 1;
+  const n = Math.max(a?.items?.length || 0, b?.items?.length || 0), listy = n > 0;
+  const colW = listy ? Math.min((W - L - 10) / n, W > 700 ? 190 : 92) : 0;
+  const cut = k == null ? null : listy ? colX(k, n, W) - colW / 2 : L + 44, ease = listy ? Math.min(40, Math.max(18, colW)) : 52;
+  const off = (x) => { if (cut == null) return 0; const t = Math.min(1, Math.max(0, (x - (cut - ease * 0.6)) / ease)); return (G / 2) * gap * t * t * (3 - 2 * t); };
+  const xs = [0]; if (cut != null) for (let q = 0; q <= 12; q++) xs.push(Math.max(0, cut - ease * 0.6 + (ease * q) / 12)); xs.push(R);
+  const strip = (dir) => {
+    const inner = xs.map((x) => [x, mid + dir * off(x)]), outer = xs.map((x) => [x, mid + dir * (off(x) + lane)]).reverse();
+    return 'M' + [...inner, ...outer].map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z';
+  };
+  let g = `<path d="${strip(-1)}" class="old"/><path d="${strip(1)}" class="new"/>`;
+  g += `<path d="M0 ${mid}H${(cut == null ? R : Math.max(0, cut - ease * 0.5)).toFixed(1)}" class="perf"/>`;
+  if (lane > 36) for (let x = 8; x < R - 4; x += 16) for (const d of [-1, 1]) g += `<circle cx="${x}" cy="${(mid + d * (off(x) + lane - 6)).toFixed(1)}" r="2" class="hole"/>`;
+  const y = (d, x) => mid + d * (off(x) + lane / 2 - (lane > 36 ? 3 : 0));
+  g += T(9, y(-1, 0) + 4.5, 'Old code', 'lane', 'start') + T(9, y(1, 0) + 4.5, 'New code', 'lane', 'start');
+  if (blank) return wrap();
+  for (const [p, d] of [[a, -1], [b, 1]]) {
+    if (listy && p.items) {
+      p.items.forEach((it, i) => {
+        if (i >= shown) return;
+        const x = colX(i, n, W), cy = y(d, x), r = Math.min(lane * 0.27, colW * 0.42);
+        if (i === k && gap > 0) g += p.kind === 'marks' ? `<circle cx="${x}" cy="${cy}" r="${r + 4.5}" class="hot"/>` : `<rect x="${x - colW / 2 + 2}" y="${cy - lane * 0.33}" width="${colW - 4}" height="${lane * 0.62}" class="hot"/>`;
+        if (p.kind === 'marks') {
+          const q = r * 0.45;
+          g += it.on ? `<circle cx="${x}" cy="${cy}" r="${r}" class="yes"/><path d="M${x - q} ${cy}l${q * 0.8} ${q * 0.8}L${x + q} ${cy - q * 0.8}" class="tick"/>`
+            : `<circle cx="${x}" cy="${cy}" r="${r - 0.75}" class="no"/><path d="M${x - q} ${cy}h${2 * q}" class="dash"/>`;
+        } else g += T(x, cy + 5, fit(it.text, Math.floor(colW / 8)), 'out');
+      });
+    } else if (shown >= 1) {
+      const text = p.items ? `[${p.items.map((i) => i.text).join(', ')}]` : p.text;
+      const x = L + (k == null && !p.pile ? 14 : 74), cy = y(d, W * 0.8); let tx = x;
+      if (p.icon) { g += `<g transform="translate(${x + 8} ${cy}) scale(${lane > 50 ? 1.4 : 1})">${ICON[p.icon]}</g>`; tx += lane > 50 ? 32 : 26; }
+      g += T(tx, cy + (lane > 50 ? 8 : 6), fit(text, Math.floor((W - tx - 8) / (lane > 50 ? 13 : 10))), 'out word', 'start');
+      if (p.pile != null) { const s = lane * 0.36, bx = tx + text.length * (lane > 50 ? 13 : 10) + 16, m = Math.min(p.pile, Math.floor((W - bx - 8) / (s + 5))); for (let i = 0; i < m; i++) g += `<path d="M${bx + i * (s + 5)} ${cy - s / 2}h${s}v${s}h${-s}zM${bx + i * (s + 5)} ${cy - s / 6}h${s}" class="crate"/>`; }
+    }
+  }
+  if (listy && k != null && gap >= 1 && lane >= 40) {
+    const room = R - cut - ease * 0.5; const label = `Different from ${a.each || 'item'} ${k + 1}`;
+    if (room > label.length * 7.5) g += T(cut + ease * 0.55 + 6, mid + 5, label, 'wedge', 'start');
+  }
+  return wrap();
+  function wrap() { return `<svg class="ribbon" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`; }
+}
+/* All sound is synthesised. Nothing plays until the player turns it on. */
+const Sound = {
+  on: false, ctx: null, noise: null,
+  toggle() {
+    this.on = !this.on;
+    if (this.on && !this.ctx) {
+      const c = (this.ctx = new AudioContext()), b = (this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate)), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this.out = c.createGain(); this.out.gain.value = 0.5; this.out.connect(c.destination);
+    }
+    this.ctx?.[this.on ? 'resume' : 'suspend']();
+    if (this.on) this.play('match');
+    return this.on;
+  },
+  tone(type, from, to, t, len, vol) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), s = c.currentTime + t;
+    o.type = type; o.frequency.setValueAtTime(from, s); o.frequency.exponentialRampToValueAtTime(to, s + len);
+    g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+    o.connect(g).connect(this.out); o.start(s); o.stop(s + len);
+  },
+  hiss(filter, from, to, t, len, vol) {
+    const c = this.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), s = c.currentTime + t;
+    n.buffer = this.noise; f.type = filter; f.frequency.setValueAtTime(from, s); f.frequency.exponentialRampToValueAtTime(to, s + len);
+    g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(0.0001, s + len);
+    n.connect(f).connect(g).connect(this.out); n.start(s, Math.random() * 0.5, len);
+  },
+  play(name) {
+    if (!this.on) return;
+    ({
+      press: () => { this.hiss('lowpass', 900, 200, 0, 0.09, 0.5); this.tone('sine', 140, 70, 0, 0.09, 0.3); },
+      print: () => this.hiss('bandpass', 3200, 2600, 0, 0.018, 0.22),
+      match: () => { this.tone('sine', 523, 523, 0, 0.12, 0.14); this.tone('sine', 659, 659, 0.08, 0.2, 0.14); },
+      split: () => this.hiss('bandpass', 700, 4200, 0, 0.24, 0.5),
+      stamp: () => { this.tone('sine', 110, 45, 0, 0.16, 0.8); this.hiss('lowpass', 1400, 300, 0, 0.05, 0.6); },
+      shipped: () => { this.tone('triangle', 784, 784, 0, 0.3, 0.16); },
+      incident: () => { this.tone('sawtooth', 92, 46, 0, 1.1, 0.16); this.tone('sawtooth', 97, 49, 0, 1.1, 0.16); },
+      dawn: () => [392, 494, 587].forEach((f, i) => this.tone('sine', f, f, i * 0.12, 0.6, 0.12)),
+    })[name]?.();
+  },
+};
+/* Stand-in for the 3D company, at its real sizes. The app mounts one canvas in the same slot. */
+function worldSVG({ W, H, health = 1, mood = 'night', seed = 7 }) {
+  const rows = H >= 190 && W < 700 ? 2 : 1, floorH = Math.min(150, (H - 26) / rows), roomW = floorH * 1.32;
+  const cols = Math.max(2, Math.min(rows === 1 ? 7 : 3, Math.floor((W - 24) / roomW))), bw = cols * roomW, x0 = (W - bw) / 2, base = H - 9;
+  const S = [['#e9dfc3', '#2f6f60', '#a8744a'], ['#b9d0bd', '#1f5a52', '#c08b57'], ['#ebc3b4', '#7c4a50', '#9b7653'], ['#efd696', '#5d7440', '#8d5e40'], ['#b4ccd6', '#3a5f75', '#b98a5c']];
+  const B = ['#efc14f', '#f0a3a6', '#7fc4b2', '#e9e2cf', '#8bb4d6'];
+  let rnd = seed; const r = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+  const total = cols * rows, lit = Math.max(1, Math.round(total * Math.min(1, health))), sky = mood === 'dawn' ? ['#6d7f8e', '#f0b98a'] : mood === 'incident' ? ['#1a1c1f', '#4a2024'] : ['#10231f', '#1f3f38'];
+  const bad = mood === 'incident' ? Math.floor(cols * 0.6) : -1;
+  let g = `<defs><linearGradient id="sky${W}" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#sky${W})"/>`;
+  if (mood !== 'dawn') for (let i = 0; i < W / 26; i++) g += `<circle cx="${(r() * W).toFixed()}" cy="${(r() * H * 0.6).toFixed()}" r="${r() > 0.8 ? 1.3 : 0.7}" fill="#dfe9d8" opacity=".55"/>`;
+  g += `<rect y="${base}" width="${W}" height="9" fill="#0d1b18"/><rect x="${x0 - 5}" y="${base - rows * floorH - 7}" width="${bw + 10}" height="${rows * floorH + 7}" fill="#0f211d"/>`;
+  for (let i = 0; i < total; i++) {
+    const c = i % cols, row = Math.floor(i / cols), x = x0 + c * roomW + 2.5, y = base - (row + 1) * floorH + 2, w = roomW - 5, h = floorH - 5, s = S[Math.floor(r() * 5)], u = h / 100;
+    const dark = i >= lit || i === bad;
+    g += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect width="${w}" height="${h}" fill="${s[0]}"/><rect y="${h * 0.55}" width="${w}" height="${h * 0.3}" fill="${s[1]}"/><rect y="${h * 0.85}" width="${w}" height="${h * 0.15}" fill="${s[2]}"/>`;
+    g += `<rect x="${w * 0.1}" y="${h * 0.14}" width="${w * 0.2}" height="${h * 0.26}" fill="${mood === 'dawn' ? '#f3c79c' : '#1b3a44'}" stroke="#fff8e2" stroke-width="${2 * u}"/>`;
+    const you = i === (rows === 1 ? 0 : cols), dx = w * 0.5;
+    g += `<rect x="${dx}" y="${h * 0.6}" width="${w * 0.42}" height="${h * 0.05}" fill="#70482f"/><rect x="${dx + w * 0.03}" y="${h * 0.65}" width="${w * 0.03}" height="${h * 0.22}" fill="#70482f"/><rect x="${dx + w * 0.36}" y="${h * 0.65}" width="${w * 0.03}" height="${h * 0.22}" fill="#70482f"/><rect x="${dx + w * 0.17}" y="${h * 0.4}" width="${w * 0.17}" height="${h * 0.17}" rx="${2 * u}" fill="#18231f"/><rect x="${dx + w * 0.185}" y="${h * 0.42}" width="${w * 0.14}" height="${h * 0.12}" fill="${i === bad ? '#ff5a66' : '#8ff0c4'}"/>`;
+    const px = w * 0.4;
+    g += you ? `<circle cx="${px}" cy="${h * 0.43}" r="${h * 0.085}" fill="#d9a074"/><path d="M${px - h * 0.09} ${h * 0.41}a${h * 0.09} ${h * 0.09} 0 0 1 ${h * 0.18} 0z" fill="#2a1d18"/><rect x="${px - h * 0.1}" y="${h * 0.52}" width="${h * 0.2}" height="${h * 0.32}" rx="${h * 0.05}" fill="#fcfdf9"/>`
+      : `<rect x="${px - h * 0.1}" y="${h * 0.36}" width="${h * 0.2}" height="${h * 0.16}" rx="${3 * u}" fill="${B[i % 5]}"/><circle cx="${px - h * 0.04}" cy="${h * 0.44}" r="${2.2 * u}" fill="#18231f"/><circle cx="${px + h * 0.05}" cy="${h * 0.44}" r="${2.2 * u}" fill="#18231f"/><rect x="${px - h * 0.08}" y="${h * 0.54}" width="${h * 0.16}" height="${h * 0.27}" rx="${3 * u}" fill="${B[i % 5]}"/><path d="M${px} ${h * 0.36}v${-h * 0.07}" stroke="#18231f" stroke-width="${1.6 * u}"/>`;
+    g += dark ? `<rect width="${w}" height="${h}" fill="${i === bad ? '#8d0f1f' : '#0b1614'}" opacity="${i === bad ? 0.52 : 0.8}"/>` : `<path d="M${w * 0.62} 0l${w * 0.3} ${h * 0.6}h${-w * 0.56}z" fill="#ffe2a8" opacity=".28"/>`;
+    if (i === bad) for (let q = 0; q < 5; q++) g += `<circle cx="${w * (0.5 + q * 0.07)}" cy="${h * (0.36 - q * 0.075)}" r="${h * (0.07 + q * 0.022)}" fill="#15140f" opacity="${0.72 - q * 0.1}"/>`;
+    g += '</g>';
+  }
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" preserveAspectRatio="xMidYMax slice">${g}</svg>`;
+}
+const QUEUE = ['rate-limit', 'fewest-boxes', 'quiet-hours'], START = 250000, MISS = -2000, BROKEN = 20000, SHIPPED = 5000, BLOCKED = -10000, TRIES = 3;
+const $ = (s, el = document) => el.querySelector(s), main = $('#main'), live = $('#live');
+const money = (n) => (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US'), change = (n) => (n < 0 ? '' : '+') + money(n);
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lgtm-ux-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lgtm-ux-' + k, JSON.stringify(v)); } catch {} } };
+const EARLIER = [{ id: 'location-count', input: '[[1, 101], [2, 1]]', how: 'caught', when: 'Shift 9' }, { id: 'shipping-fee', input: '2500, 0', how: 'escaped', when: 'Shift 10' }];
+const S = { screen: 'intro', company: store.get('company', 'Halloway Paper Company'), results: [], misses: 0, clues: [], exhibits: store.get('exhibits', EARLIER), outcome: null };
+
+/* Prototype judge: runs the real puzzle sources. The game does this in the sandbox. */
+function judge(p, input) {
+  const args = parseArgs(input);
+  if (!args) return { kind: 'invalid', reason: 'Type plain values separated by commas, like the example.' };
+  const load = (src, name) => new Function(`${src}; return ${name}`)();
+  const ok = load(p.accepts, 'accepts')(...args);
+  if (ok !== true) return { kind: 'invalid', reason: ok };
+  const run = (src) => { const copy = structuredClone(args); try { return { type: 'return', value: load(src, p.fn)(...copy) }; } catch (e) { return { type: 'throw', message: e.message }; } };
+  const expected = run(p.reference), actual = run(p.after);
+  return { kind: show(expected.value) === show(actual.value) && expected.type === actual.type ? 'same' : 'different', input, args, expected, actual };
+}
+const puzzle = () => PUZZLES[S.screen === 'challenge' ? S.challenge : QUEUE[Math.min(S.results.length, QUEUE.length - 1)]];
+const balance = () => S.results.reduce((s, r) => s + r.change, START) + S.misses * MISS;
+
+/* ---------- Shared pieces ---------- */
+function diff(p) {
+  const a = p.before.split('\n'), b = p.after.split('\n'), m = a.map(() => []), L = (i, j) => (i < 0 || j < 0 ? 0 : m[i][j]);
+  a.forEach((x, i) => b.forEach((y, j) => { m[i][j] = x === y ? L(i - 1, j - 1) + 1 : Math.max(L(i - 1, j), L(i, j - 1)); }));
+  const out = []; let i = a.length - 1, j = b.length - 1;
+  while (i >= 0 || j >= 0) {
+    if (i >= 0 && j >= 0 && a[i] === b[j]) { out.push(['', a[i]]); i--; j--; }
+    else if (j >= 0 && (i < 0 || L(i, j - 1) >= L(i - 1, j))) out.push(['ins', b[j--]]);
+    else out.push(['del', a[i--]]);
+  }
+  const paint = (s) => esc(s).replace(/(\/\/.*$)|(&quot;.*?&quot;|'.*?')|\b(function|return|const|let|var|if|else|for|of|in|while|new|true|false|null|continue|break|typeof)\b|\b(\d[\d_]*|Infinity)\b/g, (t, c, s2, k, n) => `<span class="${c ? 'c' : s2 ? 's' : k ? 'k' : 'n'}">${t}</span>`);
+  return `<ol class="diff" aria-label="Changes, line by line">${out.reverse().map(([c, s]) => { const t = s.trimStart(); return `<li class="${c}"><b aria-hidden="true">${c === 'ins' ? '+' : c === 'del' ? '−' : ''}</b><code style="--in:${s.length - t.length}">${c ? `<span class="sr">${c === 'ins' ? 'Added: ' : 'Removed: '}</span>` : ''}${paint(t) || ' '}</code></li>`; }).join('')}</ol>`;
+}
+const specParts = (p) => { const [lead, ...rest] = p.spec.split('\n\n'); return { lead, rules: rest.join('\n').split('\n').map((l) => l.replace(/^- /, '')).filter(Boolean) }; };
+const prints = (p, r) => { const a = drawOutput(p, r.expected), b = drawOutput(p, r.actual); return { a, b, k: r.kind === 'different' ? firstDifference(a, b) ?? 0 : null }; };
+const said = (o) => (o.type === 'throw' ? `Throws: ${o.message}` : o.type === 'timeout' ? 'Never finishes' : show(o.value));
+const key = (p) => { const m = drawOutput(p, { type: 'return', value: [true, false] }); return m?.kind === 'marks' ? `<p class="key"><span><svg width="18" height="18"><circle cx="9" cy="9" r="8" fill="#e6eee8"/><path d="M5.5 9l2.6 2.6 4.6-5" fill="none" stroke="#14302a" stroke-width="2"/></svg>${m.yes}</span><span><svg width="18" height="18"><circle cx="9" cy="9" r="7.2" fill="none" stroke="#e6eee8" stroke-width="1.6"/><path d="M5.5 9h7" stroke="#e6eee8" stroke-width="2"/></svg>${m.no}</span></p>` : ''; };
+const inner = (el) => { const c = getComputedStyle(el); return Math.floor(el.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)); };
+const phone = () => innerWidth < 700, docked = () => innerWidth < 1100, tight = () => docked() || innerHeight <= 760;
+const slotLabel = (p) => `<div class="call"><span class="fn">${p.fn}(</span>`;
+
+function evidence(p, r, extra = '', foot = '') {
+  return `<div class="hero large" data-evidence>${extra}<div class="on-paper" data-sketch></div><div class="ribbons" data-ribbon></div>${key(p)}
+    <div class="foot-row"><dl class="returned"><dt>Input</dt><dd><code>${esc(r.input)}</code></dd><dt>Old code</dt><dd><code>${esc(said(r.expected))}</code></dd><dt>New code</dt><dd><code>${esc(said(r.actual))}</code></dd></dl>${foot}</div></div>`;
+}
+function drawEvidence(p, r) {
+  const el = $('[data-evidence]', main); if (!el) return;
+  const W = inner(el), sk = $('[data-sketch]', el), s = drawInput(p, r.args);
+  sk.innerHTML = sketchSVG(s, W, phone());
+  $('[data-ribbon]', el).innerHTML = ribbonSVG({ ...prints(p, r), W, lane: phone() ? 34 : 56 });
+}
+
+/* ---------- Chrome ---------- */
+function chrome() {
+  document.body.dataset.screen = S.screen;
+  const n = S.results.length, on = S.screen === 'review';
+  const inShift = ['review', 'proof', 'incident', 'clean', 'blocked'].includes(S.screen);
+  $('#id').innerHTML = `<b>LGTM</b>` + (inShift ? `<span>${esc(S.company)}</span><div class="tray" role="img" aria-label="Request ${Math.min(on ? n + 1 : n, 3)} of 3">${QUEUE.map((_, i) => `<i class="${i < n ? (S.results[i].bad ? 'bad' : 'good') : i === n && on ? 'now' : ''}"></i>`).join('')}</div>` : `<span>${S.screen === 'states' ? 'State board' : S.screen === 'challenge' ? 'A challenge from another reviewer' : esc(S.company)}</span>`);
+  $('#money').innerHTML = inShift || S.screen === 'end' ? `<span>Company balance</span> <b>${money(balance())}</b>` : '';
+  const w = $('#world'), mood = S.screen === 'incident' ? 'incident' : S.screen === 'end' && balance() > 0 ? 'dawn' : 'night';
+  if (w.offsetHeight) w.innerHTML = worldSVG({ W: w.clientWidth, H: w.offsetHeight, health: balance() / START, mood }) + '<small>Stand-in for the 3D company</small>';
+  w.setAttribute('aria-label', mood === 'incident' ? 'Your company. Smoke is coming out of one room.' : mood === 'dawn' ? 'Your company at dawn.' : `Your company at night. ${balance() >= START ? 'All the lights are on.' : 'Some of the lights are off.'}`);
+}
+function go(screen, extra = {}) {
+  Object.assign(S, { screen }, extra);
+  const swap = () => { document.documentElement.style.removeProperty('--dock'); document.body.classList.remove('typing'); chrome(); main.className = ''; VIEWS[screen](); scrollTo(0, 0); main.querySelector('h1')?.focus({ preventScroll: true }); };
+  live.textContent = '';
+  if (document.startViewTransition && !still() && screen === 'proof') { const v = document.startViewTransition(swap); v.ready.catch(() => {}); v.finished.catch(() => {}); } else swap();
+}
+const on = (sel, fn) => main.querySelectorAll(sel).forEach((b) => b.addEventListener('click', fn));
+const next = () => { S.misses = 0; S.clues = []; go(S.results.length >= QUEUE.length ? 'end' : 'review'); };
+const nextLabel = () => (S.results.length >= QUEUE.length ? 'End the shift' : 'Next request');
+function decide(type, outcome) {
+  const p = puzzle(), buggy = p.verdict === 'bug', amount = type === 'broken' ? BROKEN : type === 'blocked' ? BLOCKED : buggy ? -p.incidentCost : SHIPPED;
+  const r = { id: p.id, type, misses: S.misses, bad: type === 'blocked' || (type === 'approved' && buggy), change: amount + S.misses * MISS, amount, word: { broken: 'Broken', blocked: 'Blocked' }[type] || (buggy ? 'Incident' : 'Shipped') };
+  S.results.push(r); S.misses = 0; S.last = { p, r, proof: outcome || (buggy ? judge(p, p.breakingInput) : null) };
+  if (buggy) { S.exhibits = [{ id: p.id, input: (outcome || S.last.proof).input, how: type === 'broken' ? 'caught' : 'escaped', when: 'Tonight', tries: r.misses + 1 }, ...S.exhibits.filter((e) => e.id !== p.id)]; store.set('exhibits', S.exhibits); }
+  go(type === 'broken' ? 'proof' : type === 'blocked' ? 'blocked' : buggy ? 'incident' : 'clean');
+  Sound.play(type === 'broken' ? 'stamp' : r.word === 'Incident' ? 'incident' : r.word === 'Shipped' ? 'shipped' : 'stamp');
+}
+const missNote = (r) => (r.misses ? `<small>${change(r.amount)}, and ${money(r.misses * MISS)} for ${r.misses === 1 ? '1 miss' : `${r.misses} misses`}</small>` : '');
+
+/* ---------- Bench ---------- */
+function bench(p, challenge) {
+  const left = TRIES - S.misses, ex = S.draft ?? p.exampleInput;
+  return `<section class="bench idle" aria-label="Test bench">
+    <form>
+      <div class="ask"><label for="probe">Try to break it</label><p class="types" id="types">${p.params.map((q) => `${q.name}: ${q.type}`).join(', ')}</p></div>
+      <div class="slip"><div class="call"><span class="fn">${p.fn}(</span><textarea id="probe" rows="1" aria-describedby="types cost" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go">${esc(ex)}</textarea><span>)</span></div>
+        <div class="paper-draw" data-sketch></div></div>
+      <button class="run" type="submit"><span class="t">Run</span><small id="cost"></small></button>
+    </form>
+    <div class="ribbons" data-ribbon></div>
+    <div class="result"></div>
+    <ul class="clues" aria-label="Your clues"></ul>
+    <div class="decide">${challenge ? '<h2 tabindex="-1">Out of tries</h2><button type="button" data-giveup>Show me the bug</button>' : `<h2 tabindex="-1">Or decide now</h2>
+      <button type="button" class="approve" data-approve>Approve<small>+$5,000, or an outage</small></button>
+      <button type="button" data-block>Block, no proof<small>−$10,000 either way</small></button>`}</div>
+  </section>`;
+}
+function wireBench(p, challenge) {
+  const el = $('.bench', main), form = $('form', el), input = $('#probe', el), result = $('.result', el), rib = $('[data-ribbon]', el), decideHead = $('.decide h2', el);
+  let busy = false, skip = false;
+  const lane = () => (phone() ? 30 : tight() && !docked() ? 35 : 44);
+  const cost = () => { const n = TRIES - S.misses; $('#cost', el).textContent = `${challenge ? '' : phone() ? 'Miss −$2,000 ' : 'A miss costs $2,000. '}${n === 1 ? '1 try' : `${n} tries`} left`; };
+  const sketch = () => {
+    const box = $('[data-sketch]', el), W = box.clientWidth, args = parseArgs(input.value);
+    input.style.height = '40px'; input.style.height = Math.min(input.scrollHeight + 2, phone() ? 64 : 112) + 'px';
+    box.innerHTML = !input.value.trim() ? '<p>Your input is drawn here as you type.</p>' : !args ? '<p>Still typing? This will be drawn once it is a complete value.</p>' : sketchSVG(drawInput(p, args), W, tight());
+  };
+  const blank = () => { rib.innerHTML = ribbonSVG({ W: inner(el) > 700 ? rib.clientWidth : rib.clientWidth || inner(el), lane: lane(), blank: true, a: null, b: null, k: null }); };
+  const clues = () => {
+    $('.clues', el).innerHTML = S.clues.map((c, i) => `<li><button type="button" data-clue="${i}" title="Edit this input again"><em>${esc(c.input)}</em><span aria-label="both returned ${esc(c.full)}">both ${esc(c.text)}</span></button></li>`).join('');
+    el.querySelectorAll('[data-clue]').forEach((b) => (b.onclick = () => { input.value = S.clues[b.dataset.clue].input; edited(); input.focus(); }));
+  };
+  const edited = () => { if (busy) return; S.draft = input.value; sketch(); if (!el.classList.contains('idle')) { el.classList.add('idle'); result.innerHTML = ''; blank(); } };
+  const spent = () => { form.remove(); el.classList.add('spent'); decideHead.textContent = challenge ? 'Out of tries' : 'No tries left. Approve it or block it.'; decideHead.focus({ preventScroll: true }); if ($('[data-giveup]')) $('[data-giveup]').textContent = 'Show me the bug'; };
+  const stop = () => { if (busy) skip = true; };
+
+  async function print(r) {
+    const { a, b, k } = prints(p, r), n = Math.max(a.items?.length || 0, b.items?.length || 0) || 1, until = k == null ? n : k + 1;
+    const W = rib.clientWidth || inner(el), draw = (shown, gap) => { rib.innerHTML = ribbonSVG({ a, b, W, lane: lane(), k, shown, gap }); };
+    if (still()) return draw(1e9, 1);
+    const per = Math.min(80, 420 / until), t0 = performance.now(); let last = 0;
+    draw(0, 0); Sound.play('press'); el.classList.add('pressing');
+    await new Promise((done) => {
+      let torn = false;
+      const frame = (now) => {
+        const t = now - t0, items = Math.floor((t - 120) / per) + 1;
+        if (skip) { draw(1e9, 1); return done(); }
+        if (t > 100) el.classList.remove('pressing');
+        const shown = Math.max(0, Math.min(items, until));
+        if (shown > last) { last = shown; Sound.play('print'); }
+        const g = k == null ? 0 : Math.max(0, (t - 120 - until * per) / 220);
+        if (g > 0 && !torn) { torn = true; Sound.play('split'); }
+        draw(g >= 1 ? 1e9 : shown, Math.min(1, g));
+        if (t > 120 + until * per + (k == null ? 60 : 260)) return done();
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    el.classList.remove('pressing');
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const r = judge(p, input.value);
+    if (r.kind === 'invalid') { el.classList.remove('idle'); if (phone()) rib.innerHTML = ''; result.innerHTML = live.textContent = ''; result.innerHTML = `<b>That input is not allowed. No charge.</b> ${esc(r.reason)}`; live.textContent = result.textContent; return; }
+    busy = true; skip = false; el.classList.remove('idle'); result.innerHTML = '';
+    el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-disabled', 'true'));
+    await wait(0); await print(r);
+    busy = false; el.querySelectorAll('button').forEach((b) => b.removeAttribute('aria-disabled'));
+    if (r.kind === 'different') return challenge ? go('solved', { last: { p, proof: r, tries: S.misses + 1 } }) : decide('broken', r);
+    S.misses++; Sound.play('match');
+    const print1 = drawOutput(p, r.expected);
+    S.clues = [{ input: r.input, full: said(r.expected), text: print1.kind === 'marks' ? print1.items.map((i) => (i.on ? '✓' : '–')).join(' ') : said(r.expected) }, ...S.clues];
+    result.innerHTML = `<b>The copies match. No bug found${challenge ? '.' : ', −$2,000.'}</b>`;
+    live.textContent = `The copies match. Both versions returned ${said(r.expected)}. ${challenge ? '' : '$2,000 charged. '}${TRIES - S.misses} tries left.`;
+    clues(); cost(); if (!challenge) $('#money').innerHTML = `<span>Company balance</span> <b>${money(balance())}</b>`;
+    if (S.misses >= TRIES) spent();
+  };
+  input.oninput = edited;
+  input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (busy) stop(); else form.requestSubmit(); } };
+  el.addEventListener('pointerdown', stop); el.addEventListener('keydown', (e) => { if (e.target !== input || e.key !== 'Enter') stop(); }, true);
+  const free = (fn) => () => { if (!busy) fn(); };
+  $('[data-approve]', el)?.addEventListener('click', free(async () => {
+    busy = true;
+    if (!still()) { $('.request').insertAdjacentHTML('beforeend', '<p class="stamp ok land">Approved</p>'); Sound.play('stamp'); if (docked()) scrollTo({ top: 0 }); await wait(520); }
+    decide('approved');
+  }));
+  $('[data-block]', el)?.addEventListener('click', free(() => decide('blocked')));
+  $('[data-giveup]', el)?.addEventListener('click', free(() => go('solved', { last: { p, proof: judge(p, p.breakingInput), tries: 0 } })));
+  const layout = () => { sketch(); if (el.classList.contains('idle')) blank(); if (docked()) document.documentElement.style.setProperty('--dock', el.offsetHeight + 'px'); };
+  cost(); clues(); layout(); if (S.misses >= TRIES) spent();
+  new ResizeObserver(() => docked() && document.documentElement.style.setProperty('--dock', el.offsetHeight + 'px')).observe(el);
+  relayout = layout;
+}
+let relayout = null;
+/* Keyboard on a phone: lift the dock over it (iOS) and drop everything but the input and Run. */
+visualViewport?.addEventListener('resize', () => {
+  const open = docked() && document.activeElement?.id === 'probe' && visualViewport.height < screen.height * 0.72 && matchMedia('(pointer: coarse)').matches;
+  document.body.classList.toggle('typing', open);
+  document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) + 'px');
+});
+
+/* ---------- Screens ---------- */
+const request = (p, extra = '') => {
+  const { lead, rules } = specParts(p);
+  return `<article class="sheet request"><h1 tabindex="-1">${esc(p.title)}</h1>
+    <p class="fact must"><span class="lab">What it must do</span>${esc(lead)}</p>
+    ${diff(p)}
+    <p class="fact says"><span class="lab">${esc(p.agent)}, the agent who wrote it</span>${esc(p.message)}</p>
+    <details class="rules" ${phone() ? '' : 'open'}><summary>Full rules (${rules.length})</summary><ul>${rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></details>${extra}</article>`;
+};
+const VIEWS = {
+  intro() {
+    main.innerHTML = `<div class="intro"><div><h1 tabindex="-1">You are the last human code reviewer.</h1>
+      <p class="lead">Everyone else here is an AI agent. Tonight they want you to approve 3 pull requests. Read each change, then approve it or type an input that breaks it.</p>
+      <div class="start"><button type="button" data-start>Start the shift</button><p>About five minutes. No account.</p></div></div>
+      <aside class="sheet"><table class="pay"><caption>What your judgement is worth</caption><tr><th scope="row">Break a bad change</th><td>+$20,000</td></tr><tr><th scope="row">Approve a good change</th><td>+$5,000</td></tr><tr><th scope="row">Try an input, find nothing</th><td>−$2,000</td></tr><tr><th scope="row">Block without proof</th><td>−$10,000</td></tr><tr><th scope="row">Approve a bug</th><td>You will read about it</td></tr></table>
+      <div class="name"><label for="company">Name your company</label><input id="company" maxlength="32" autocomplete="off" value="${esc(S.company)}"></div></aside></div>`;
+    $('#company').oninput = (e) => { S.company = e.target.value.trim() || 'Halloway Paper Company'; store.set('company', S.company); $('#id span').textContent = S.company; };
+    on('[data-start]', () => go('review', { results: [], misses: 0, clues: [], draft: undefined }));
+  },
+  review() { const p = puzzle(); S.draft = undefined; main.innerHTML = `<div class="review">${request(p)}${bench(p)}</div>`; wireBench(p); },
+  proof() {
+    const { p, r, proof } = S.last;
+    main.innerHTML = `<div class="proof">${evidence(p, proof, `<header><h1 tabindex="-1">You broke it before the customers did.</h1><span class="stamp land" style="--wait:100ms">Broken</span></header>`, `<div class="score"><p class="figure">${change(r.change)} ${missNote(r)}</p><button type="button" class="primary" data-next>${nextLabel()}</button></div>`)}
+      <div class="after"><section class="why sheet"><h2>What was wrong</h2><p>${esc(p.explanation)}</p></section>${diff(p).replace('class="diff"', 'class="diff" style="color:var(--ink)"')}</div></div>`;
+    drawEvidence(p, proof); relayout = () => drawEvidence(p, proof); on('[data-next]', next);
+  },
+  incident() {
+    const { p, r, proof } = S.last;
+    main.innerHTML = `<article class="outage"><div class="band"><span>${esc(S.company)} status</span><span>Major outage</span></div><div class="in"><h1 tabindex="-1">${esc(p.incident)}</h1>
+      <p class="figure">${change(r.change)} ${missNote(r)}</p>
+      <ol class="log"><li><time>02:14</time>You approved the change.</li><li><time>02:31</time>A customer found the bug.</li><li><time>02:32</time>An agent was assigned. It is the same agent.</li></ol>
+      <h2>This input would have caught it</h2>${evidence(p, proof)}
+      <h2>What was wrong</h2><p>${esc(p.explanation)}</p><details><summary>Read the change again</summary>${diff(p)}</details></div><div class="foot"><button type="button" class="primary" data-next>${nextLabel()}</button></div></article>`;
+    drawEvidence(p, proof); relayout = () => drawEvidence(p, proof); on('[data-next]', next);
+  },
+  clean() {
+    const { p, r } = S.last;
+    main.innerHTML = `<article class="receipt feed"><p class="stamp ok">Shipped</p><h1 tabindex="-1">It shipped, and nothing happened.</h1><p class="figure">${change(r.change)} ${missNote(r)}</p><h2>Why it was fine</h2><p>${esc(p.explanation)}</p><button type="button" class="primary" data-next>${nextLabel()}</button></article>`;
+    relayout = null; on('[data-next]', next);
+  },
+  blocked() {
+    const { p, r, proof } = S.last, bug = p.verdict === 'bug';
+    main.innerHTML = `<article class="receipt blocked feed"><p class="stamp">Blocked</p><h1 tabindex="-1">${bug ? 'You were right, but you had no proof.' : 'There was nothing wrong with it.'}</h1><p class="figure">${change(r.change)} ${missNote(r)}</p>${bug ? `<h2>This input would have proved it</h2><code>${p.fn}(${esc(proof.input)})</code>` : ''}<h2>${bug ? 'What was wrong' : 'Why it was fine'}</h2><p>${esc(p.explanation)}</p><button type="button" class="primary" data-next>${nextLabel()}</button></article>`;
+    relayout = null; on('[data-next]', next);
+  },
+  end() {
+    const total = balance(), t = total <= 0 ? ['The company is out of money.', 'The agents have been let go. They are writing a pull request about it.'] : total < START ? ['The company survived the night, barely.', 'It would have more money if you had stayed home. Management has noticed.'] : ['The company is better off with you.', 'Management is surprised, and has asked an agent to find out what you do.'];
+    const text = `LGTM shift 12\n${S.results.map((r) => (r.bad ? '🟥' : r.misses ? '🟨' : '🟩')).join('')}\nFinal balance: ${money(total)}\nhttps://lgtm.example/`;
+    main.innerHTML = `<div class="end"><article class="sheet"><h1 tabindex="-1">${t[0]}</h1><p style="margin:12px 0 20px">${t[1]}</p><p class="figure">${money(total)} <small>${change(total - START)} tonight</small></p>
+      <table><thead><tr><th scope="col">Request</th><th scope="col">Outcome</th><th scope="col">Money</th></tr></thead><tbody>${S.results.map((r) => `<tr><th scope="row">${esc(PUZZLES[r.id].title)}</th><td class="${r.bad ? 'bad' : ''}">${r.word}</td><td>${change(r.change)}</td></tr>`).join('')}</tbody></table></article>
+      <aside class="share"><h2>Shift 12 is over</h2><pre aria-label="Result to share">${text}</pre><button type="button" class="primary" data-copy>Copy result</button><button type="button" class="second" data-museum>Visit your bug museum (${S.exhibits.length})</button><button type="button" class="second" data-again>Practise in random order</button><p>The next shift starts at midnight UTC. There is nobody else to cover it.</p></aside></div>`;
+    Sound.play('dawn');
+    on('[data-copy]', async (e) => { try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied, no spoilers'; } catch { live.textContent = e.target.textContent = 'Copy blocked. Select the text above.'; } });
+    on('[data-museum]', () => go('museum')); on('[data-again]', () => go('intro', { results: [], clues: [], misses: 0 }));
+  },
+  museum() {
+    const got = S.exhibits.filter((e) => e.how === 'caught').length;
+    main.innerHTML = `<div class="museum"><header><div><h1 tabindex="-1">Your bug museum</h1><p>${S.exhibits.length ? `${got} caught, ${S.exhibits.length - got} escaped. Kept in this browser only.` : 'Kept in this browser only.'}</p></div><button type="button" class="second" data-back>${S.results.length ? 'Back to the report' : 'Back to the start'}</button></header>
+      ${S.exhibits.length ? `<ul class="wall">${S.exhibits.map((e, i) => { const p = PUZZLES[e.id]; return `<li class="exhibit"><div class="frame ${e.how}" data-frame="${i}"></div><div class="plate"><h2>${esc(p.title)}</h2><p>${e.how === 'caught' ? `Caught, ${e.when.toLowerCase()}, with <code>${esc(e.input)}</code>` : `Escaped, ${e.when.toLowerCase()}. It cost ${money(p.incidentCost)}.`}</p><button type="button" class="link" data-share="${i}">Would a friend have caught it?</button></div></li>`; }).join('')}</ul>` : `<div class="empty"><h2>Nothing on the walls yet</h2><p>Every bug you catch, or let through, is hung here with the input that exposed it.</p><button type="button" class="primary" data-back>Start a shift</button></div>`}</div>`;
+    const art = () => main.querySelectorAll('[data-frame]').forEach((f) => { const e = S.exhibits[f.dataset.frame], p = PUZZLES[e.id], W = inner(f); f.innerHTML = ribbonSVG({ ...prints(p, judge(p, e.input)), W, lane: phone() ? 32 : 44 }); });
+    art(); relayout = art;
+    on('[data-back]', () => go(S.results.length ? 'end' : 'intro'));
+    on('[data-share]', (ev) => share(S.exhibits[ev.currentTarget.dataset.share]));
+  },
+  challenge() {
+    const p = puzzle(); S.draft = undefined;
+    main.innerHTML = `<div class="review">${request(p)}${bench(p, true)}</div>`;
+    const h = $('.request h1'), box = document.createElement('div'); h.replaceWith(box);
+    box.innerHTML = '<p class="note">Would you have caught it? This change has a bug. Find an input that shows it.</p>'; box.append(h);
+    wireBench(p, true);
+  },
+  solved() {
+    const { p, proof, tries } = S.last; document.body.dataset.screen = 'challenge';
+    main.innerHTML = `<div class="proof">${evidence(p, proof, `<header><h1 tabindex="-1">${tries ? `You caught it on try ${tries}.` : 'It would have got past you too.'}</h1><span class="stamp land">${tries ? 'Caught' : 'Escaped'}</span></header>`)}<div class="after"><section class="why sheet"><h2>What was wrong</h2><p>${esc(p.explanation)}</p><button type="button" class="primary" data-own>Take a night shift yourself</button></section></div></div>`;
+    drawEvidence(p, proof); relayout = () => drawEvidence(p, proof); on('[data-own]', () => go('intro', { results: [], misses: 0, clues: [] }));
+  },
+  /* Every drawing and every awkward result on one page, for review and screenshots. */
+  states() {
+    const ret = (v) => ({ type: 'return', value: v }), cards = [];
+    for (const p of Object.values(PUZZLES)) cards.push([`${p.title}${DRAWINGS[p.id] ? '' : ' (automatic drawing)'}`, p, judge(p, p.exampleInput)]);
+    const w = PUZZLES['worst-dip'];
+    cards.push(['Different, one number', PUZZLES['basket-discount'], judge(PUZZLES['basket-discount'], '[5, 5], 10')]);
+    cards.push(['Throws', w, { kind: 'different', args: [[3, 1]], expected: ret(2), actual: { type: 'throw', message: 'i is not defined' } }]);
+    cards.push(['Never finishes', w, { kind: 'different', args: [[3, 1]], expected: ret(2), actual: { type: 'timeout' } }]);
+    cards.push(['Changes its input', w, { kind: 'different', args: [[3, 1]], expected: ret(2), actual: ret(2), mutation: ['[3, 1]', '[1, 3]'] }]);
+    cards.push(['30 requests', PUZZLES['rate-limit'], judge(PUZZLES['rate-limit'], `[${Array.from({ length: 30 }, (_, i) => i * 7)}], 4`)]);
+    cards.push(['Empty list', PUZZLES['rate-limit'], judge(PUZZLES['rate-limit'], '[], 2')]);
+    cards.push(['Largest order', PUZZLES['fewest-boxes'], judge(PUZZLES['fewest-boxes'], '60, [1, 60, 24, 7, 35]')]);
+    const say = [['Slower than 200 ms', 'Running both versions…'], ['Sandbox failed', '<b>The sandbox broke, not the code. No charge.</b> Run it again.'], ['Not allowed', '<b>That input is not allowed. No charge.</b> times must be in ascending order.'], ['No match, last try', '<b>The copies match. No bug found, −$2,000.</b>']];
+    main.innerHTML = `<h1 tabindex="-1" style="margin-bottom:16px">Drawings and edge cases</h1><div class="board" style="margin-bottom:24px">${say.map(([t, m]) => `<section class="hero"><h2>${t}</h2><p class="result">${m}</p></section>`).join('')}</div><div class="board">${cards.map(([t], i) => `<section class="hero"><h2>${esc(t)}</h2><div class="slip" data-card="${i}"></div><div data-strip="${i}"></div><p class="result"></p></section>`).join('')}</div>`;
+    const paint = () => cards.forEach(([, p, r], i) => {
+      const card = $(`[data-card="${i}"]`), W = inner(card); card.innerHTML = sketchSVG(drawInput(p, r.args), W, phone());
+      let q = prints(p, r); if (r.mutation) q = { a: token(`Input still ${r.mutation[0]}`), b: token(`Input now ${r.mutation[1]}`), k: 0 };
+      const strip = $(`[data-strip="${i}"]`); strip.innerHTML = ribbonSVG({ ...q, W: strip.clientWidth, lane: phone() ? 32 : 44 });
+    });
+    paint(); relayout = paint;
+  },
+};
+function share(e) {
+  const d = $('#dialog'), url = `https://lgtm.example/?catch=${e.id}`;
+  d.innerHTML = `<h2 id="dialog-title">Would they have caught it?</h2><p>The link opens this one request with three tries. It does not show your input or your name.</p><code>${url}</code><div class="row"><button type="button" class="primary" data-c>Copy link</button><button type="button" data-t>Try it as they see it</button><button type="button" class="link" data-x>Close</button></div>`;
+  $('[data-c]', d).onclick = async (ev) => { const b = ev.currentTarget; try { await navigator.clipboard.writeText(url); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked. Select the link.'; } };
+  $('[data-t]', d).onclick = () => { d.close(); go('challenge', { challenge: e.id, misses: 0, clues: [] }); };
+  $('[data-x]', d).onclick = () => d.close();
+  d.showModal();
+}
+$('#sound').onclick = (e) => { const v = Sound.toggle(); e.currentTarget.textContent = v ? 'Sound on' : 'Sound off'; e.currentTarget.setAttribute('aria-pressed', v); };
+let size = innerWidth; addEventListener('resize', () => { if (innerWidth === size) return; size = innerWidth; chrome(); relayout?.(); });
+/* Links into a state: #states, #museum, #museum-empty, #review-2 */
+const jump = location.hash.slice(1), at = /^review-([123])$/.exec(jump);
+if (jump === 'museum-empty') go('museum', { exhibits: [] });
+else if (at) go('review', { results: QUEUE.slice(0, at[1] - 1).map((id) => ({ id, change: 5000, amount: 5000, misses: 0, word: 'Shipped' })) });
+else go(VIEWS[jump] && ['states', 'museum'].includes(jump) ? jump : 'intro');
+</script>
+</body>
+</html>
