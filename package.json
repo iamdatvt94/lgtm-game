@@ -39,10 +39,12 @@
     "test:e2e": "playwright test",
     "test:lanes": "playwright test -c tests/lanes",
     "test:museum": "playwright test -c tests/museum",
+    "test:languages": "playwright test -c tests/languages",
     "test:world": "playwright test -c tests/world",
     "test:engine": "playwright test --config playwright.engine.config.ts",
     "check:imports": "node scripts/check-imports.mjs",
+    "check:texts": "node scripts/check-texts.mjs",
     "check:size": "node scripts/check-size.mjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:imports"
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:imports && pnpm check:texts"
   }
 }

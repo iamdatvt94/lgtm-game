@@ -8,6 +8,7 @@
     "`sources` are source files, or folders ending in `/`: the files built from them belong to the group. `*` stands for one name.",
     "When rules of two groups name the same source, the more exact rule wins: a longer folder beats a shorter one, a file beats a folder, and a name in `chunks` beats both.",
     "A group gets a built file by `sources` only when the file's own entry is one of them. Code that another file imports in the normal way is built into that file, and counts for its group.",
+    "With `each`, target and limit are for every file of the group by itself, and the table shows the largest.",
     "`chunks` are names of built chunks without the hash. `files` are files in dist that have no source, such as index.html.",
     "A built file that no rule names belongs to the group of the files that load it. A file that fits no group fails the check."
   ],
@@ -38,7 +39,7 @@
       "name": "Interface, loaded afterwards",
       "target": 25,
       "limit": 25,
-      "note": "From docs/design/SPEC.md: the lanes, drawings and sound. The outcomes and the museum have groups of their own. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. The museum shares the chunks `comparison` and `helpers` with these parts, which load them first. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
+      "note": "From docs/design/SPEC.md: the lanes, drawings and sound. The outcomes and the museum have groups of their own. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. The museum and the outcomes share the chunks `client`, `helpers` and `results` with these parts, which load them first. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
       "files": [],
       "sources": [
         "src/ui/shell/Company.tsx",
@@ -48,7 +49,7 @@
         "src/sound/",
         "src/puzzles/*/drawing.ts"
       ],
-      "chunks": ["comparison", "helpers"]
+      "chunks": ["client", "helpers", "results"]
     },
     {
       "id": "museum",
@@ -68,6 +69,17 @@
       "note": "Measured 4.93 kB when the proof, the outage, the receipt and the report got their own screens. Until then src/ui/outcomes, at 2.97 kB, counted for the group above. It has a limit of its own.",
       "files": [],
       "sources": ["src/ui/outcomes/"],
+      "chunks": []
+    },
+    {
+      "id": "languages",
+      "name": "Each language, when chosen",
+      "target": 25,
+      "limit": 25,
+      "each": true,
+      "note": "A player loads one of these files at most, and none in English, so the limit is for each file and not for their sum. A file has the interface, the sentences of the engine and every puzzle in one language. Each new puzzle adds about 0.6 kB to it.",
+      "files": [],
+      "sources": ["src/ui/languages/*/index.ts"],
       "chunks": []
     },
     {

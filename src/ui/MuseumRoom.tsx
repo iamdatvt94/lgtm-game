@@ -3,6 +3,7 @@ import { entriesOf, mergeEntries, type DecisionLog } from '../game/log';
 import type { GameState } from '../game/shift';
 import { puzzles } from '../puzzles';
 import { Shield } from './lanes/Shield';
+import { useTexts } from './language';
 import * as later from './later';
 import { useFocusOnMount } from './useFocusOnMount';
 
@@ -39,16 +40,15 @@ interface ClosedProps {
 }
 
 function Closed({ isWaiting, leaveLabel, onLeave }: ClosedProps) {
+  const t = useTexts().museum;
   const heading = useFocusOnMount<HTMLHeadingElement>();
   return (
     <main className="desk">
       <article className={isWaiting ? 'sr' : 'sheet'}>
         <h1 ref={heading} tabIndex={-1}>
-          Your bug museum
+          {t.title}
         </h1>
-        <p role="status">
-          {!isWaiting && 'The museum did not load. Your bugs are safe in this browser. Try later.'}
-        </p>
+        <p role="status">{!isWaiting && t.failed}</p>
         {!isWaiting && (
           <button type="button" className="primary" onClick={onLeave}>
             {leaveLabel}

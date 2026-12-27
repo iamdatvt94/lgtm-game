@@ -74,7 +74,9 @@ Each phase is a branch, reviewed by someone who did not write it, and merged whe
 
 ## Not now
 
-Accounts, leaderboards, a server, AI-generated puzzles, languages other than JavaScript.
+Accounts, leaderboards, a server, AI-generated puzzles, programming languages other than JavaScript.
+
+The interface and the puzzles can be in other languages than English. [ARCHITECTURE.md](ARCHITECTURE.md#languages) says how. English is the default, and a language is offered only when all of it is there.
 
 ## Decide after launch
 

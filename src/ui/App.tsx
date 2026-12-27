@@ -9,17 +9,21 @@ import { loadDaily, saveDaily } from '../game/storage';
 import { puzzles } from '../puzzles';
 import { companyName } from '../world/name';
 import { Intro } from './Intro';
+import { LANGUAGES, loadChoice, preferred, Spoken, useChoice, type Language } from './language';
 import { kit, outcomes, pictures } from './later';
 import { MuseumRoom } from './MuseumRoom';
 import { PlainReport } from './Plain';
 import { ReviewDesk } from './ReviewDesk';
 import { Bar } from './shell/Bar';
+import { LanguageSwitch } from './shell/LanguageSwitch';
 import type { Screen } from './shell/facts';
 import { WorldSlot } from './shell/WorldSlot';
 
 const today = () => shiftNumber(new Date());
 
-export function App() {
+export function App({ firstLanguage }: { firstLanguage: Language }) {
+  const choice = useChoice(firstLanguage);
+  const t = choice.language.texts.page;
   const [number, setNumber] = useState(today);
   const [daily, setDaily] = useState(() => currentDaily(INTRO, loadDaily(puzzles), number));
   // Read after the daily shift, which adds its decisions to the log.
@@ -119,9 +123,20 @@ export function App() {
 
   const visitButton = canVisit && (
     <button type="button" id="visit" className="visit" onClick={() => setVisiting(true)}>
-      Visit your bug museum
+      {t.museum}
     </button>
   );
+
+  // Only until there is a choice, which may also be English.
+  const offer =
+    choice.language.code === 'en' && !loadChoice()
+      ? preferred(navigator.languages, LANGUAGES)
+      : null;
+  const takeOffer = () => {
+    // The button goes when the language comes, and the list says what was chosen.
+    document.querySelector<HTMLElement>('.bar select')?.focus();
+    choice.choose(offer!.code);
+  };
 
   const company = chosenName ?? companyName(log.seed);
 
@@ -134,13 +149,14 @@ export function App() {
   };
 
   return (
-    <>
+    <Spoken.Provider value={choice.language}>
       {shift.status === 'reviewing' && shift.tried.length < MAX_MISSES && (
         <a className="sr" href="#probe">
-          Skip to the test bench
+          {t.skip}
         </a>
       )}
       <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift}>
+        <LanguageSwitch {...choice} />
         {tools && <tools.SoundSwitch isOver={shift.status === 'finished'} />}
       </Bar>
       <WorldSlot
@@ -155,13 +171,18 @@ export function App() {
         <MuseumRoom
           log={shown.log}
           daily={shown.daily}
-          leaveLabel={shift.status === 'intro' ? 'Back to the start' : 'Back to the report'}
+          leaveLabel={shift.status === 'intro' ? t.toStart : t.toReport}
           onLeave={() => setVisiting(false)}
           onStart={shift.status === 'intro' ? startDaily : undefined}
         />
       ) : shift.status === 'intro' ? (
         <Intro company={company} onRename={rename} onStart={startDaily}>
           {visitButton}
+          {offer && (
+            <button type="button" className="visit" lang={offer.code} onClick={takeOffer}>
+              {offer.offer}
+            </button>
+          )}
         </Intro>
       ) : shift.status !== 'finished' ? (
         <ReviewDesk
@@ -189,7 +210,12 @@ export function App() {
       ) : (
         results === null && <PlainReport />
       )}
-    </>
+      {shift.status !== 'intro' && (
+        <footer className="foot">
+          <LanguageSwitch {...choice} />
+        </footer>
+      )}
+    </Spoken.Provider>
   );
 }
 

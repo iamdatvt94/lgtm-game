@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { formatMoney } from '../../game/money';
 import { balance, currentIndex, type Shift } from '../../game/shift';
+import { useTexts } from '../language';
 import { describeVerdict } from '../verdicts';
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
   tonight: number;
   /** `null` before the shift starts. */
   shift: Shift | null;
-  /** The sound switch goes here. */
+  /** The switches for the language and the sound go here. */
   children?: ComponentChildren;
 }
 
@@ -22,10 +23,12 @@ const SLIPS = {
 };
 
 export function Bar({ company, tonight, shift, children }: Props) {
+  const texts = useTexts();
+  const t = texts.bar;
   const at = shift && (shift.status === 'finished' ? -1 : currentIndex(shift));
   const slips = shift?.queue.map((puzzle, index) => {
     const result = shift.results[index];
-    if (result) return describeVerdict(puzzle, result).bad ? 'bad' : 'good';
+    if (result) return describeVerdict(texts, puzzle, result).bad ? 'bad' : 'good';
     return index === at ? 'now' : 'waiting';
   });
   const bad = slips?.filter((slip) => slip === 'bad').length;
@@ -37,17 +40,11 @@ export function Bar({ company, tonight, shift, children }: Props) {
       {shift ? (
         <>
           <span className={shift.number === null ? 'practice' : 'sr'}>
-            {shift.number === null ? 'Practice' : `Shift ${shift.number}`}
+            {shift.number === null ? t.practice : t.shift(shift.number)}
           </span>
           <span className="slips">
-            {at !== -1 && (
-              <span className="sr">
-                Request {at! + 1} of {shift.queue.length}
-              </span>
-            )}
-            <span className="sr">
-              {shift.results.length - bad!} went well, {bad} went wrong.
-            </span>
+            {at !== -1 && <span className="sr">{t.request(at! + 1, shift.queue.length)}</span>}
+            <span className="sr">{t.results(shift.results.length - bad!, bad!)}</span>
             {slips!.map((slip, index) => (
               <svg key={index} className={slip} viewBox="0 0 14 20" aria-hidden="true">
                 {SLIPS[slip].map((path) => (
@@ -57,11 +54,11 @@ export function Bar({ company, tonight, shift, children }: Props) {
             ))}
           </span>
           <span className="funds">
-            <span>Company balance</span> <b>{formatMoney(balance(shift))}</b>
+            <span>{t.balance}</span> <b>{formatMoney(balance(shift))}</b>
           </span>
         </>
       ) : (
-        <span className="sr">Night shift {tonight}</span>
+        <span className="sr">{t.tonight(tonight)}</span>
       )}
       {children}
     </header>

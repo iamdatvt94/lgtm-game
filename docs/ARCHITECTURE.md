@@ -56,12 +56,29 @@ The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` 
 | Interface, loaded afterwards                        | 25 kB  |
 | Outcomes, loaded afterwards                         | 6 kB   |
 | Museum, loaded when opened                          | 4 kB   |
+| Each language, when chosen                          | 25 kB  |
 | Engine                                              | 260 kB |
 | World code, loaded afterwards                       | 200 kB |
 
 The first screen holds the bar, the intro, the request, the diff and a plain text field. `src/ui/bench` holds that field, so it belongs to this group. The lanes, drawings and sound are in "Interface, loaded afterwards", and `src/ui/outcomes` has a group of its own, so the first screen loads them only with a dynamic import. The museum has one too, because only a player who opens it loads it.
 
 `src/ui/bench/kit.ts`, with the sandbox, the clues and the sounds, is in that group too. `src/ui/later.ts` loads these parts. The game goes on without each of them: results show as text without the lanes or the outcomes, and without the kit a run counts as a broken sandbox, which is free. A run waits 10 seconds for the kit at most. After that, runs on the same page wait only a moment, until the kit arrives.
+
+A player loads at most one language besides English, so that limit is for each file and not for their sum.
+
+## Languages
+
+English is always the default, and it is in the first screen. Every other language is one file of its own, which loads when the player chooses it. So another language adds nothing to what an English player loads but its name and the sentence that offers it.
+
+- `src/ui/languages/en.ts` holds every text of the interface, and its type is the shape that each language must fill. A text with a number or a name in it is a function, because languages put them in different places. Components take their texts from a context, and `pnpm check:texts` finds text that is written in a component.
+- `src/ui/languages/<code>/` holds one language. Its `about.ts` offers it, and `import.meta.glob` finds it, so there is no list that two pull requests would both change. An `about.ts` must come last: with it on `main`, players can choose the language. A unit test then fails unless every text is there, with the same numbers, names and code as in English.
+- `src/puzzles/<id>/<code>.ts` translates a puzzle. The puzzle itself stays in English, and its English spec decides any argument. A puzzle without a translation is shown in English with a note. A new puzzle may come without them when its id is in `src/puzzles/test-support/untranslated.ts`.
+- The engine and `accepts` know only English. The page looks up their sentences by the exact text, with `#` for numbers. It shows one that it does not know, such as a message from JavaScript, in English.
+- Findings, clues, the save and the log hold what happened, not sentences in the language of the page. So the language can change at any time, and never changes a verdict, the daily order, the save or the text to share.
+- The choice is in `lgtm.language`, and only a language of this build counts. A language that was saved has 1.5 seconds before the page starts in English; the page changes when the file comes later. When it does not come within 10 seconds, the page stays as it was and says so.
+- `lang` on the page follows the language. Code and everything else that stays English has `lang="en"`.
+
+`pnpm test:languages` runs the whole game with a made-up language that is about 40 % longer and marks each text, so a text that was left out or does not fit fails the test. It has a build of its own and never ships.
 
 ## Results are saved first and shown later
 

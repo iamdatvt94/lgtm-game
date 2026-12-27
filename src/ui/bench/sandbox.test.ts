@@ -24,7 +24,7 @@ function fake(answers: Record<string, JudgeResult | Error> = {}) {
   };
   const sandbox = createSandbox(judge);
   const examine = (input: string, ...tried: string[]) =>
-    sandbox.examine({ puzzle, input, tried: () => tried, price: '$2,000' });
+    sandbox.examine({ puzzle, input, tried: () => tried });
   return { judge, sandbox, examine };
 }
 
@@ -33,27 +33,15 @@ describe('examine', () => {
     const { examine } = fake();
     expect(await examine('2')).toMatchObject({
       kind: 'missed',
-      note: 'The copies match. No bug found, −$2,000.',
-      spoken: 'The copies match. Both versions returned true. $2,000 charged.',
-      did: ['returned', 'true'],
+      result: { expected: { type: 'return', value: 'true' } },
     });
-    expect(await examine(' 2 ', '2')).toMatchObject({
-      kind: 'tried',
-      note: 'The copies match. You tried this before, so no charge.',
-    });
-    expect(await examine(' 1 ')).toMatchObject({
-      kind: 'example',
-      spoken: 'The copies match. Both versions returned true. This is the example, so no charge.',
-    });
+    expect(await examine(' 2 ', '2')).toMatchObject({ kind: 'tried' });
+    expect(await examine(' 1 ')).toMatchObject({ kind: 'example' });
   });
 
   test('gives the reason for refused input', async () => {
     const { examine } = fake({ '{': { kind: 'invalid', reason: 'Not JavaScript.' } });
-    expect(await examine('{')).toEqual({
-      kind: 'refused',
-      note: 'That input is not allowed. No charge.',
-      reason: 'Not JavaScript.',
-    });
+    expect(await examine('{')).toEqual({ kind: 'refused', reason: 'Not JavaScript.' });
   });
 
   test('a difference is a proof, also when the example cannot run', async () => {
@@ -87,26 +75,6 @@ describe('examine', () => {
     await examine('3');
     expect(examples()).toBe(failed + 1);
   });
-
-  test('says an error and an endless loop in words, and shortens long text for the ear', async () => {
-    const long = `"${'x'.repeat(500)}"`;
-    const { examine } = fake({
-      '2': same('2', { type: 'throw', message: 'Empty list' }),
-      '3': same('3', { type: 'timeout' }),
-      '4': same('4', returned(long)),
-    });
-    expect((await examine('2')) as object).toHaveProperty(
-      'spoken',
-      'The copies match. Both versions threw Empty list. $2,000 charged.',
-    );
-    expect((await examine('3')) as object).toHaveProperty(
-      'spoken',
-      'The copies match. Both versions never finished. $2,000 charged.',
-    );
-    const found = await examine('4');
-    expect(found).toMatchObject({ did: ['returned', long] });
-    expect('spoken' in found && found.spoken.length).toBeLessThan(220);
-  });
 });
 
 test('recall never fails, and never says that an input broke the code', async () => {
@@ -114,7 +82,10 @@ test('recall never fails, and never says that an input broke the code', async ()
     '3': { kind: 'different', input: '3', expected: returned('1'), actual: returned('2') },
     '4': new Error('gone'),
   });
-  expect(await sandbox.recall(puzzle, '2')).toEqual({ input: '2', did: ['returned', 'true'] });
+  expect(await sandbox.recall(puzzle, '2')).toEqual({
+    input: '2',
+    outcome: returned('true', '[2]'),
+  });
   expect(await sandbox.recall(puzzle, '3')).toBeNull();
   expect(await sandbox.recall(puzzle, '4')).toBeNull();
 });

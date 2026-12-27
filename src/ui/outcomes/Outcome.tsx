@@ -6,6 +6,7 @@ import { decisionChange, totalChange, type Result, type Shift } from '../../game
 import type { Puzzle } from '../../puzzles/types';
 import type { Proof as Proven } from '../bench/sandbox';
 import { Diff } from '../Diff';
+import { IN_ENGLISH, textsOf, useLanguage, useTexts } from '../language';
 import { NextButton } from '../Plain';
 import { useFocusOnMount } from '../useFocusOnMount';
 import { describeVerdict } from '../verdicts';
@@ -29,12 +30,13 @@ export interface OutcomeProps {
 /** What the decision on one request led to. A key or a press ends its movement, and nothing else. */
 export function Outcome(props: OutcomeProps) {
   const { puzzle, result } = props;
+  const t = useTexts();
   const isOutage = result.decision === 'approved' && puzzle.verdict === 'bug';
   const Paper = result.decision === 'broken' ? Proof : isOutage ? Outage : Receipt;
   const skip = ({ currentTarget }: { currentTarget: Element }) =>
     currentTarget.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
   return (
-    <section aria-label="Verdict" onKeyDown={skip} onPointerDown={skip}>
+    <section aria-label={t.verdict.label} onKeyDown={skip} onPointerDown={skip}>
       <Paper {...props} />
     </section>
   );
@@ -44,7 +46,7 @@ export function Outcome(props: OutcomeProps) {
 function Proof(props: OutcomeProps) {
   const { puzzle, result } = props;
   const heading = useFocusOnMount<HTMLHeadingElement>();
-  const { stamp, heading: title } = describeVerdict(puzzle, result);
+  const { stamp, heading: title } = describeVerdict(useTexts(), puzzle, result);
   const saved = result.decision === 'broken' ? result.proof : undefined;
   const proof = useProof(props, saved!.input, saved);
   return (
@@ -71,36 +73,38 @@ function Proof(props: OutcomeProps) {
   );
 }
 
-const LOG = [
-  ['02:14', 'You approved the change.'],
-  ['02:31', 'A customer found the bug.'],
-  ['02:32', 'An agent was assigned. It is the same agent.'],
-];
-
 /** The status page of the company, on the paper of things that went wrong. */
 function Outage(props: OutcomeProps) {
   const { puzzle, company } = props;
+  const language = useLanguage();
+  const { outage: t, verdict } = language.texts;
+  const { incident, lang } = textsOf(language, puzzle);
+  const log = [
+    ['02:14', t.approved],
+    ['02:31', t.found],
+    ['02:32', t.assigned],
+  ];
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const input = puzzle.breakingInput!;
   const proof = useProof(props, input);
   return (
     <article className="outage">
       <header>
-        <span>{company} status</span> <span>Major outage</span>
+        <span>{t.status(company)}</span> <span>{t.major}</span>
       </header>
       <div>
-        <h1 ref={heading} tabIndex={-1}>
-          {puzzle.incident}
+        <h1 ref={heading} tabIndex={-1} lang={lang}>
+          {incident}
         </h1>
         <Money {...props} />
         <ol className="log">
-          {LOG.map(([time, what]) => (
+          {log.map(([time, what]) => (
             <li key={time}>
               <time>{time}</time> <span>{what}</span>
             </li>
           ))}
         </ol>
-        <h2>This input would have caught it</h2>
+        <h2>{verdict.wouldHaveCaught}</h2>
         <div className="hero">
           <Evidence {...props} input={input} proof={proof} comparison={proof?.comparison} />
         </div>
@@ -121,7 +125,8 @@ function Outage(props: OutcomeProps) {
 function Receipt(props: OutcomeProps) {
   const { puzzle, result } = props;
   const heading = useFocusOnMount<HTMLHeadingElement>();
-  const { stamp, heading: title, bad } = describeVerdict(puzzle, result);
+  const t = useTexts().verdict;
+  const { stamp, heading: title, bad } = describeVerdict(useTexts(), puzzle, result);
   return (
     <article className={bad ? 'receipt bad-news' : 'receipt'}>
       <h1 ref={heading} tabIndex={-1}>
@@ -133,8 +138,8 @@ function Receipt(props: OutcomeProps) {
       </div>
       {puzzle.verdict === 'bug' && (
         <>
-          <h2>This input would have proved it</h2>
-          <code>
+          <h2>{t.wouldHaveProved}</h2>
+          <code {...IN_ENGLISH}>
             {puzzle.fn}({puzzle.breakingInput})
           </code>
         </>
@@ -147,31 +152,40 @@ function Receipt(props: OutcomeProps) {
 }
 
 function Money({ puzzle, result }: OutcomeProps) {
+  const t = useTexts().verdict;
   const { misses } = result;
   return (
     <p className="change">
       <b>{formatChange(totalChange(puzzle, result))}</b>{' '}
       {misses > 0 && (
         <span>
-          {formatChange(decisionChange(puzzle, result))} for the decision,{' '}
-          {formatChange(misses * MISS)} for {misses === 1 ? '1 miss' : `${misses} misses`}
+          {t.parts(
+            formatChange(decisionChange(puzzle, result)),
+            misses,
+            formatChange(misses * MISS),
+          )}
         </span>
       )}
     </p>
   );
 }
 
-const Why = ({ puzzle }: { puzzle: Puzzle }) => (
-  <>
-    <h2>{puzzle.verdict === 'bug' ? 'What was wrong' : 'Why it was fine'}</h2>
-    <p>{puzzle.explanation}</p>
-  </>
-);
+function Why({ puzzle }: { puzzle: Puzzle }) {
+  const language = useLanguage();
+  const { wasWrong, wasFine } = language.texts.verdict;
+  const { explanation, lang } = textsOf(language, puzzle);
+  return (
+    <>
+      <h2>{puzzle.verdict === 'bug' ? wasWrong : wasFine}</h2>
+      <p lang={lang}>{explanation}</p>
+    </>
+  );
+}
 
 /** The request has left the screen, and the reason is about its code. */
 const Again = ({ puzzle }: { puzzle: Puzzle }) => (
   <details>
-    <summary>Read the change again</summary>
+    <summary>{useTexts().verdict.readAgain}</summary>
     <Diff puzzleId={puzzle.id} />
   </details>
 );

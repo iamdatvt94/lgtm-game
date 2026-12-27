@@ -1,5 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Comparison } from '../../game/comparison';
+import { textsOf, useLanguage } from '../language';
+import { inWords } from '../results';
 import type { Proof } from '../bench/sandbox';
 import type { OutcomeProps } from './Outcome';
 
@@ -16,7 +18,9 @@ interface Props extends Pick<OutcomeProps, 'puzzle' | 'pictures' | 'dropPictures
 /** The input and what both versions did with it: drawn, and then all of it as text. */
 export function Evidence(props: Props) {
   const { puzzle, pictures, dropPictures, input, proof, comparison, children } = props;
-  const drawing = pictures?.drawingOf(puzzle.id);
+  const language = useLanguage();
+  const t = language.texts.verdict;
+  const drawing = pictures?.drawingOf(puzzle.id, textsOf(language, puzzle).words);
   const names = puzzle.params.map(({ name }) => name);
   const { mutation } = comparison ?? {};
   return (
@@ -36,17 +40,17 @@ export function Evidence(props: Props) {
       )}
       <div className="facts">
         <dl>
-          <Row name="Input" code={`${puzzle.fn}(${input})`} />
+          <Row name={t.input} code={`${puzzle.fn}(${input})`} />
           {(comparison || proof === undefined) && (
             <>
-              <Row name="Old code" code={comparison?.expected} />
-              <Row name="New code" code={comparison?.actual} />
+              <Row name={t.oldCode} code={comparison?.expected} />
+              <Row name={t.newCode} code={comparison?.actual} />
             </>
           )}
           {mutation && (
             <>
-              <Row name="Input after the old code" code={mutation.expected} />
-              <Row name="Input after the new code" code={mutation.actual} />
+              <Row name={t.inputAfterOld} code={mutation.expected} />
+              <Row name={t.inputAfterNew} code={mutation.actual} />
             </>
           )}
         </dl>
@@ -61,7 +65,7 @@ const Row = ({ name, code }: { name: string; code: string | undefined }) => (
   <div>
     <dt>{name}</dt>
     <dd>
-      <code>{code}</code>
+      <code {...inWords(useLanguage(), code ?? '')} />
     </dd>
   </div>
 );

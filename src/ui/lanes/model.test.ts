@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { marks, token, type Drawing } from '../../drawings';
 import type { Outcome } from '../../engine/types';
 import { timing } from './layout';
-import { describeResult, lanesOf, type LanesResult } from './model';
+import { lanesOf, type LanesResult } from './model';
 import { SCENARIOS } from './preview/scenarios';
 
 const returned = (value: string, args = '[1]'): Outcome => ({ type: 'return', value, args });
@@ -72,27 +72,9 @@ describe('lanesOf', () => {
   it('says which version changed its input', () => {
     const result = different(returned('2'), returned('2', '[9]'));
     expect(lanesOf(result)).toMatchObject({
-      old: { lead: 'Input still ', text: '1' },
-      new: { lead: 'Input now ', text: '9' },
+      old: { lead: { long: 'Input still ' }, text: '1' },
+      new: { lead: { long: 'Input now ' }, text: '9' },
     });
-    expect(describeResult(result)).toBe(
-      'Both versions returned 2, but the old code left its input as 1 and the new code changed its input to 9.',
-    );
-  });
-});
-
-describe('describeResult', () => {
-  it.each([
-    ['marks-split', /, different from request 4\.$/],
-    ['value-match', /^Both versions returned 3150\.$/],
-    ['value-split', /^The old code returned 9 and the new code returned 8\.$/],
-    ['throws', /^The old code returned 2 and the new code threw i is not defined\.$/],
-    ['timeout', /^The old code returned 2 and the new code never finished\.$/],
-    ['both-throw', /^Both versions threw The list is empty\.$/],
-    ['very-long', /1".* returned ….*2"\.$/],
-  ])('%s', (name, sentence) => {
-    const { result, drawing } = SCENARIOS[name]!;
-    expect(describeResult(result, drawing)).toMatch(sentence);
   });
 });
 

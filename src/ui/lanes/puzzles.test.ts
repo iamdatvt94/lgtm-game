@@ -29,7 +29,7 @@ describe('the lanes of the real puzzles', () => {
       expect(lanes.old[lanes.at!]?.text).not.toBe(lanes.new[lanes.at!]?.text);
       return;
     }
-    const text = ({ lead = '', text: value }: typeof lanes.old) => lead + value;
+    const text = ({ lead, text: value }: typeof lanes.old) => (lead?.long ?? '') + value;
     const [a, b] = fitPair(text(lanes.old), text(lanes.new), 15).map(whole);
     expect(a).not.toBe(b);
   });
@@ -54,8 +54,8 @@ describe('the lanes of the real puzzles', () => {
     expect(lanes).toMatchObject({
       kind: 'text',
       at: 0,
-      old: { lead: 'Input still ' },
-      new: { lead: 'Input now ' },
+      old: { lead: { long: 'Input still ' } },
+      new: { lead: { long: 'Input now ' } },
     });
   });
 });

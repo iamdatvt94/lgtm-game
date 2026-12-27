@@ -1,8 +1,9 @@
 import type { QuickJSWASMModule } from 'quickjs-emscripten-core';
 import { PRELUDE, REMOVE_EVAL } from './prelude';
 import { discardQuickJS } from './quickjs';
-import { TOO_SLOW, type JudgeRequest, type JudgeResult, type Outcome } from './types';
+import { REFUSALS, type JudgeRequest, type JudgeResult, type Outcome } from './types';
 
+/** `REFUSALS.tooLong` names this number. */
 export const MAX_INPUT_LENGTH = 2_000;
 /** Generous for real answers, and keeps the literal cheap to check and to show. */
 const MAX_LITERAL_LENGTH = 100_000;
@@ -63,7 +64,7 @@ function evaluate(quickjs: QuickJSWASMModule, expression: string, limits: Limits
 
 /** `error` is whatever the code threw, so nothing about its shape can be assumed. */
 function describe(error: unknown): string {
-  let text = 'The code threw a value that is not an error.';
+  let text: string = REFUSALS.notAnError;
   if (typeof error !== 'object') {
     // QuickJS dumps a value it cannot write as JSON, such as a very deep array, as a string that
     // may be empty.
@@ -120,12 +121,10 @@ function nestingProblem(text: string): string | undefined {
   for (const character of simple.replace(STRING_OR_COMMENT, '')) {
     if ('([{'.includes(character)) depth++;
     else if (')]}'.includes(character)) depth = Math.max(0, depth - 1);
-    if (depth > MAX_NESTING) return 'That input is nested too deeply.';
+    if (depth > MAX_NESTING) return REFUSALS.tooDeep;
   }
   const unchecked = text.slice(simple.length).match(/[([{]/g)?.length ?? 0;
-  return depth + unchecked > MAX_NESTING
-    ? 'The nesting of that input cannot be checked. Use fewer brackets, above all after a / or a template.'
-    : undefined;
+  return depth + unchecked > MAX_NESTING ? REFUSALS.unchecked : undefined;
 }
 
 /** One token that `__serialize` can write. Sticky, so that a check stops at the first mismatch. */
@@ -158,8 +157,8 @@ function readArguments(
   // Player text runs alone in its own runtime, but it can break out of this wrapper or replace the
   // built-ins the serializer uses. Its output is therefore untrusted until it is proven to be data.
   const raw = evaluate(quickjs, `(() => __serialize([\n${text}\n]))()`, INPUT_LIMITS);
-  if (!raw.ok) return invalid(raw.timeout ? TOO_SLOW : raw.message);
-  if (raw.value.length > MAX_LITERAL_LENGTH) return invalid('That input is too large.');
+  if (!raw.ok) return invalid(raw.timeout ? REFUSALS.tooSlow : raw.message);
+  if (raw.value.length > MAX_LITERAL_LENGTH) return invalid(REFUSALS.tooLarge);
 
   // Safety comes from this step: a clean runtime reads the literal and is discarded, and only what
   // its own untouched serializer wrote reaches the code under review.
@@ -170,9 +169,7 @@ function readArguments(
         CODE_LIMITS,
       )
     : undefined;
-  return parsed?.ok && parsed.value !== ''
-    ? parsed.value
-    : invalid('That input is not a list of plain values.');
+  return parsed?.ok && parsed.value !== '' ? parsed.value : invalid(REFUSALS.notPlain);
 }
 
 /** `onInputRead` runs once the player's text is done, before any puzzle code runs. */
@@ -182,9 +179,7 @@ export function judge(
   onInputRead?: () => void,
 ): JudgeResult {
   const text = request.input.trim();
-  if (text.length > MAX_INPUT_LENGTH) {
-    return invalid(`Keep the input under ${MAX_INPUT_LENGTH} characters.`);
-  }
+  if (text.length > MAX_INPUT_LENGTH) return invalid(REFUSALS.tooLong);
   const problem = nestingProblem(text);
   if (problem !== undefined) return invalid(problem);
 
@@ -192,18 +187,16 @@ export function judge(
   try {
     args = readArguments(quickjs, text);
   } catch {
-    return invalid('That input is too complex to run.');
+    return invalid(REFUSALS.tooComplex);
   }
   if (typeof args !== 'string') return args;
   onInputRead?.();
 
   const accepted = call(quickjs, request.accepts, 'accepts', args);
-  if (accepted.type !== 'return') {
-    return invalid('That input does not match the parameters.');
-  }
+  if (accepted.type !== 'return') return invalid(REFUSALS.noMatch);
   if (accepted.value !== 'true') {
     const reason: unknown = accepted.value.startsWith('"') ? JSON.parse(accepted.value) : null;
-    return invalid(typeof reason === 'string' ? reason : 'That input is outside the spec.');
+    return invalid(typeof reason === 'string' ? reason : REFUSALS.outside);
   }
 
   const input = args.slice(1, -1);

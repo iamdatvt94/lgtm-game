@@ -2,8 +2,12 @@ import { expect, test } from 'vitest';
 import { bug, clean } from '../../game/fixtures';
 import type { DecisionOutcome, LogEntry } from '../../game/log';
 import { INTRO, reduce, type Action, type GameState } from '../../game/shift';
-import { describe as inWords } from './describe';
-import { companyFacts } from './facts';
+import { en } from '../languages/en';
+import { describe } from './describe';
+import { companyFacts, type Facts, type Screen } from './facts';
+
+const inWords = (facts: Facts, screen: Screen, news: boolean) =>
+  describe(en.company, facts, screen, news);
 
 const entry = (shift: number, id: string, outcome: DecisionOutcome, delta: number): LogEntry => ({
   shift,

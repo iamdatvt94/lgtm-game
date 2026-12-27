@@ -4,6 +4,8 @@ import { formatChange, formatMoney } from '../../game/money';
 import { MISS, STARTING_BALANCE } from '../../game/rules';
 import { shareText } from '../../game/share';
 import { balance, totalChange, type Shift } from '../../game/shift';
+import { IN_ENGLISH, textsOf, useLanguage } from '../language';
+import type { Texts } from '../languages/types';
 import { useFocusOnMount } from '../useFocusOnMount';
 import { describeVerdict } from '../verdicts';
 
@@ -19,10 +21,12 @@ interface Props {
 
 export function FinalReport(props: Props) {
   const { shift, poolIsLarger, onPractice, onLeavePractice, children } = props;
+  const language = useLanguage();
+  const t = language.texts.report;
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const total = balance(shift);
-  const { title, remark } = outcome(total);
+  const { title, remark } = outcome(t, total);
   const text = shareText(shift, location.origin + location.pathname);
   const [score, symbols, link] = text.split('\n');
   const practising = shift.number === null;
@@ -39,23 +43,21 @@ export function FinalReport(props: Props) {
   return (
     <main className="report">
       <article className="sheet">
-        <p className="form-name">
-          {practising ? 'Practice shift report' : `Shift ${shift.number} report`}
-        </p>
+        <p className="form-name">{shift.number === null ? t.practice : t.shift(shift.number)}</p>
         <h1 ref={heading} tabIndex={-1}>
           {title}
         </h1>
         <p className="lead">{remark}</p>
         <p className="change">
           <b>{formatMoney(total)}</b>{' '}
-          <span>{formatChange(total - STARTING_BALANCE)} over the shift</span>
+          <span>{t.overShift(formatChange(total - STARTING_BALANCE))}</span>
         </p>
         <table>
           <thead>
             <tr>
-              <th scope="col">Request</th>
-              <th scope="col">Outcome</th>
-              <th scope="col">Money</th>
+              <th scope="col">{t.request}</th>
+              <th scope="col">{t.outcome}</th>
+              <th scope="col">{t.money}</th>
             </tr>
           </thead>
           <tbody>
@@ -63,12 +65,15 @@ export function FinalReport(props: Props) {
               const result = shift.results[index];
               // Only a miss that emptied the account leaves a request undecided but paid for.
               const unfinished = index === shift.results.length ? shift.tried.length * MISS : 0;
-              const verdict = result && describeVerdict(puzzle, result);
+              const verdict = result && describeVerdict(language.texts, puzzle, result);
+              const { title, lang } = textsOf(language, puzzle);
               return (
                 <tr key={puzzle.id}>
-                  <th scope="row">{puzzle.title}</th>
+                  <th scope="row" lang={lang}>
+                    {title}
+                  </th>
                   <td className={verdict?.bad ? 'bad-word' : undefined}>
-                    {verdict?.stamp ?? 'Not decided'}
+                    {verdict?.stamp ?? t.notDecided}
                   </td>
                   <td>{formatChange(result ? totalChange(puzzle, result) : unfinished)}</td>
                 </tr>
@@ -78,8 +83,8 @@ export function FinalReport(props: Props) {
         </table>
       </article>
       <aside className="share">
-        <h2 id="share">Result to share</h2>
-        <pre aria-labelledby="share">
+        <h2 id="share">{t.share}</h2>
+        <pre aria-labelledby="share" {...IN_ENGLISH}>
           {score}
           {'\n'}
           <b>{symbols}</b>
@@ -87,49 +92,30 @@ export function FinalReport(props: Props) {
           {link}
         </pre>
         <button type="button" className="primary" onClick={copy}>
-          Copy result
+          {t.copy}
         </button>
         <p role="status">
-          {copied === 'yes' && 'Copied. No spoilers in it.'}
-          {copied === 'failed' && 'The browser refused. Select the text and copy it yourself.'}
+          {copied === 'yes' && t.copied}
+          {copied === 'failed' && t.copyFailed}
         </p>
         {children}
         <button type="button" onClick={onPractice}>
-          {practising ? 'Practice again' : 'Practice in random order'}
+          {practising ? t.practiseAgain : t.practise}
         </button>
         {practising && (
           <button type="button" onClick={onLeavePractice}>
-            Back to today’s result
+            {t.leavePractice}
           </button>
         )}
         <p>
-          {poolIsLarger
-            ? 'Practice draws from every request on file.'
-            : 'Practice is these same requests in another order. There are no others on file yet.'}{' '}
-          {practising
-            ? 'It does not change today’s result.'
-            : 'The next shift starts at midnight UTC. You are on it. There is nobody else.'}
+          {poolIsLarger ? t.allRequests : t.sameRequests} {practising ? t.noChange : t.nextShift}
         </p>
       </aside>
     </main>
   );
 }
 
-function outcome(total: number): { title: string; remark: string } {
-  if (total <= 0) {
-    return {
-      title: 'The company is out of money.',
-      remark: 'The agents have been let go. They are writing a pull request about it.',
-    };
-  }
-  if (total < STARTING_BALANCE) {
-    return {
-      title: 'The company survived the night, barely.',
-      remark: 'It would have more money if you had stayed home. Management has noticed.',
-    };
-  }
-  return {
-    title: 'The company is better off with you.',
-    remark: 'Management is surprised, and has asked an agent to find out what you do.',
-  };
+function outcome(t: Texts['report'], total: number): { title: string; remark: string } {
+  if (total <= 0) return t.bankrupt;
+  return total < STARTING_BALANCE ? t.survived : t.thriving;
 }

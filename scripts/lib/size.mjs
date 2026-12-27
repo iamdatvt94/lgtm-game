@@ -8,6 +8,7 @@
  * @property {number} target The goal in docs/ARCHITECTURE.md.
  * @property {number} limit What the check enforces today.
  * @property {string} [note] Where the limit comes from, for people.
+ * @property {boolean} [each] The limit is for each file, because a player loads only one of them.
  * @property {string[]} files Files in `dist` that the manifest does not list, by exact path.
  * @property {string[]} sources Source files, or folders ending in `/`, whose built files belong here. `*` stands for one name.
  * @property {string[]} chunks Names of built chunks, without the hash, that belong here.
@@ -31,7 +32,7 @@
  * @typedef {object} Row
  * @property {Group} group
  * @property {Sized[]} files
- * @property {number} bytes
+ * @property {number} bytes Of all files, or of the largest one when the limit is for `each`.
  * @property {boolean} over
  *
  * @typedef {{ rows: Row[], notLoaded: Sized[], problems: string[] }} Report
@@ -79,7 +80,17 @@ export function validateBudgets(budgets) {
     }
     const group = /** @type {Record<string, unknown>} */ (value);
     const where = isText(group['id']) ? `The group '${group['id']}'` : `Group ${place + 1}`;
-    onlyKeys(where, group, ['id', 'name', 'target', 'limit', 'note', 'files', 'sources', 'chunks']);
+    onlyKeys(where, group, [
+      'id',
+      'name',
+      'target',
+      'limit',
+      'note',
+      'each',
+      'files',
+      'sources',
+      'chunks',
+    ]);
     if (!isText(group['id'])) wrong.push(`${where} needs 'id': a short name.`);
     else if (ids.has(group['id'])) wrong.push(`${where} is there twice.`);
     ids.add(group['id']);
@@ -93,6 +104,9 @@ export function validateBudgets(budgets) {
     }
     if (group['note'] !== undefined && typeof group['note'] !== 'string') {
       wrong.push(`${where} has a 'note' that is not text.`);
+    }
+    if (group['each'] !== undefined && typeof group['each'] !== 'boolean') {
+      wrong.push(`${where} has an 'each' that is not true or false.`);
     }
     for (const key of ['files', 'sources', 'chunks']) {
       const list = group[key];
@@ -225,7 +239,9 @@ export function measure({ sizes, manifest, budgets }) {
 
   const rows = budgets.groups.map((group) => {
     const files = filesOf.get(group.id) ?? [];
-    const bytes = files.reduce((sum, file) => sum + file.bytes, 0);
+    const bytes = group.each
+      ? Math.max(0, ...files.map((file) => file.bytes))
+      : files.reduce((sum, file) => sum + file.bytes, 0);
     // Written so that a limit that is not a number can never pass.
     return { group, files, bytes, over: !(bytes <= toBytes(group.limit)) };
   });

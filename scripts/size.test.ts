@@ -12,6 +12,7 @@ const limits: Record<string, number> = {
   'interface-later': 25,
   museum: 4,
   outcomes: 6,
+  languages: 25,
   engine: 260,
   world: 200,
 };
@@ -78,6 +79,7 @@ describe('grouping', () => {
       'interface-later': 0,
       museum: 0,
       outcomes: 0,
+      languages: 0,
       engine: 2_500 + 8_000 + 230_000,
       world: 0,
     });
@@ -94,6 +96,7 @@ describe('grouping', () => {
   it('passes a group that is not in the build yet', () => {
     expect(passes(report)).toBe(true);
     expect(report.rows.map((row) => row.over)).toEqual([
+      false,
       false,
       false,
       false,
@@ -198,6 +201,7 @@ describe('the interface that loads afterwards', () => {
       'interface-later': 9_000 + 1_000 + 2_000 + 3_000 + 4_000,
       museum: 0,
       outcomes: 0,
+      languages: 0,
       engine: 240_500,
       world: 0,
     });
@@ -385,6 +389,7 @@ describe('limits', () => {
       false,
       false,
       false,
+      false,
     ]);
     expect(format(report)).toContain('First screen: HTML, JS, CSS is over its limit by 1 byte.');
   });
@@ -482,6 +487,28 @@ describe('a file that fits no group', () => {
     expect(bytesOf(report)['first-screen']).toBe(93_900);
   });
 
+  it('holds a limit against each file when a player loads only one of them', () => {
+    const languages = (vi: number, ja: number) =>
+      measure({
+        budgets,
+        sizes: { ...sizes, 'assets/vi.js': vi, 'assets/ja.js': ja },
+        manifest: {
+          ...manifest,
+          'src/ui/languages/vi/index.ts': {
+            file: 'assets/vi.js',
+            src: 'src/ui/languages/vi/index.ts',
+          },
+          'src/ui/languages/ja/index.ts': {
+            file: 'assets/ja.js',
+            src: 'src/ui/languages/ja/index.ts',
+          },
+        },
+      });
+    expect(bytesOf(languages(20_000, 24_000))['languages']).toBe(24_000);
+    expect(passes(languages(20_000, 24_000))).toBe(true);
+    expect(passes(languages(1_000, 25_001))).toBe(false);
+  });
+
   it('fails when the manifest names a file that dist does not have', () => {
     const rest = Object.fromEntries(
       Object.entries(sizes).filter(([file]) => file !== 'assets/quickjs-FFFF.wasm'),
@@ -496,13 +523,14 @@ describe('a file that fits no group', () => {
 describe('the table', () => {
   it('shows each group with its size, limit and target', () => {
     const lines = format(measure({ sizes, manifest, budgets })).split('\n');
-    expect(lines.slice(2, 10)).toEqual([
+    expect(lines.slice(2, 11)).toEqual([
       'Group                             Measured      Limit     Target',
       'First screen: HTML, JS, CSS       92.90 kB  100.00 kB   30.00 kB  ok, but above the target',
       'Puzzle content, in its own file          -   30.00 kB   30.00 kB  ok, not in the build yet',
       'Interface, loaded afterwards             -   25.00 kB   25.00 kB  ok, not in the build yet',
       'Museum, loaded when opened               -    4.00 kB    4.00 kB  ok, not in the build yet',
       'Outcomes, loaded afterwards              -    6.00 kB    6.00 kB  ok, not in the build yet',
+      'Each language, when chosen               -   25.00 kB   25.00 kB  ok, not in the build yet',
       'Engine                           240.50 kB  260.00 kB  260.00 kB  ok',
       'World code, loaded afterwards            -  200.00 kB  200.00 kB  ok, not in the build yet',
     ]);

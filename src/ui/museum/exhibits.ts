@@ -1,5 +1,6 @@
 import type { LogEntry } from '../../game/log';
 import { formatMoney } from '../../game/money';
+import type { Texts } from '../languages/types';
 import type { Puzzle } from '../../puzzles/types';
 
 /** One bug on the wall. Everything here may show before a press, except `puzzle` and `input`. */
@@ -8,18 +9,21 @@ export interface Exhibit {
   key: string;
   puzzle: Puzzle;
   how: 'caught' | 'escaped';
-  /** For example `Caught in shift 9 on try 2.` */
-  story: string;
+  shift: number;
+  misses: number;
+  delta: number;
   /** The input that caught it, when the log still has it. */
   input?: string;
 }
 
-function storyOf({ outcome, shift, misses, delta }: LogEntry): string {
-  if (outcome === 'caught') return `Caught in shift ${shift} on try ${misses + 1}.`;
-  const escaped = `Escaped in shift ${shift}.`;
+/** For example `Caught in shift 9 on try 2.` */
+export function storyOf(t: Texts['museum'], { how, shift, misses, delta }: Exhibit): string {
+  if (how === 'caught') return t.caught(shift, misses + 1);
+  const escaped = t.escaped(shift);
   // An old or damaged entry can hold any number. Then the exhibit does not talk about money.
   if (delta >= 0) return escaped;
-  return `${escaped} It cost ${formatMoney(-delta)}${misses > 0 ? ', misses included' : ''}.`;
+  const cost = formatMoney(-delta);
+  return `${escaped} ${misses > 0 ? t.costWithMisses(cost) : t.cost(cost)}`;
 }
 
 /**
@@ -32,17 +36,19 @@ export function exhibitsOf(entries: readonly LogEntry[], puzzles: readonly Puzzl
   );
   const exhibits: Exhibit[] = [];
   for (const entry of entries.toReversed()) {
-    const { id, outcome, input } = entry;
+    const { id, outcome, input, shift, misses, delta } = entry;
     if (outcome !== 'caught' && outcome !== 'shipped-bug') continue;
     const puzzle = waiting.get(id);
     if (!puzzle) continue;
     // Only the latest decision about a puzzle hangs.
     waiting.delete(id);
     exhibits.push({
-      key: `${entry.shift}/${id}`,
+      key: `${shift}/${id}`,
       puzzle,
       how: outcome === 'caught' ? 'caught' : 'escaped',
-      story: storyOf(entry),
+      shift,
+      misses,
+      delta,
       ...(outcome === 'caught' && input !== undefined && { input }),
     });
   }

@@ -183,9 +183,22 @@ tell others which requests are buggy.
 
 Add "About five minutes" only once real shifts have been timed. Use a true minus sign, sentence case, no arrows.
 
+These are the English texts. All texts are in `src/ui/languages/en.ts`, and a translation says the same in its own way.
+The company name, agents, code, money and the text to share are the same in every language.
+
+### The language switch
+
+- A native list with the name of each language in that language. No flags. With English alone there is no switch.
+- It has the look of the sound switch: a 1.5 px outline on the desk, 44 px high.
+- From 1100 px it is in the bar, before the sound. Below that it is in the bar on the intro, and at the end of the page
+  during a shift, because the slips and the balance need the bar.
+- When the browser prefers a language that the game has, the intro offers it in that language, as a link beside the
+  museum. It is gone after any choice, also when the choice is English.
+- Every screen has room for texts that are 40 % longer than English. The name of a lane gets narrower instead of longer.
+
 ## 8. Focus and announcements
 
-1. Tab order in review: skip link (to the input), sound, rules, input, Run, clues, Approve, Block.
+1. Tab order in review: skip link (to the input), language (at the end of the page below 1100 px), sound, rules, input, Run, clues, Approve, Block.
 2. A new screen moves focus to its `h1` (`tabindex=-1`), with no scroll. The heading is read, then the page follows.
 3. Enter runs, Shift+Enter adds a line. After a miss or a refused input, focus stays in the input.
 4. After the third miss focus goes to "No tries left", because the form is gone.
@@ -194,7 +207,9 @@ Add "About five minutes" only once real shifts have been timed. Use a true minus
 6. Drawings and lanes are `aria-hidden`. Proof and outage repeat input, old and new output as text. Each changed line
    starts with a hidden "Added:" or "Removed:". Clues name the full value ("both returned [true, false]").
 7. The world is `role=img` with a label that says what changed ("Smoke is coming out of one room.").
-8. Focus ring 3 px: blue on paper, white on the desk and machine. Targets are 44 px, except clues on wide screens (34 px).
+8. A change of the language keeps the focus, the input and the finding. The offer in the intro moves the focus to the switch.
+   A language that does not load is announced beside the switch.
+9. Focus ring 3 px: blue on paper, white on the desk and machine. Targets are 44 px, except clues on wide screens (34 px).
 
 ## 9. Drawings for a puzzle
 

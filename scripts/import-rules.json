@@ -119,6 +119,17 @@
       "packages": "*"
     },
     {
+      "name": "tests/languages",
+      "paths": ["tests/languages"],
+      "mayImport": [
+        { "from": "src/ui/languages" },
+        { "from": "src/game" },
+        { "from": "tests/e2e" },
+        { "from": "vite.config.ts" }
+      ],
+      "packages": "*"
+    },
+    {
       "name": "the build setup",
       "paths": ["scripts", "vite.config.ts", "playwright.config.ts", "playwright.engine.config.ts"],
       "mayImport": [{ "from": "src/puzzles" }, { "from": "src/engine" }],

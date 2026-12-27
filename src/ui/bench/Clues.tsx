@@ -1,4 +1,6 @@
+import { IN_ENGLISH, useTexts } from '../language';
 import type { Clue } from './sandbox';
+import { clueOf } from './words';
 
 interface Props {
   /** Inputs that missed, oldest first, as the shift keeps them. */
@@ -11,13 +13,14 @@ interface Props {
 
 /** Every miss of this request, newest first, with what both versions did. */
 export function Clues({ tried, known, isLocked, onPick }: Props) {
+  const t = useTexts().bench;
   return (
-    <ul className="clues" aria-label="Your clues">
+    <ul className="clues" aria-label={t.clues}>
       {tried.toReversed().map((key) => {
         const clue = Object.hasOwn(known, key) ? known[key] : undefined;
         const text = (
           <>
-            <span>{key}</span> {clue && <span>both {clue.did.join(' ')}</span>}
+            <span {...IN_ENGLISH}>{key}</span> {clue && <span>{clueOf(t, clue.outcome)}</span>}
           </>
         );
         return (
@@ -25,7 +28,7 @@ export function Clues({ tried, known, isLocked, onPick }: Props) {
             {onPick ? (
               <button
                 type="button"
-                title="Edit this input again"
+                title={t.editAgain}
                 aria-disabled={isLocked}
                 onClick={() => isLocked || onPick(clue?.input ?? key)}
               >

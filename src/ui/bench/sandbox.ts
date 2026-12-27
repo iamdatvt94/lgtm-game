@@ -1,32 +1,30 @@
 import { createJudge, type Judge } from '../../engine/client';
-import type { JudgeResult } from '../../engine/types';
+import type { JudgeResult, Outcome } from '../../engine/types';
 import { compare, type Comparison } from '../../game/comparison';
 import type { Puzzle } from '../../puzzles/types';
-import { didOf, noteOf, spokenOf, type MatchKind } from './words';
 
 export type Compared = Exclude<JudgeResult, { kind: 'invalid' }>;
+
+export type MatchKind = 'example' | 'tried' | 'missed';
 
 /** Both versions did the same. Only `missed` costs money. */
 export interface Match {
   kind: MatchKind;
-  note: string;
-  /** For a screen reader. */
-  spoken: string;
   result: Compared;
   comparison: Comparison;
-  did: [string, string];
 }
 
+/** What a run found, without words: the page says it, and its language can change. */
 export type Finding =
-  | { kind: 'refused'; note: string; reason: string }
+  | { kind: 'refused'; reason: string }
   /** Only this is a proof. */
-  | { kind: 'broken'; note: string; result: Compared; comparison: Comparison }
+  | { kind: 'broken'; result: Compared; comparison: Comparison }
   | Match;
 
 /** An earlier miss: the whole input, and what both versions did with it. */
 export interface Clue {
   input: string;
-  did: [string, string];
+  outcome: Outcome;
 }
 
 /** A run that parts the lanes, with its result as text. */
@@ -40,8 +38,6 @@ interface Run {
   input: string;
   /** Inputs that already found nothing. Another tab can add one during the run. */
   tried: () => readonly string[];
-  /** What a miss costs, as text. */
-  price: string;
 }
 
 const codeOf = ({ fn, after, reference, accepts }: Puzzle) => ({ fn, after, reference, accepts });
@@ -77,28 +73,18 @@ export function createSandbox(judge: Judge = createJudge()) {
     return example;
   };
 
-  const examineOnce = async ({ puzzle, input, tried, price }: Run): Promise<Finding> => {
+  const examineOnce = async ({ puzzle, input, tried }: Run): Promise<Finding> => {
     const result = await run(puzzle, input);
-    if (result.kind === 'invalid') {
-      const note = 'That input is not allowed. No charge.';
-      return { kind: 'refused', note, reason: result.reason };
-    }
+    if (result.kind === 'invalid') return { kind: 'refused', reason: result.reason };
     const comparison = compare(result);
     if (result.kind === 'different') {
       proofs.set(keyOf(puzzle, comparison.input), { result, comparison });
-      return { kind: 'broken', note: 'The copies differ.', result, comparison };
+      return { kind: 'broken', result, comparison };
     }
     // The judge writes input in one form, so other spaces or quotes do not hide a repeat.
     const isExample = (await exampleOf(puzzle)) === result.input;
     const isOld = tried().includes(comparison.input);
-    const kind = isExample ? 'example' : isOld ? 'tried' : 'missed';
-    const { expected } = result;
-    const words = {
-      note: noteOf(kind, price),
-      spoken: spokenOf(kind, price, expected),
-      did: didOf(expected),
-    };
-    return { kind, result, comparison, ...words };
+    return { kind: isExample ? 'example' : isOld ? 'tried' : 'missed', result, comparison };
   };
 
   return {
@@ -131,7 +117,7 @@ export function createSandbox(judge: Judge = createJudge()) {
     /** What an input from an earlier visit did. */
     recall: async (puzzle: Puzzle, input: string): Promise<Clue | null> => {
       const result = await run(puzzle, input).catch(() => null);
-      return result?.kind === 'same' ? { input: result.input, did: didOf(result.expected) } : null;
+      return result?.kind === 'same' ? { input: result.input, outcome: result.expected } : null;
     },
   };
 }

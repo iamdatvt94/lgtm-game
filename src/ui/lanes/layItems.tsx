@@ -1,3 +1,4 @@
+import type { Texts } from '../languages/types';
 import { columns } from './layout';
 import type { Item, ItemLanes } from './model';
 import { SIDES, sizeFor, type Content, type Part, type Side } from './parts';
@@ -7,6 +8,7 @@ export function layItems(
   lanes: ItemLanes & { at: number | null },
   width: number,
   lane: number,
+  t: Texts['lanes'],
 ): Content {
   const count = Math.max(lanes.old.length, lanes.new.length);
   const at = lanes.at;
@@ -29,7 +31,16 @@ export function layItems(
           index: at,
           x: cell.x,
           isHot: true,
-          draw: (y) => <Hot lanes={lanes} isEmpty={isEmpty} cell={cell} y={y} lane={lane} />,
+          draw: (y) => (
+            <Hot
+              lanes={lanes}
+              isEmpty={isEmpty}
+              cell={cell}
+              y={y}
+              lane={lane}
+              nothing={t.nothing}
+            />
+          ),
         });
       }
       if (!item) continue;
@@ -68,10 +79,8 @@ export function layItems(
     to: Math.round(cut + ease * 0.3),
   };
   const room = width - bend.to - 10;
-  const name = `${fit(lanes.each)} ${(at ?? 0) + 1}`;
-  const place = [`Different from ${name}`, name.charAt(0).toUpperCase() + name.slice(1)].find(
-    (text) => text.length * (lane > 50 ? 7.9 : 6.9) <= room,
-  );
+  const { long, short } = t.different(fit(lanes.each), (at ?? 0) + 1);
+  const place = [long, short].find((text) => textWidth(text) * (lane > 50 ? 13.05 : 11.4) <= room);
   const isCut =
     lanes.kind === 'list' &&
     (cells.length < count ||
@@ -220,8 +229,15 @@ function brackets(cells: Cell[], row: number, length: number, at: number | null,
   ];
 }
 
-function Hot(props: { lanes: ItemLanes; isEmpty: boolean; cell: Cell; y: number; lane: number }) {
-  const { lanes, isEmpty, cell, y, lane } = props;
+function Hot(props: {
+  lanes: ItemLanes;
+  isEmpty: boolean;
+  cell: Cell;
+  y: number;
+  lane: number;
+  nothing: string;
+}) {
+  const { lanes, isEmpty, cell, y, lane, nothing } = props;
   const { x, width } = cell;
   if (lanes.kind === 'marks') {
     const radius = Math.max(Math.min(lane * 0.27, width * 0.42), HOT_MARK) + 4.5;
@@ -237,9 +253,9 @@ function Hot(props: { lanes: ItemLanes; isEmpty: boolean; cell: Cell; y: number;
         width={width - 6}
         height={height}
       />
-      {isEmpty && width > 62 && (
+      {isEmpty && width > 14 + textWidth(nothing) * 11 && (
         <text className="nothing" x={x} y={y + 5}>
-          nothing
+          {nothing}
         </text>
       )}
     </>

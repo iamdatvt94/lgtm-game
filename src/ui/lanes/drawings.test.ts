@@ -11,8 +11,9 @@ import { judge } from '../../engine/sandbox';
 import { puzzles } from '../../puzzles';
 import { fuzzCases } from '../../puzzles/test-support/cases';
 import { outsideSpec } from '../../puzzles/test-support/outside-spec';
+import { lookUp } from '../languages/lookUp';
 import { drawingOf } from './drawingOf';
-import { describeResult, lanesOf, type LanesResult } from './model';
+import { lanesOf, type LanesResult } from './model';
 
 const SEED = 20_260_101;
 const files = Object.keys(import.meta.glob('../../puzzles/*/drawing.ts'));
@@ -50,6 +51,9 @@ const junk = fc.oneof(
   fc.array(fc.oneof(fc.double(), fc.boolean(), fc.string())),
 );
 
+/** Results of every kind that the drawings know. */
+const OUTPUTS = [-1, 0, 1, 3, 40, true, false, [true, false]];
+
 describe('every drawing of a puzzle', () => {
   it('belongs to a puzzle in the list', () => {
     expect(DRAWN).toEqual(expect.arrayContaining(['fewest-boxes', 'quiet-hours', 'rate-limit']));
@@ -60,6 +64,43 @@ describe('every drawing of a puzzle', () => {
   it('says nothing about the verdict by being there', () => {
     const verdicts = new Set(DRAWN.map((id) => puzzleOf(id).verdict));
     expect([...verdicts].sort()).toEqual(['bug', 'clean']);
+  });
+
+  // Otherwise a translation of the puzzle would leave it in English without a word about it.
+  it.each(DRAWN)('%s lists every word that it can show', async (id) => {
+    const drawing = drawingOf(id)!;
+    const table = Object.fromEntries((drawing.words ?? []).map((word) => [word, word]));
+    const code = new RegExp(`^(true|false|${namesOf(id).join('|')})\\b`);
+    const calls = await fc.sample(fuzzCases[id]!.args, { seed: SEED, numRuns: 300 });
+    const shown = calls
+      .flatMap((args) => [
+        drawing.input!(...args),
+        ...OUTPUTS.map((value) => drawing.output!(value)),
+      ])
+      .flatMap((picture) => Object.entries(picture ?? {}))
+      .flatMap(([key, value]) =>
+        typeof value === 'string' && key !== 'kind' && key !== 'icon' ? [value] : [],
+      );
+    expect(shown.length).toBeGreaterThan(0);
+    const unlisted = shown.filter(
+      (text) => /[a-z]{2}/i.test(text) && !code.test(text) && lookUp(table, text) === undefined,
+    );
+    expect([...new Set(unlisted)]).toEqual([]);
+  });
+
+  it('is drawn in the words of a translation, and keeps the values', () => {
+    const words = { allowed: 'erlaubt', refused: 'abgelehnt', request: 'Anfrage' };
+    const translated = drawingOf('rate-limit', words)!;
+    expect(drawingOf('rate-limit', words)).toBe(translated);
+    expect(translated.output!([true])).toEqual({
+      ...drawingOf('rate-limit')!.output!([true]),
+      yes: 'erlaubt',
+      no: 'abgelehnt',
+      each: 'Anfrage',
+    });
+    expect(translated.input!([1, 2], 3)).toEqual(drawingOf('rate-limit')!.input!([1, 2], 3));
+    const boxes = drawingOf('fewest-boxes', { '# boxes': '# Kisten' })!;
+    expect(JSON.stringify(boxes.output!(3))).toContain('3 Kisten');
   });
 
   it.each(DRAWN)('%s never throws', async (id) => {
@@ -93,14 +134,13 @@ describe('every drawing of a puzzle', () => {
         const drawing = drawingOf(id);
         const lanes = lanesOf(result, drawing);
         expect(lanes.at === null).toBe(result.kind === 'same');
-        // The lanes part where the results do, and the sentence for screen readers names it, too.
-        const spoken = describeResult(result, drawing);
+        // The lanes part where the results do.
         if (result.kind === 'different' && lanes.kind === 'marks') {
           const [old, now] = [result.expected, result.actual].map(
             (outcome) => parseArgs((outcome as { value: string }).value)![0] as boolean[],
           );
           expect(lanes.at).toBe(old!.findIndex((value, index) => value !== now![index]));
-          expect(spoken).toContain(`different from request ${lanes.at! + 1}`);
+          expect(lanes.each).toBe('request');
         }
         // The two versions of a print are what the sandbox said, never the other one.
         if (result.expected.type === 'return')

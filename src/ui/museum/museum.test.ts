@@ -6,7 +6,8 @@ import { judge as judgeNow } from '../../engine/sandbox';
 import { parseLog, type LogEntry } from '../../game/log';
 import { puzzles } from '../../puzzles';
 import type { Puzzle } from '../../puzzles/types';
-import { exhibitsOf } from './exhibits';
+import { en } from '../languages/en';
+import { exhibitsOf, storyOf } from './exhibits';
 import { createLab } from './lab';
 
 const entry = (shift: number, id: string, more: Partial<LogEntry> = {}): LogEntry => ({
@@ -23,7 +24,8 @@ const [first, second] = bugs as [Puzzle, Puzzle];
 const clean = puzzles.find(({ verdict }) => verdict === 'clean')!;
 
 const keys = (entries: LogEntry[]) => exhibitsOf(entries, puzzles).map(({ key }) => key);
-const stories = (entries: LogEntry[]) => exhibitsOf(entries, puzzles).map(({ story }) => story);
+const stories = (entries: LogEntry[]) =>
+  exhibitsOf(entries, puzzles).map((exhibit) => storyOf(en.museum, exhibit));
 
 describe('what hangs in the museum', () => {
   it('hangs every bug that was caught or got away, latest first', () => {
