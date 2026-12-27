@@ -94,7 +94,9 @@ export function fitPair(a: string, b: string, max = Infinity): [Piece, Piece] {
   }
 
   const cut = (text: string[]): Piece => {
-    const lead = from > 0 ? MORE : '';
+    // A long code leaves no room for a mark on both sides, and the one after it says more.
+    const hasRoom = charWidth(text[start] ?? '') + 2 * NARROW <= max;
+    const lead = from > 0 && hasRoom ? MORE : '';
     let to = text.length;
     let used = lead ? NARROW : 0;
     if (used + width(text.slice(from)) > max) {

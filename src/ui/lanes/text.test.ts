@@ -23,6 +23,13 @@ describe('fitPair', () => {
     expect(b).toMatch(/^…x+new$/);
   });
 
+  it('fits a difference with a long code', () => {
+    const [a, b] = texts('l\u{10000}\0', 'l', 8);
+    expect(a).toBe('\\ud800\\udc00…');
+    expect(b).toBe('…');
+    expect(textWidth(a!)).toBeLessThanOrEqual(8);
+  });
+
   it('shows what cannot be seen', () => {
     expect(texts('a b', 'a\u00a0b')).toEqual(['a␣b', 'a\\u00a0b']);
     expect(texts('ada', '\u0430da')).toEqual(['ada', '\\u0430da']);
