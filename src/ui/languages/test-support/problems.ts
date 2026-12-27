@@ -2,29 +2,81 @@ import type { Drawing } from '../../../drawings';
 import type { Puzzle, PuzzleTexts } from '../../../puzzles/types';
 import { en } from '../en';
 import { lookUp } from '../lookUp';
-import type { Texts } from '../types';
+import type { LanguageFile, Texts } from '../types';
 
-/** Every text that comes out of `value`: functions get marks for their arguments. */
+const MARKS = ['§1', '§2', '§3'];
+
+/**
+ * Every text that comes out of `value`. Functions get marks for their arguments, and then a 1 in the
+ * place of each, because many languages have a text of its own for one thing.
+ */
 function* textsIn(value: unknown, path = ''): Generator<[path: string, text: string]> {
   if (typeof value === 'string') yield [path, value];
-  else if (typeof value === 'function') yield* textsIn(value('§1', '§2', '§3'), path);
   // The pieces around a part of the page are one text.
   else if (Array.isArray(value)) yield [path, value.join('')];
-  else for (const key in value as object) yield* textsIn(value![key as never], `${path}.${key}`);
+  else if (typeof value === 'function') {
+    yield* textsIn(value(...MARKS), path);
+    for (let place = 0; place < value.length; place++) {
+      const args = MARKS.slice(0, value.length).map((mark, at) => (at === place ? 1 : mark));
+      let one: unknown;
+      try {
+        one = value(...args);
+      } catch {
+        // This argument is always a text, so it is never 1.
+        continue;
+      }
+      yield* textsIn(one, `${path}(${args.join(', ')})`);
+    }
+  } else for (const key in value as object) yield* textsIn(value![key as never], `${path}.${key}`);
 }
 
-/** What must be the same in every language: numbers, the marks above, and names. */
+/** What must be the same in every language: the marks above, and names. */
 const FIXED = /§\d|\bLGTM\b|\bUTC\b/g;
+
+/**
+ * Words that may be the same in another language, because it has the same word or uses the English
+ * one. A text of these words alone may stay as it is. Add a word only when that is right for it.
+ */
+const SHARED_WORDS = ['bug', 'input', 'item', 'items', 'request', 'status', 'test'];
+const SHARED = new RegExp(`\\b(${SHARED_WORDS.join('|')})\\b`, 'gi');
+
+/** Whether nobody has translated `text`. `fixed` finds the names and the code in it. */
+function isStillEnglish(english: string, text: string, fixed: RegExp): boolean {
+  if (text.trim() !== english.trim()) return false;
+  return /\p{L}/u.test(english.replace(fixed, '').replace(SHARED, ''));
+}
 
 /** What is wrong with the texts of the interface that TypeScript cannot see. */
 export function problemsOfTexts(texts: Texts): string[] {
   const theirs = new Map(textsIn(texts));
   return [...textsIn(en)].flatMap(([path, english]) => {
-    const text = theirs.get(path) ?? '';
-    if (text.trim() === '') return [`${path} is empty.`];
-    return missing(english.match(FIXED), text).map((part) => `${path} has no ${part}.`);
+    const general = path.replace(/\(.*\)/, '');
+    const text = theirs.get(path);
+    if (text === undefined && path !== general) return [];
+    if (!text?.trim()) return [`${path} is empty.`];
+    if (isStillEnglish(english, text, FIXED)) return [`${path} is still English.`];
+    const problems = missing(english.match(FIXED), text).map((part) => `${path} has no ${part}.`);
+    if (path !== general) {
+      // "One try" is as good as "1 try", but another number is not, unless the text always has it.
+      const usual = ['1', ...(numbersIn(theirs.get(general)!) ?? [])];
+      const wrong = (numbersIn(text) ?? []).filter((number) => !usual.includes(number));
+      problems.push(...wrong.map((number) => `${path} has ${number} instead of 1.`));
+    }
+    return problems;
   });
 }
+
+const numbersIn = (text: string) => text.replace(FIXED, '').match(NUMBERS);
+
+/** What is wrong with the refusals of the engine. */
+export const problemsOfRefusals = (refusals: LanguageFile['refusals']): string[] =>
+  Object.entries(refusals).flatMap(([english, text]) => {
+    if (text.trim() === '') return [`refusals, "${english}" is empty.`];
+    if (isStillEnglish(english, text, FIXED)) return [`refusals, "${english}" is still English.`];
+    return missing(english.match(NUMBERS), text).map(
+      (number) => `refusals, "${english}" has no ${number}.`,
+    );
+  });
 
 /** What is wrong with the translation of a puzzle. */
 export function problemsOfPuzzle(
@@ -35,8 +87,11 @@ export function problemsOfPuzzle(
   words: Drawing['words'] = [],
 ): string[] {
   const problems: string[] = [];
+  const names = [puzzle.agent, puzzle.fn, ...puzzle.params.map(({ name }) => name)];
+  const fixed = new RegExp(`${CODE.source}|\\b(${names.join('|')})\\b`, 'g');
   const compare = (name: string, english = '', text = '') => {
     if (english !== '' && text.trim() === '') problems.push(`${name} is empty.`);
+    if (isStillEnglish(english, text, fixed)) problems.push(`${name} is still English.`);
     const parts = [...(english.match(NUMBERS) ?? []), ...(english.match(CODE) ?? [])];
     if (english.includes(puzzle.agent)) parts.push(puzzle.agent);
     problems.push(...missing(parts, text).map((part) => `${name} has no ${part}.`));

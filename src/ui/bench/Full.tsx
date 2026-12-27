@@ -9,14 +9,15 @@ export function Full({ match }: { match: Match }) {
   const t = language.texts.bench;
   const { expected } = match.result;
   const { mutation } = match.comparison;
-  const code = (text: string) => <code {...inWords(language, clip(text))} />;
+  const code = (text: string) => <code {...inWords(language, text)} />;
   return (
     <p className="full">
       {expected.type === 'timeout'
         ? t.bothNeverFinished
         : expected.type === 'return'
-          ? t.bothReturned(code(expected.value))
-          : t.bothThrew(code(expected.message))}
+          ? t.bothReturned(code(clip(expected.value)))
+          : t.bothThrew(code(clip(expected.message)))}
+      {/* The comparison has shortened this one already. */}
       {mutation && t.leftInputAs(code(mutation.expected))}
     </p>
   );
