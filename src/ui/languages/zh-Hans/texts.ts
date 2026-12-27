@@ -17,7 +17,7 @@ export const texts: Texts = {
     failed: (name) => `“${name}”没加载出来。不影响继续玩，稍后再试吧。`,
   },
   intro: {
-    title: '你是最后一位人类代码审查员。',
+    title: '人类代码审查员，就剩你一个了。',
     lead: (requests) =>
       `这里除了你，全是 AI agent。今晚它们等着你批准 ${requests} 个 PR。看完每个改动，要么批准，要么敲一个输入把它弄坏。`,
     start: '开始值班',
