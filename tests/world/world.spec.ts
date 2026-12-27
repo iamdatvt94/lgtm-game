@@ -325,12 +325,23 @@ test.describe('drawing only when there is something to see', () => {
     // Without a GPU every idle frame is slow, and the world stops idling on purpose.
     if (!process.env.CI) expect(idle).toBeGreaterThan(5);
     expect(idle).toBeLessThanOrEqual(13);
-    await page.evaluate(() => {
-      document.body.classList.add('tall');
-      scrollTo(0, 5000);
+    // The world stops when the browser reports that the canvas is out of view. On a busy computer that
+    // report takes a while, and a frame before it is no fault. This observer is younger than the one
+    // of the world, so it hears the same report right after it.
+    const late = await page.evaluate(async () => {
+      const { canvas } = window.preview;
+      await new Promise<void>((resolve) => {
+        new IntersectionObserver((entries) => {
+          if (!entries.at(-1)!.isIntersecting) resolve();
+        }).observe(canvas);
+        document.body.classList.add('tall');
+        scrollTo(0, 5000);
+      });
+      const before = window.preview.drawn;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return window.preview.drawn - before;
     });
-    await page.waitForTimeout(200);
-    expect(await count(page)).toBe(0);
+    expect(late).toBe(0);
   });
 
   test('reduced motion swaps pictures without a frame in between', async ({ page }) => {
