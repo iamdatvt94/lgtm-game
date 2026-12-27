@@ -168,7 +168,8 @@ One pull request adds one language, and it changes no file that another language
      explanation: '…',
      incident: '…', // Only for a puzzle with a bug.
      refusals: {
-       // Each sentence of `accepts`, by its English text. `#` stands for any number.
+       // Each sentence of `accepts`, by its English text. `#` stands for any number, and
+       // the numbers keep their English order.
        'month must be a whole number from 1 to 12.': '…',
        'day must be a whole number from # to # in that month.': '…',
      },
@@ -195,7 +196,13 @@ One pull request adds one language, and it changes no file that another language
    });
    ```
 
-4. `src/ui/languages/<code>/about.ts` exports `about: About`: the name of the language in the language, and a sentence such as "Chơi bằng tiếng Việt". Add it last, because it offers the language to every player.
+4. `src/ui/languages/<code>/about.ts` exports `about: About`: the name of the language in the language, and a sentence such as "Chơi bằng tiếng Việt". Commit it last, because it offers the language to every player.
+
+Write `about.ts` on your own computer first, though. With it there, `pnpm exec vitest run src/ui/languages` lists every text that is missing, still in English, or without a number or a name that the English has.
+
+`#` gets the numbers of the English sentence in their order, so a translation cannot swap them. Build the sentence so that the first number still comes first.
+
+A text must differ from the English one. If your language uses the same word, such as "bug", add it to `SHARED_WORDS` in `src/ui/languages/test-support/problems.ts`.
 
 Never translate code, names of functions and parameters, inputs, results, names of agents, LGTM or amounts of money. A spec must settle the same inputs as the English one, with one line for each English line. `pnpm test` checks what a program can check, so someone who speaks the language must read the rest.
 
