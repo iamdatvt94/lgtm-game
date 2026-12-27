@@ -1,30 +1,42 @@
 import { useEffect, useReducer, useState } from 'react';
 import { currentDaily } from '../game/daily';
+import { loadLog, openLog } from '../game/logStorage';
+import { cleanName, isBlank, loadName, saveName } from '../game/name';
 import { dailyQueue, puzzlesInEffect, shiftNumber, shuffledQueue } from '../game/queue';
 import { SHIFT_LENGTH } from '../game/rules';
-import { INTRO, reduce, type Action } from '../game/shift';
+import { currentIndex, INTRO, reduce, type Action, type GameState } from '../game/shift';
 import { loadDaily, saveDaily } from '../game/storage';
 import { puzzles } from '../puzzles';
+import { companyName } from '../world/name';
 import { FinalReport } from './FinalReport';
 import { Intro } from './Intro';
 import { ReviewDesk } from './ReviewDesk';
+import { Bar } from './shell/Bar';
+import type { Screen } from './shell/facts';
+import { WorldSlot } from './shell/WorldSlot';
 
 const today = () => shiftNumber(new Date());
 
 export function App() {
   const [number, setNumber] = useState(today);
   const [daily, setDaily] = useState(() => currentDaily(INTRO, loadDaily(puzzles), number));
+  // Read after the daily shift, which adds its decisions to the log.
+  const [log, setLog] = useState(() => openLog());
+  const [chosenName, setChosenName] = useState(() => loadName());
   // Practice has its own state, so it cannot overwrite the daily result.
   const [practice, dispatchPractice] = useReducer(reduce, INTRO);
 
   useEffect(() => {
     if (daily.status !== 'intro') saveDaily(daily, puzzles);
+    setLog((known) => loadLog() ?? known);
   }, [daily]);
 
   useEffect(() => {
     const refresh = () => {
       setNumber(today());
       setDaily((state) => currentDaily(state, loadDaily(puzzles), today()));
+      setLog((known) => loadLog() ?? known);
+      setChosenName(loadName());
     };
     addEventListener('storage', refresh);
     document.addEventListener('visibilitychange', refresh);
@@ -53,19 +65,51 @@ export function App() {
   const practising = practice.status !== 'intro';
   const shift = practising ? practice : daily;
 
-  if (shift.status === 'intro') {
-    return <Intro number={number} onStart={startDaily} />;
-  }
-  if (shift.status === 'finished') {
-    return (
-      <FinalReport
-        key={practising ? 'practice' : 'daily'}
-        shift={shift}
-        poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
-        onPractice={startPractice}
-        onLeavePractice={() => dispatchPractice({ type: 'leave' })}
-      />
-    );
-  }
-  return <ReviewDesk shift={shift} dispatch={practising ? dispatchPractice : dispatchDaily} />;
+  const screen = screenOf(shift);
+  const request = shift.status === 'intro' ? 0 : currentIndex(shift);
+  // A new request and the report start at the top, where the company is.
+  useEffect(() => {
+    if (screen === 'review' || screen === 'end') scrollTo(0, 0);
+  }, [screen, request]);
+
+  const company = chosenName ?? companyName(log.seed);
+
+  const rename = (name: string) => {
+    const clean = cleanName(name);
+    if (clean === null && !isBlank(name)) return;
+    // When storage refuses, the name lasts until the page closes.
+    saveName(clean);
+    setChosenName(clean);
+  };
+
+  return (
+    <>
+      <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift} />
+      <WorldSlot screen={screen} name={company} log={log} shift={shift} daily={daily} />
+      {shift.status === 'intro' ? (
+        <Intro company={company} onRename={rename} onStart={startDaily} />
+      ) : shift.status === 'finished' ? (
+        <FinalReport
+          key={practising ? 'practice' : 'daily'}
+          shift={shift}
+          poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
+          onPractice={startPractice}
+          onLeavePractice={() => dispatchPractice({ type: 'leave' })}
+        />
+      ) : (
+        <ReviewDesk shift={shift} dispatch={practising ? dispatchPractice : dispatchDaily} />
+      )}
+    </>
+  );
+}
+
+function screenOf(state: GameState): Screen {
+  if (state.status === 'intro') return 'intro';
+  if (state.status === 'finished') return 'end';
+  if (state.status === 'reviewing') return 'review';
+  const index = currentIndex(state);
+  const { decision } = state.results[index]!;
+  if (decision === 'broken') return 'proof';
+  const outage = decision === 'approved' && state.queue[index]!.verdict === 'bug';
+  return outage ? 'outage' : 'receipt';
 }

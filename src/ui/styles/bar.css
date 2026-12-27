@@ -1,0 +1,152 @@
+/* The bar on every screen, and text for screen readers only. */
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-16);
+  min-height: 56px;
+  padding: 6px var(--space-24);
+  color: var(--on-desk);
+  font-family: var(--display);
+}
+
+.bar strong {
+  font-size: var(--text-20);
+}
+
+.bar :focus-visible {
+  outline-color: #fff;
+}
+
+.company {
+  min-width: 0;
+}
+
+.practice {
+  color: var(--quiet-on-desk);
+}
+
+.slips {
+  display: flex;
+  gap: 5px;
+}
+
+.slips svg {
+  width: 14px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* The first path is the slip itself. */
+.slips path:first-child {
+  stroke: none;
+}
+
+.slips .waiting path {
+  stroke: var(--quiet-on-desk);
+  stroke-width: 1.5;
+}
+
+.now path:first-child {
+  fill: var(--paper);
+}
+
+.now path {
+  stroke-width: 1.25;
+}
+
+.good path:first-child {
+  fill: var(--mint);
+}
+
+.bad path:first-child {
+  fill: var(--pink);
+}
+
+.funds {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.funds b {
+  font-size: var(--text-28);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 699px) {
+  .bar {
+    gap: 0 10px;
+    min-height: 48px;
+    padding: 2px var(--space-12);
+  }
+
+  .company,
+  .practice,
+  .funds span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .slips {
+    gap: 4px;
+  }
+
+  .slips svg {
+    width: 11px;
+    height: 16px;
+  }
+
+  .funds b {
+    font-size: var(--text-20);
+  }
+}
+
+/* The slip with the decision is far below the bar, and the money matters there. */
+@media (max-width: 699px) and (min-height: 481px) {
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--desk);
+  }
+}
+
+/* The page may be white here, so a slip is an outline, and the current one is filled. */
+@media (forced-colors: active) {
+  .slips path:first-child {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 1.5;
+  }
+
+  .slips path,
+  .slips .waiting path {
+    stroke: CanvasText;
+  }
+
+  .slips .now path:first-child {
+    fill: CanvasText;
+  }
+
+  .slips .now path:not(:first-child) {
+    stroke: Canvas;
+  }
+}

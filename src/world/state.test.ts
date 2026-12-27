@@ -23,6 +23,7 @@ test.each(['review-started', 'probing', 'miss'] as const)('%s changes nothing', 
 test('states that differ anywhere are not the same', () => {
   expect(same(start, { ...start, ended: false })).toBe(true);
   expect(same(start, { ...start, seed: 5 })).toBe(false);
+  expect(same(start, { ...start, name: 'ACME' })).toBe(false);
   expect(same(start, { ...start, health: 0.5 })).toBe(false);
   expect(same(start, { ...start, ended: true })).toBe(false);
   expect(same(start, { ...start, decisions: [] })).toBe(false);

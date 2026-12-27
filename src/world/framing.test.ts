@@ -30,3 +30,13 @@ test('the whole floor fits, whatever the company', () => {
     }
   }
 });
+
+test.each([52, 96, 130])('a strip of %ipx shows the whole sign on the roof', (height) => {
+  const camera = new OrthographicCamera();
+  for (let seed = 0; seed < 40; seed++) {
+    frame(camera, planLayout(seed), 'middle', 1280 / height);
+    // The top of the letters, and their board: see `drawSign`.
+    const { y } = new Vector3(0, 2 * STOREY + 0.42 + 0.2 * 5.7, 2.45).project(camera);
+    expect(y).toBeLessThan(1);
+  }
+});

@@ -2,6 +2,8 @@
 @import './base.css';
 @import './paper.css';
 @import './buttons.css';
+@import './bar.css';
+@import './world.css';
 @import './intro.css';
 @import './review-desk.css';
 @import './request-sheet.css';

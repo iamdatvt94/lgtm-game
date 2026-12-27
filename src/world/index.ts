@@ -10,7 +10,7 @@ export type { Outcome, World, WorldDecision, WorldEvent, WorldOptions, WorldStat
  */
 export function createWorld(
   canvas: HTMLCanvasElement,
-  { state, reducedMotion, onLost }: WorldOptions,
+  { state, reducedMotion, onDrawn, onLost }: WorldOptions,
 ): World {
   canvas.setAttribute('aria-hidden', 'true');
   const stage = createStage(canvas, state, reducedMotion);
@@ -19,8 +19,17 @@ export function createWorld(
   function begin() {
     try {
       return createTicker(canvas, stage.prepare(), (now) => {
-        if (stage.draw(now)) return 'busy';
-        return reducedMotion ? 'still' : 'idle';
+        try {
+          const busy = stage.draw(now);
+          onDrawn?.();
+          onDrawn = undefined;
+          if (busy) return 'busy';
+          return reducedMotion ? 'still' : 'idle';
+        } catch (error) {
+          console.error(error);
+          lost();
+          return 'still';
+        }
       });
     } catch (error) {
       stage.dispose();

@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import { createJudge } from '../engine/client';
 import { compare, type Comparison } from '../game/comparison';
@@ -36,7 +37,8 @@ export function DecisionSlip({ puzzle, tried, dispatch }: Props) {
   const running = probe.status === 'running';
   const left = MAX_MISSES - tried.length;
   // A miss moves the buttons, so a second click could land on another one.
-  const locked = !useSettled(left) || running;
+  const { settled, counts } = useSettled(left);
+  const locked = !settled || running;
 
   // The probe form is gone after the last miss, and focus would go with it.
   useEffect(() => {
@@ -81,8 +83,8 @@ export function DecisionSlip({ puzzle, tried, dispatch }: Props) {
     if (!event.repeat) event.currentTarget.form?.requestSubmit();
   };
 
-  const decide = (type: 'approve' | 'block') => () => {
-    if (!locked) dispatch({ type, puzzleId: puzzle.id });
+  const decide = (type: 'approve' | 'block') => (event: MouseEvent) => {
+    if (!running && counts(event.nativeEvent)) dispatch({ type, puzzleId: puzzle.id });
   };
 
   return (

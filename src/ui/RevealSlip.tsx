@@ -25,7 +25,7 @@ interface Props {
 
 export function RevealSlip({ shift, puzzle, result, dispatch }: Props) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
-  const settled = useSettled(puzzle.id);
+  const { settled, counts } = useSettled(puzzle.id);
   const { stamp, heading: title, bad } = describeVerdict(puzzle, result);
   const { misses } = result;
   const incident = result.decision === 'approved' && puzzle.verdict === 'bug';
@@ -70,7 +70,9 @@ export function RevealSlip({ shift, puzzle, result, dispatch }: Props) {
         type="button"
         className="primary"
         aria-disabled={!settled}
-        onClick={() => settled && dispatch({ type: 'next', puzzleId: puzzle.id })}
+        onClick={({ nativeEvent }) =>
+          counts(nativeEvent) && dispatch({ type: 'next', puzzleId: puzzle.id })
+        }
       >
         {nextLabel(shift)}
       </button>

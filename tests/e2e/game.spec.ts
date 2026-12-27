@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   advanceTo,
   button,
@@ -45,7 +45,8 @@ test('a perfect shift ends in a report without spoilers', async ({ page, context
   await button(page, 'Block without proof').click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(formatMoney(balance), { exact: true })).toBeVisible();
+  await expect(page.locator('.report .change b')).toHaveText(formatMoney(balance));
+  await expectBalance(page, balance);
 });
 
 test('approving a bug costs the incident and explains it', async ({ page }) => {
@@ -143,22 +144,64 @@ test('one probe is charged once, however it is submitted', async ({ page }) => {
   await expectBalance(page, 244_000);
 });
 
-test('a double click never decides or skips the next screen', async ({ page }) => {
-  await startShift(page);
-  const clickAt = async (name: string | RegExp) => {
-    const box = (await page.getByRole('button', { name }).boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  };
-  await button(page, 'Block without proof').click();
-  await clickAt(/^Next request$/);
-  await page.waitForTimeout(700);
-  await expect(verdict(page)).toBeVisible();
+/** The time in the page, in milliseconds since 1970. */
+const now = (page: Page) => page.evaluate(() => performance.timeOrigin + performance.now());
 
-  await nextButton(page).click();
-  await clickAt(/^Approve$/);
-  await page.waitForTimeout(700);
-  await expect(verdict(page)).toHaveCount(0);
-});
+/**
+ * Presses `target` once it takes input, with an input that was made at `madeAt`. This is what a busy
+ * computer does to the second half of a double click.
+ */
+async function pressLate(page: Page, target: Locator, input: 'click' | 'Enter', madeAt: number) {
+  await expect(target).toBeEnabled();
+  const handled = page.evaluate(
+    () =>
+      new Promise<number>((resolve) =>
+        addEventListener('click', (event) => resolve(performance.timeOrigin + event.timeStamp), {
+          once: true,
+        }),
+      ),
+  );
+  const timestamp = madeAt / 1000;
+  const devtools = await page.context().newCDPSession(page);
+  if (input === 'click') {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const press = { ...at, button: 'left', clickCount: 1, timestamp } as const;
+    await devtools.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...press });
+    await devtools.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...press });
+  } else {
+    await target.focus();
+    const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, timestamp };
+    await devtools.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...key });
+    await devtools.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  }
+  // The page got the input, and with the early time.
+  expect(Math.abs((await handled) - madeAt)).toBeLessThan(50);
+  await devtools.detach();
+}
+
+for (const input of ['click', 'Enter'] as const) {
+  test(`an early ${input} that arrives late never decides or skips the next screen`, async ({
+    page,
+  }) => {
+    await startShift(page);
+    let before = await now(page);
+    await button(page, 'Block without proof').click();
+    await pressLate(page, nextButton(page), input, before + 100);
+    await expect(verdict(page)).toBeVisible();
+
+    before = await now(page);
+    await nextButton(page).click();
+    await expect(verdict(page)).toHaveCount(0);
+    await pressLate(page, button(page, 'Approve'), input, before + 100);
+    await expect(verdict(page)).toHaveCount(0);
+
+    // An input made after the wait counts.
+    await button(page, 'Approve').click();
+    await expect(verdict(page)).toBeVisible();
+  });
+}
 
 test('a reload keeps the shift', async ({ page }) => {
   await startShift(page);
@@ -237,6 +280,7 @@ test('nothing can be submitted while a probe runs', async ({ page }) => {
 
 test('the keyboard is enough', async ({ page }) => {
   await page.goto('/');
+  await expect(button(page, 'Start the shift')).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(title(page)).toBeFocused();
@@ -282,7 +326,7 @@ for (const textSize of ['100%', '200%']) {
   });
 }
 
-test('a phone shows the balance and its last change at all times', async ({ page }) => {
+test('a phone shows the balance at all times, and it never moves', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await startShift(page);
@@ -290,7 +334,6 @@ test('a phone shows the balance and its last change at all times', async ({ page
   await probe(page, miss!);
   const funds = page.locator('.funds');
   await expect(funds).toContainText('$248,000');
-  await expect(funds).toContainText('-$2,000');
   await expect(funds).toBeInViewport({ ratio: 1 });
   expect(await funds.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
 });
