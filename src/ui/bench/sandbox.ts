@@ -46,6 +46,14 @@ interface Run {
 
 const codeOf = ({ fn, after, reference, accepts }: Puzzle) => ({ fn, after, reference, accepts });
 
+type Did = Pick<Comparison, 'expected' | 'actual'>;
+const isPairAlike = (one?: Did, other?: Did) =>
+  one?.expected === other?.expected && one?.actual === other?.actual;
+
+/** Whether both versions did the same in two comparisons, to their arguments too. */
+const isAlike = (one: Comparison, other: Comparison) =>
+  isPairAlike(one, other) && isPairAlike(one.mutation, other.mutation);
+
 export function createSandbox(judge: Judge = createJudge()) {
   const examples = new Map<Puzzle, Promise<string>>();
   const proofs = new Map<string, Proof>();
@@ -107,11 +115,15 @@ export function createSandbox(judge: Judge = createJudge()) {
     /** A proof that is known already. */
     proofOf: (puzzle: Puzzle, input: string) => proofs.get(keyOf(puzzle, input)),
 
-    /** Runs an input that should part the lanes, and remembers it. `null` when it does not. */
-    prove: async (puzzle: Puzzle, input: string): Promise<Proof | null> => {
+    /**
+     * Runs an input that should part the lanes, and remembers it. `null` when it does not, or not in
+     * the way that was saved: the lanes must not say something else than the words beside them.
+     */
+    prove: async (puzzle: Puzzle, input: string, saved?: Comparison): Promise<Proof | null> => {
       const result = await run(puzzle, input);
       if (result.kind !== 'different') return null;
       const proof = { result, comparison: compare(result) };
+      if (saved && !isAlike(saved, proof.comparison)) return null;
       proofs.set(keyOf(puzzle, input), proof);
       return proof;
     },

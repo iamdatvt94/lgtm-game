@@ -184,14 +184,7 @@ function useProof({ kit, puzzle }: OutcomeProps, input: string, saved?: Comparis
     if (proof || !kit) return;
     let isHere = true;
     const take = (next: Loaded<Proven>) => isHere && setProof(next);
-    kit.sandbox.prove(puzzle, input).then(
-      (next) => {
-        const { expected, actual } = next?.comparison ?? {};
-        const isSaved = !saved || (saved.expected === expected && saved.actual === actual);
-        take(isSaved ? next : null);
-      },
-      () => take(null),
-    );
+    kit.sandbox.prove(puzzle, input, saved).then(take, () => take(null));
     return () => {
       isHere = false;
     };
