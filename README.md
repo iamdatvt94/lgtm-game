@@ -46,7 +46,7 @@ A puzzle is one typed object: a spec, the code before and after the change, a re
 | `src/engine`                   | The sandbox and the judge that compares two functions |
 | `src/puzzles`                  | The puzzles and the tests that check them             |
 | `src/game`                     | Shift rules, money, daily order and share text        |
-| `src/ui`                       | React components                                      |
+| `src/ui`                       | Preact components                                     |
 | [`docs/PLAN.md`](docs/PLAN.md) | Goals, architecture and what is out of scope          |
 
 ## License

@@ -7,7 +7,7 @@ One agent proposed this design. Another challenged it by building and running th
 | Topic             | Decision                                  | Why                                                                                                                            |
 | ----------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Language          | TypeScript                                | The heavy part, running player code, is already WebAssembly. A warm probe took about 3 ms in Node; browsers were not measured. |
-| Interface library | Move from React to Preact                 | A trial cut the main chunk from 79.5 kB to 19.9 kB and passed every browser test on Preact 10.                                 |
+| Interface library | Preact 11, without its React layer        | React made the first screen 81.8 kB, against a target of 30 kB. With Preact it is about 20 kB.                                 |
 | Diff              | Build it at build time, remove CodeMirror | A trial replaced a 131 kB chunk with about 0.7 kB. It also allows a stricter Content-Security-Policy.                          |
 | 3D company        | Plain Three.js, loaded after the game     | The game must be complete without it, and without WebGL.                                                                       |
 | Storage           | A decision log in localStorage            | Small and synchronous. IndexedDB is not kept any longer by browsers.                                                           |
@@ -65,7 +65,7 @@ The first screen holds the bar, the intro, the request, the diff and a plain tex
 
 A miss or a decision is saved when it is known, so a reload can neither lose nor repeat it. The page, with the balance and the company, shows the state from before until the lanes have printed or the stamp has landed. `App` keeps both, and the bench says when to change with `commit` and `reveal`.
 
-These are targets. The check starts at the size measured when it is added. The pull request that removes React lowers the limit. A group that does not exist yet passes.
+These are targets. The check starts at the size measured when it is added, and a limit goes down when its group gets smaller. A group that does not exist yet passes.
 
 ## Imports, checked in CI
 
@@ -79,7 +79,16 @@ Render tokens as text, never with `innerHTML`. Use `<ins>` and `<del>`, with `us
 
 ## Preact
 
-Use Preact's own types, not `@types/react`, which allows APIs Preact may lack. Move focus in `useLayoutEffect`: with `useEffect`, focus arrives about a frame later than in React. With the React plugin, edits silently do not appear in development, so replace that plugin.
+Import from `preact` and `preact/hooks`, with their own types. `preact/compat` and `@types/react` are not used. JSX uses `className`, as before. The Vite plugin is `@prefresh/vite`, which shows an edit in the browser and keeps the state of the page.
+
+Preact differs from React in ways that no type check finds:
+
+- `useEffect` runs after the next frame, also after a click. What must happen before the player can act again, such as saving a decision or moving the focus, belongs in `useLayoutEffect`.
+- Events are the browser's own. A field uses `onInput`, because `onChange` waits until the player leaves the field.
+- A field keeps what was typed when the new state equals the old one. A handler that shortens the text must also write it to the field.
+- An unknown property becomes an attribute with the same name. So SVG needs `text-anchor` and `font-size`, and `spellcheck` is in lower case: `spellCheck={false}` would be left out.
+- A number in `style` gets no `px`.
+- State changes are drawn together in one microtask. Code that needs the new page waits for a microtask, as `src/ui/bench/smoothly.ts` does.
 
 ## Order of work
 
@@ -90,7 +99,7 @@ Steps 1 to 5 can run in parallel after the first playable game is merged.
 3. Decision log and seed, with tests for two tabs and for a new day.
 4. Size and import checks in CI.
 5. The 3D company as a separate renderer.
-6. Preact, after step 1. Repeat the trial on the current major version first.
+6. Preact, after step 1.
 7. Test bench, then the company in the game, after steps 3, 5 and 6.
 8. More puzzles, at least 25, so that a second shift is new.
 

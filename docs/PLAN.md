@@ -47,7 +47,7 @@ and wrong calls only, because amounts would tell others which requests are buggy
 | `src/world`    | The 3D company, drawn from facts it is given              | Three.js only                    |
 | `src/drawings` | Pure helpers that describe pictures as plain data         | nothing                          |
 | `src/sound`    | Sound effects, made in the browser                        | nothing                          |
-| `src/ui`       | React components                                          | everything, but `world` as below |
+| `src/ui`       | Preact components                                         | everything, but `world` as below |
 
 `ui` may import `world/name.ts` and the types of `world` statically, and the rest of `world` only with a
 dynamic import. A puzzle's `drawing.ts` may import only `drawings`.
