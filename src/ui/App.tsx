@@ -1,15 +1,16 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { currentDaily } from '../game/daily';
 import { loadLog, openLog } from '../game/logStorage';
 import { cleanName, isBlank, loadName, saveName } from '../game/name';
 import { dailyQueue, puzzlesInEffect, shiftNumber, shuffledQueue } from '../game/queue';
-import { SHIFT_LENGTH } from '../game/rules';
+import { MAX_MISSES, SHIFT_LENGTH } from '../game/rules';
 import { currentIndex, INTRO, reduce, type Action, type GameState } from '../game/shift';
 import { loadDaily, saveDaily } from '../game/storage';
 import { puzzles } from '../puzzles';
 import { companyName } from '../world/name';
-import { FinalReport } from './FinalReport';
 import { Intro } from './Intro';
+import { kit, outcomes, pictures } from './later';
+import { PlainReport } from './Plain';
 import { ReviewDesk } from './ReviewDesk';
 import { Bar } from './shell/Bar';
 import type { Screen } from './shell/facts';
@@ -27,13 +28,21 @@ export function App() {
   const [practice, dispatchPractice] = useReducer(reduce, INTRO);
 
   useEffect(() => {
-    if (daily.status !== 'intro') saveDaily(daily, puzzles);
+    if (daily.status !== 'intro') saveDaily(daily, puzzles, undefined, today());
+    // The save can bring back a shift that waited for the clock. Only a shift that is ahead of this
+    // one replaces it, so this ends, and a report stays when midnight has passed.
+    setDaily((state) => {
+      const next = currentDaily(state, loadDaily(puzzles), today());
+      return next.status === 'intro' ? state : next;
+    });
     setLog((known) => loadLog() ?? known);
   }, [daily]);
 
   useEffect(() => {
     const refresh = () => {
       setNumber(today());
+      const mine = latest.current.daily;
+      if (mine.status !== 'intro') saveDaily(mine, puzzles, undefined, today());
       setDaily((state) => currentDaily(state, loadDaily(puzzles), today()));
       setLog((known) => loadLog() ?? known);
       setChosenName(loadName());
@@ -62,8 +71,25 @@ export function App() {
     });
   };
 
-  const practising = practice.status !== 'intro';
-  const shift = practising ? practice : daily;
+  const [probes, setProbes] = useState(0);
+  // The first screen is complete without them, and the first run is better with them.
+  useEffect(() => void pictures.get().catch(() => {}), []);
+  const [results] = outcomes.use();
+  const [tools] = kit.use();
+
+  // A decision is saved at once, but the page must not tell it before the lanes or the stamp do. Until
+  // then every part of the page shows how things were.
+  const now = { daily, practice, log };
+  const [held, setHeld] = useState<typeof now | null>(null);
+  const latest = useRef(now);
+  useLayoutEffect(() => {
+    latest.current = now;
+  });
+  const shown = held ?? now;
+
+  const practising = shown.practice.status !== 'intro';
+  const shift = practising ? shown.practice : shown.daily;
+  const dispatch = practising ? dispatchPractice : dispatchDaily;
 
   const screen = screenOf(shift);
   const request = shift.status === 'intro' ? 0 : currentIndex(shift);
@@ -84,12 +110,38 @@ export function App() {
 
   return (
     <>
-      <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift} />
-      <WorldSlot screen={screen} name={company} log={log} shift={shift} daily={daily} />
+      {shift.status === 'reviewing' && shift.tried.length < MAX_MISSES && (
+        <a className="sr" href="#probe">
+          Skip to the test bench
+        </a>
+      )}
+      <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift}>
+        {tools && <tools.SoundSwitch isOver={screen === 'end'} />}
+      </Bar>
+      <WorldSlot
+        screen={screen}
+        name={company}
+        log={shown.log}
+        shift={shift}
+        daily={shown.daily}
+        probes={probes}
+      />
       {shift.status === 'intro' ? (
         <Intro company={company} onRename={rename} onStart={startDaily} />
-      ) : shift.status === 'finished' ? (
-        <FinalReport
+      ) : shift.status !== 'finished' ? (
+        <ReviewDesk
+          shift={shift}
+          results={results}
+          dispatch={dispatch}
+          commit={(action) => {
+            setHeld(latest.current);
+            dispatch(action);
+          }}
+          reveal={() => setHeld(null)}
+          onProbe={() => setProbes((count) => count + 1)}
+        />
+      ) : results ? (
+        <results.FinalReport
           key={practising ? 'practice' : 'daily'}
           shift={shift}
           poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
@@ -97,7 +149,7 @@ export function App() {
           onLeavePractice={() => dispatchPractice({ type: 'leave' })}
         />
       ) : (
-        <ReviewDesk shift={shift} dispatch={practising ? dispatchPractice : dispatchDaily} />
+        results === null && <PlainReport />
       )}
     </>
   );

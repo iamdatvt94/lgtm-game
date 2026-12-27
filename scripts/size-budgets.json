@@ -42,6 +42,7 @@
       "files": [],
       "sources": [
         "src/ui/shell/Company.tsx",
+        "src/ui/bench/kit.ts",
         "src/ui/lanes/",
         "src/ui/outcomes/",
         "src/ui/museum/",

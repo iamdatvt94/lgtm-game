@@ -26,6 +26,7 @@ Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system 
 - An entry is identified by `shift` and `id` together, because puzzles repeat. Entries are ordered by shift, then by position in that day's queue.
 - On load, before `lgtm.daily` can be replaced, add its decisions to the log, whatever day they belong to.
 - Check every field of a saved entry, as `storage.ts` does.
+- `lgtm.daily.kept` holds one daily shift from the future that a shift of today replaced, so a clock that is wrong for a while does not cost a real shift. `saveDaily` puts it back when its number is no longer from the future. That happens only in a save, so the page saves again when it is shown, and reads after each save.
 - Before every write, read the log again and merge. The first decision wins. This protects players with two tabs.
 - A save that cannot be read is copied aside, never overwritten. A save from a newer version is read-only.
 
@@ -57,6 +58,12 @@ The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` 
 | World code, loaded afterwards                       | 200 kB |
 
 The first screen holds the bar, the intro, the request, the diff and a plain text field. `src/ui/bench` holds that field, so it belongs to this group. The lanes, drawings, sound, outcomes and museum are in "Interface, loaded afterwards", so the first screen loads them only with a dynamic import.
+
+`src/ui/bench/kit.ts`, with the sandbox, the clues and the sounds, is in that group too. `src/ui/later.ts` loads these parts. The game goes on without each of them: results show as text without the lanes or the outcomes, and without the kit a run counts as a broken sandbox, which is free. A run waits 10 seconds for the kit at most.
+
+## Results are saved first and shown later
+
+A miss or a decision is saved when it is known, so a reload can neither lose nor repeat it. The page, with the balance and the company, shows the state from before until the lanes have printed or the stamp has landed. `App` keeps both, and the bench says when to change with `commit` and `reveal`.
 
 These are targets. The check starts at the size measured when it is added. The pull request that removes React lowers the limit. A group that does not exist yet passes.
 

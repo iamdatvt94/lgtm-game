@@ -40,16 +40,21 @@ export function layText({ old, new: now }: TextLanes, width: number, lane: numbe
   const shown = fitPair(old.text, now.text, room / size - lead);
   const isMarked =
     lanes.some((one) => one.text.length > LONG) && !!(shown[0].before || shown[0].after);
+  // A difference far into the text moves it to the left. That would tell early that there is one.
+  const isLate = shown[0].before.startsWith('…') && !old.text.startsWith('…');
+  const early = isLate ? fitPair(old.text, old.text, room / size - lead) : shown;
+  const all = fitPair(old.text, now.text);
 
   return {
     bend,
+    isCut: shown.some((piece, index) => whole(piece) !== whole(all[index]!)),
     parts: SIDES.flatMap((side, index): Part[] => {
       const one = lanes[index]!;
       const x = start + (one.icon ? 9 + 17 * iconScale : 0);
-      const text = (y: number, marked: boolean) => (
+      const text = (y: number, marked: boolean, piece = shown[index]!) => (
         <text className={`out from s${size}`} x={x} y={y + size * 0.36}>
           {one.lead && <tspan>{keepSpaces(leadOf(one))}</tspan>}
-          {pieces(shown[index]!, marked)}
+          {pieces(piece, marked)}
         </text>
       );
       const part = { side, index: 0, x: width };
@@ -78,7 +83,7 @@ export function layText({ old, new: now }: TextLanes, width: number, lane: numbe
       if (!isMarked) return [value];
       return [
         value,
-        { ...part, isUnmarked: true, draw: (y) => text(y, false) },
+        { ...part, isUnmarked: true, draw: (y) => text(y, false, early[index]) },
         { ...part, isHot: true, draw: (y) => text(y, true) },
       ];
     }),

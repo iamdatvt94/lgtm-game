@@ -1,4 +1,10 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import * as fc from 'fast-check';
 import { loadQuickJS } from '../../src/engine/quickjs';
 import { judge } from '../../src/engine/sandbox';
@@ -47,8 +53,8 @@ export async function onDesk(page: Page): Promise<Puzzle> {
 }
 
 export async function probe(page: Page, input: string) {
-  await page.getByLabel('Input for').fill(input);
-  await button(page, 'Run probe').click();
+  await page.getByLabel('Try to break it').fill(input);
+  await button(page, 'Run').click();
 }
 
 /** Three different valid inputs that find nothing and are not the example. */
@@ -100,3 +106,54 @@ export async function finishShift(page: Page, each = async () => {}) {
     await nextButton(page).click();
   }
 }
+
+/** The time in the page, in milliseconds since 1970. */
+export const now = (page: Page) => page.evaluate(() => performance.timeOrigin + performance.now());
+
+/**
+ * Presses `target` once it takes input, with an input that was made at `madeAt`. This is what a busy
+ * computer does to the second half of a double click.
+ */
+export async function pressLate(
+  page: Page,
+  target: Locator,
+  input: 'click' | 'Enter',
+  madeAt: number,
+) {
+  await expect(target).toBeEnabled();
+  const handled = page.evaluate(
+    () =>
+      new Promise<number>((resolve) =>
+        addEventListener('click', (event) => resolve(performance.timeOrigin + event.timeStamp), {
+          once: true,
+        }),
+      ),
+  );
+  const timestamp = madeAt / 1000;
+  const devtools = await page.context().newCDPSession(page);
+  if (input === 'click') {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const press = { ...at, button: 'left', clickCount: 1, timestamp } as const;
+    await devtools.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...press });
+    await devtools.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...press });
+  } else {
+    await target.focus();
+    const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, timestamp };
+    await devtools.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...key });
+    await devtools.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  }
+  // The page got the input, and with the early time.
+  expect(Math.abs((await handled) - madeAt)).toBeLessThan(50);
+  await devtools.detach();
+}
+
+/** As in a browser without a graphics card. The page shows the cut-out of the company. */
+export const withoutWebGL = (where: Page | BrowserContext) =>
+  where.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
+      return kind.startsWith('webgl') ? null : getContext.call(this, kind);
+    } as typeof getContext;
+  });

@@ -3,7 +3,8 @@ import type { Puzzle } from '../puzzles/types';
 import { Diff } from './Diff';
 import { useFocusOnMount } from './useFocusOnMount';
 
-export function RequestSheet({ puzzle }: { puzzle: Puzzle }) {
+/** `isStamped` when the player has just approved it. */
+export function RequestSheet({ puzzle, isStamped }: { puzzle: Puzzle; isStamped: boolean }) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   // Matches the narrow layout in request-sheet.css.
   const [wide] = useState(() => matchMedia('(min-width: 43.75rem)').matches);
@@ -37,6 +38,11 @@ export function RequestSheet({ puzzle }: { puzzle: Puzzle }) {
           </code>
         </p>
       </details>
+      {isStamped && (
+        <div className="approval" aria-hidden="true">
+          <p className="stamp">Approved</p>
+        </div>
+      )}
     </article>
   );
 }

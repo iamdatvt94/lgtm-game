@@ -10,5 +10,9 @@ const signedDollars = new Intl.NumberFormat('en-US', {
   signDisplay: 'exceptZero',
 });
 
-export const formatMoney = (amount: number) => dollars.format(amount);
-export const formatChange = (amount: number) => signedDollars.format(amount);
+/** With a true minus sign, which is as wide as the plus. */
+const write = (format: Intl.NumberFormat) => (amount: number) =>
+  format.format(amount).replace('-', '−');
+
+export const formatMoney = write(dollars);
+export const formatChange = write(signedDollars);

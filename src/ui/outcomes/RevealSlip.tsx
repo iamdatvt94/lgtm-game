@@ -1,20 +1,18 @@
 import type { Dispatch } from 'react';
-import { formatChange } from '../game/money';
-import { MISS } from '../game/rules';
+import { formatChange } from '../../game/money';
+import { MISS } from '../../game/rules';
 import {
-  balance,
   decisionChange,
-  isLastReview,
   totalChange,
   type Action,
   type Result,
   type Shift,
-} from '../game/shift';
-import type { Puzzle } from '../puzzles/types';
+} from '../../game/shift';
+import type { Puzzle } from '../../puzzles/types';
+import { NextButton } from '../Plain';
 import { ComparisonTable } from './ComparisonTable';
-import { useFocusOnMount } from './useFocusOnMount';
-import { useSettled } from './useSettled';
-import { describeVerdict } from './verdicts';
+import { useFocusOnMount } from '../useFocusOnMount';
+import { describeVerdict } from '../verdicts';
 
 interface Props {
   shift: Shift;
@@ -25,7 +23,6 @@ interface Props {
 
 export function RevealSlip({ shift, puzzle, result, dispatch }: Props) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
-  const { settled, counts } = useSettled(puzzle.id);
   const { stamp, heading: title, bad } = describeVerdict(puzzle, result);
   const { misses } = result;
   const incident = result.decision === 'approved' && puzzle.verdict === 'bug';
@@ -66,21 +63,11 @@ export function RevealSlip({ shift, puzzle, result, dispatch }: Props) {
       )}
       <h3>{puzzle.verdict === 'bug' ? 'What was wrong' : 'Why it was fine'}</h3>
       <p>{puzzle.explanation}</p>
-      <button
-        type="button"
-        className="primary"
-        aria-disabled={!settled}
-        onClick={({ nativeEvent }) =>
-          counts(nativeEvent) && dispatch({ type: 'next', puzzleId: puzzle.id })
-        }
-      >
-        {nextLabel(shift)}
-      </button>
+      <NextButton
+        shift={shift}
+        puzzle={puzzle}
+        onNext={() => dispatch({ type: 'next', puzzleId: puzzle.id })}
+      />
     </section>
   );
-}
-
-function nextLabel(shift: Shift): string {
-  if (balance(shift) <= 0) return 'Face the consequences';
-  return isLastReview(shift) ? 'End the shift' : 'Next request';
 }

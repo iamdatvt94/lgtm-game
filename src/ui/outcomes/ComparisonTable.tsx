@@ -1,4 +1,4 @@
-import type { Comparison } from '../game/comparison';
+import type { Comparison } from '../../game/comparison';
 
 export function ComparisonTable({ comparison }: { comparison: Comparison }) {
   const { input, expected, actual, mutation } = comparison;

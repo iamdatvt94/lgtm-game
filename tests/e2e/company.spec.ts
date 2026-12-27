@@ -11,6 +11,7 @@ import {
   startShift,
   test,
   title,
+  withoutWebGL,
 } from './helpers';
 
 // The CI runner has no graphics card, and Chrome no longer falls back to software by itself. The
@@ -33,14 +34,6 @@ const asCutOut = (page: Page) => expect(slot(page).locator('svg')).toBeVisible()
 const height = (page: Page) => slot(page).evaluate((node) => node.clientHeight);
 const barName = (page: Page) => page.locator('.company');
 const field = (page: Page) => page.getByLabel('Name your company');
-
-const withoutWebGL = (page: Page) =>
-  page.addInitScript(() => {
-    const { getContext } = HTMLCanvasElement.prototype;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
-      return kind.startsWith('webgl') ? null : getContext.call(this, kind);
-    } as typeof getContext;
-  });
 
 test('a visitor meets their company in 3D and starts with one press', async ({ page }) => {
   await page.goto('/');
@@ -389,6 +382,10 @@ test('with forced colours the current slip still stands out from the page', asyn
 test('a full shift needs only the keyboard', async ({ page }) => {
   await page.goto('/');
   await in3D(page);
+  // The sound switch arrives after the first screen.
+  await expect(button(page, 'Sound off')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Sound off')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Start the shift')).toBeFocused();
   await page.keyboard.press('Enter');
@@ -411,7 +408,7 @@ test('a full shift needs only the keyboard', async ({ page }) => {
       await page.keyboard.type(puzzle.breakingInput!);
       await page.keyboard.press('Enter');
     } else {
-      await tabTo(/^Approve$/);
+      await tabTo(/^Approve/);
       await page.keyboard.press('Enter');
     }
     await expect(nextButton(page)).toBeVisible();

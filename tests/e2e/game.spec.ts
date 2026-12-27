@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import {
   advanceTo,
   button,
@@ -7,7 +7,9 @@ import {
   finishShift,
   missesFor,
   nextButton,
+  now,
   onDesk,
+  pressLate,
   probe,
   queueLength,
   startShift,
@@ -42,7 +44,7 @@ test('a perfect shift ends in a report without spoilers', async ({ page, context
   ]);
 
   await button(page, 'Practice in random order').click();
-  await button(page, 'Block without proof').click();
+  await button(page, 'Block, no proof').click();
   await expect(page.getByText('Practice', { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.locator('.report .change b')).toHaveText(formatMoney(balance));
@@ -84,11 +86,13 @@ test('three misses leave only a decision', async ({ page }) => {
     await probe(page, input);
     await expectBalance(page, 250_000 - (index + 1) * 2_000);
   }
-  await expect(page.getByLabel('Input for')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'No probes left. Decide.' })).toBeFocused();
-  await expect(page.getByText('No bug found')).toBeVisible();
+  await expect(page.getByLabel('Try to break it')).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'No tries left. Approve it or block it.' }),
+  ).toBeFocused();
+  await expect(page.getByText('The copies match. No bug found, −$2,000.')).toBeVisible();
 
-  await button(page, 'Block without proof').click();
+  await button(page, 'Block, no proof').click();
   await expectBalance(page, 234_000);
 });
 
@@ -98,18 +102,20 @@ test('invalid input, the example and repeats are free', async ({ page }) => {
   const [miss] = await missesFor(puzzle);
 
   await probe(page, '{');
-  await expect(page.getByText('Invalid input, no charge.')).toBeVisible();
+  await expect(
+    page.getByText('That input is not allowed. No charge.', { exact: true }),
+  ).toBeVisible();
   await probe(page, ` ${puzzle.exampleInput} /* reformatted */`);
-  await expect(page.getByText('That is the example, no charge.')).toBeVisible();
-  await expect(page.getByText('3 misses left.')).toBeVisible();
+  await expect(page.getByText('This is the example, so no charge.').first()).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('3 tries left');
   await expectBalance(page, 250_000);
 
   await probe(page, miss!);
-  await expect(page.getByText('2 misses left.')).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await page.reload();
   await probe(page, ` ${miss} /* reformatted */`);
-  await expect(page.getByText('Already tried, no charge.')).toBeVisible();
-  await expect(page.getByText('2 misses left.')).toBeVisible();
+  await expect(page.getByText('You tried this before, so no charge.').first()).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await expectBalance(page, 248_000);
 });
 
@@ -117,16 +123,17 @@ test('one probe is charged once, however it is submitted', async ({ page }) => {
   await startShift(page);
   const puzzle = await onDesk(page);
   const misses = await missesFor(puzzle);
-  const field = page.getByLabel('Input for');
+  const field = page.getByLabel('Try to break it');
   await probe(page, puzzle.exampleInput);
-  await expect(page.getByRole('status')).toContainText('Expected');
+  await expect(page.getByRole('status')).toContainText('The copies match.');
+  await expect(button(page, 'Run')).toBeEnabled();
 
   await field.fill(misses[0]!);
   for (const gap of [30, 100, 250, 600]) {
     await field.press('Enter');
     await page.waitForTimeout(gap);
   }
-  await expect(page.getByText('2 misses left.')).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
 
   await field.fill(misses[1]!);
   await field.focus();
@@ -135,51 +142,16 @@ test('one probe is charged once, however it is submitted', async ({ page }) => {
     await page.waitForTimeout(33);
   }
   await page.keyboard.up('Enter');
-  await expect(page.getByText('1 miss left.')).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('1 try left');
 
   // Only the last miss moves the decision buttons under the pointer.
   await field.fill(misses[2]!);
-  await button(page, 'Run probe').dblclick();
-  await expect(page.getByRole('heading', { name: 'No probes left. Decide.' })).toBeVisible();
+  await button(page, 'Run').dblclick();
+  await expect(
+    page.getByRole('heading', { name: 'No tries left. Approve it or block it.' }),
+  ).toBeVisible();
   await expectBalance(page, 244_000);
 });
-
-/** The time in the page, in milliseconds since 1970. */
-const now = (page: Page) => page.evaluate(() => performance.timeOrigin + performance.now());
-
-/**
- * Presses `target` once it takes input, with an input that was made at `madeAt`. This is what a busy
- * computer does to the second half of a double click.
- */
-async function pressLate(page: Page, target: Locator, input: 'click' | 'Enter', madeAt: number) {
-  await expect(target).toBeEnabled();
-  const handled = page.evaluate(
-    () =>
-      new Promise<number>((resolve) =>
-        addEventListener('click', (event) => resolve(performance.timeOrigin + event.timeStamp), {
-          once: true,
-        }),
-      ),
-  );
-  const timestamp = madeAt / 1000;
-  const devtools = await page.context().newCDPSession(page);
-  if (input === 'click') {
-    await target.scrollIntoViewIfNeeded();
-    const box = (await target.boundingBox())!;
-    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const press = { ...at, button: 'left', clickCount: 1, timestamp } as const;
-    await devtools.send('Input.dispatchMouseEvent', { type: 'mousePressed', ...press });
-    await devtools.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...press });
-  } else {
-    await target.focus();
-    const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, timestamp };
-    await devtools.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...key });
-    await devtools.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
-  }
-  // The page got the input, and with the early time.
-  expect(Math.abs((await handled) - madeAt)).toBeLessThan(50);
-  await devtools.detach();
-}
 
 for (const input of ['click', 'Enter'] as const) {
   test(`an early ${input} that arrives late never decides or skips the next screen`, async ({
@@ -187,7 +159,7 @@ for (const input of ['click', 'Enter'] as const) {
   }) => {
     await startShift(page);
     let before = await now(page);
-    await button(page, 'Block without proof').click();
+    await button(page, 'Block, no proof').click();
     await pressLate(page, nextButton(page), input, before + 100);
     await expect(verdict(page)).toBeVisible();
 
@@ -214,7 +186,7 @@ test('a reload keeps the shift', async ({ page }) => {
 
   await page.reload();
   await expect(title(page)).toHaveText(puzzle.title);
-  await expect(page.getByText('2 misses left.')).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await expectBalance(page, balance - 2_000);
 });
 
@@ -230,19 +202,21 @@ for (const [name, file] of [
     await startShift(page);
     const [miss] = await missesFor(await onDesk(page));
     await probe(page, miss!);
-    await expect(page.getByText('The sandbox broke, not the code.')).toBeVisible();
+    await expect(
+      page.getByText('The sandbox broke, not the code. No charge.', { exact: true }),
+    ).toBeVisible();
     await expectBalance(page, 250_000);
     problems.length = 0;
 
     await page.unroute(file);
-    await button(page, 'Run probe').click();
+    await button(page, 'Run').click();
     await expectBalance(page, 248_000);
   });
 }
 
 for (const [phase, message] of [
   ['input', 'That input takes too long to build.'],
-  ['puzzle', 'The sandbox broke, not the code.'],
+  ['puzzle', 'The sandbox broke, not the code. No charge.'],
 ] as const) {
   test(`a probe that the wall clock stops in the ${phase} is free`, async ({ page }) => {
     await page.route('**/worker*.js', (route) =>
@@ -254,7 +228,7 @@ for (const [phase, message] of [
     await startShift(page);
     const [miss] = await missesFor(await onDesk(page));
     await probe(page, miss!);
-    await expect(page.getByText(message)).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.note').getByText(message)).toBeVisible({ timeout: 20_000 });
     await expectBalance(page, 250_000);
   });
 }
@@ -269,31 +243,37 @@ test('nothing can be submitted while a probe runs', async ({ page }) => {
   await startShift(page);
   const [miss] = await missesFor(await onDesk(page));
   await probe(page, miss!);
-  await expect(button(page, 'Running…')).toHaveAttribute('aria-disabled', 'true');
-  await button(page, 'Running…').dispatchEvent('click');
+  await expect(button(page, 'Run')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.note')).toHaveText('Running both versions…');
+  await button(page, 'Run').dispatchEvent('click');
   await button(page, 'Approve').dispatchEvent('click');
   release();
 
-  await expect(page.getByText('2 misses left.')).toBeVisible();
+  await expect(button(page, 'Run')).toContainText('2 tries left');
   await expectBalance(page, 248_000);
 });
 
 test('the keyboard is enough', async ({ page }) => {
   await page.goto('/');
   await expect(button(page, 'Start the shift')).toBeVisible();
+  // The sound switch arrives after the first screen.
+  await expect(button(page, 'Sound off')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Sound off')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(title(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByText('Full rules')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Input for')).toBeFocused();
-  await expect(button(page, 'Run probe')).toBeEnabled();
+  await expect(page.getByLabel('Try to break it')).toBeFocused();
+  await expect(button(page, 'Run')).toBeEnabled();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('That is the example, no charge.')).toBeVisible();
+  await expect(page.getByText('This is the example, so no charge.').first()).toBeVisible();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(button(page, 'Approve')).toBeFocused();
+  await expect(button(page, 'Approve')).toBeEnabled();
   await page.keyboard.press('Enter');
   await expect(verdict(page).getByRole('heading', { level: 2 })).toBeFocused();
   await expect(nextButton(page)).toBeEnabled();

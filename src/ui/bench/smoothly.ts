@@ -1,0 +1,20 @@
+import { flushSync } from 'react-dom';
+
+export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Changes the screen, and lets the bench become the slip with the result where the browser can.
+ * `after` runs when the change is on the page.
+ */
+export function smoothly(change: () => void, after: () => void): void {
+  const update = () => {
+    flushSync(change);
+    after();
+  };
+  if (isStill() || !('startViewTransition' in document)) {
+    setTimeout(update);
+    return;
+  }
+  // The browser may leave the movement out, for example in a hidden tab. The change still happens.
+  document.startViewTransition(update).ready.catch(() => {});
+}

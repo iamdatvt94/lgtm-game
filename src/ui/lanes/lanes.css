@@ -23,16 +23,6 @@
   height: auto;
 }
 
-.lanes-said {
-  unicode-bidi: isolate;
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* Text. Sizes are in pixels because the whole drawing grows with the reader's text size. */
 :is(.lanes, .sketch) text {
   fill: var(--ink);

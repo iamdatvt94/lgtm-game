@@ -1,0 +1,123 @@
+/* What changes with a run, and what it leaves behind. Loaded with the sandbox. */
+
+.running .run,
+.running .decide button {
+  cursor: progress;
+}
+
+.running .run {
+  opacity: 0.7;
+}
+
+.plain .copies,
+.plain .drawn-input {
+  display: none;
+}
+
+.note code {
+  color: var(--quiet-on-desk);
+}
+
+/* The picture shows the whole result, unless it says that a part is cut. */
+.bench:has(.lanes:not([data-cut])) .full {
+  display: none;
+}
+
+.clues {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bench .clues :is(button, p) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  width: 100%;
+  min-height: 2.125rem;
+  padding: 0.375rem var(--space-12);
+  border: solid var(--form);
+  border-width: 0 0 0 5px;
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--form);
+  font: var(--text-14) / 1.35 var(--mono);
+  text-align: left;
+}
+
+.bench .clues button:hover {
+  background: #fff;
+}
+
+.clues span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clues span:first-child {
+  color: var(--ink);
+}
+
+@media (max-width: 1099.98px) {
+  .bench.ran {
+    grid-template-areas: 'typed run' 'copies decide' 'note clues';
+  }
+
+  .bench.spent {
+    grid-template: 'copies decide' 'note clues' / minmax(0, 1fr) min(21.25rem, 46%);
+  }
+
+  .clues {
+    grid-area: clues;
+  }
+}
+
+/* One row that scrolls sideways, so that the clues do not push the code away. */
+@media (max-width: 699.98px) {
+  .bench.ran {
+    grid-template-areas: 'copies copies' 'note note' 'typed run' 'clues clues' 'decide decide';
+  }
+
+  .bench.spent {
+    grid-template: 'copies' 'note' 'clues' 'decide' / minmax(0, 1fr);
+  }
+
+  .clues {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .clues li {
+    flex: none;
+    max-width: 72%;
+  }
+
+  .bench .clues :is(button, p) {
+    display: block;
+    min-height: 2.75rem;
+    padding: var(--space-4) 10px;
+  }
+
+  .clues span {
+    display: block;
+  }
+
+  .typing .clues {
+    display: none;
+  }
+}
+
+/* Text too large for a dock: one thing below the other, and the lanes under the button. */
+@media (max-width: 699.98px) {
+  .bench[data-dock='false'] {
+    grid-template: 'typed' 'run' 'copies' 'note' 'clues' 'decide' / minmax(0, 1fr);
+  }
+
+  [data-dock='false'] .decide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

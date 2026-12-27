@@ -110,14 +110,22 @@ test('the lanes have the height of the design', async ({ page }) => {
   }
 });
 
-for (const width of [1280, 360]) {
-  test(`text at 200% fits ${width} px`, async ({ page }) => {
+for (const [width, font] of [
+  [1280, 'the font of this system'],
+  [360, 'the font of this system'],
+  // As wide as the code font of most Linux systems.
+  [1280, 'Courier New'],
+  [360, 'Courier New'],
+] as const) {
+  test(`text at 200% fits ${width} px in ${font}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.addInitScript(() =>
+    await page.addInitScript((code) => {
       addEventListener('DOMContentLoaded', () => {
-        document.documentElement.style.fontSize = '200%';
-      }),
-    );
+        const { style } = document.documentElement;
+        style.fontSize = '200%';
+        if (code === 'Courier New') style.setProperty('--mono', `'${code}', monospace`);
+      });
+    }, font);
     await page.goto('lanes.html');
     const lane = await page.locator('rect.old').first().boundingBox();
     // On a phone the whole drawing grows as far as its columns still fit.
@@ -285,7 +293,51 @@ test('a list that parts late starts to print as early as a match', async ({ page
   await hold(page, 119);
   expect(await seen(page, 'text')).toEqual([]);
   await hold(page, 121);
-  expect((await seen(page, 'text')).sort()).toEqual(['"name-9"', '"name-9"', '[…', '[…']);
+  expect((await seen(page, 'text')).sort()).toEqual(['"name-0"', '"name-0"', '[', '[']);
+  // 35 ms for each item, so the eleventh is there at 505 ms.
+  await hold(page, 504);
+  const start = await seen(page, 'text');
+  expect(start).not.toContain('"name-9"');
+  expect(start).not.toContain('[…');
+  await hold(page, 506);
+  const end = await seen(page, 'text');
+  expect(end).toContain('"other-10"');
+  expect(end).toContain('[…');
+  expect(end).not.toContain('"name-0"');
+  await page.keyboard.press('Escape');
+  await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+  expect(await seen(page, 'text')).not.toContain('"name-0"');
+});
+
+test('a late difference prints like a match until the lanes part', async ({ page }) => {
+  await freeze(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const early: string[][] = [];
+  for (const name of ['long-list', 'long-list-match', 'long-text', 'long-text-match']) {
+    await page.goto(`lanes.html?only=${name}&play`);
+    await run(page).click();
+    await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+    await hold(page, name.startsWith('long-list') ? 470 : 199);
+    early.push((await seen(page, 'text')).sort());
+  }
+  expect(early[0]).toEqual(early[1]);
+  expect(early[2]).toEqual(early[3]);
+  expect(early[2]).toHaveLength(2);
+});
+
+test('the lanes say when a part of the result is not shown', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const [name, isCut] of [
+    ['value-split', false],
+    ['marks-split', false],
+    ['list-shorter', false],
+    ['long-list', true],
+    ['long-text', true],
+  ] as const) {
+    await page.goto(`lanes.html?only=${name}`);
+    await expect(page.locator('.lanes[data-cut]'), name).toHaveCount(isCut ? 1 : 0);
+    await expect(lanes(page)).toBeVisible();
+  }
 });
 
 test('long text is marked only when the lanes part', async ({ page }) => {
@@ -295,14 +347,16 @@ test('long text is marked only when the lanes part', async ({ page }) => {
   await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
   await hold(page, 199);
   const before = await seen(page, 'text');
-  expect(before).toHaveLength(2);
+  expect(before).toEqual([before[0], before[0]]);
+  expect(before[0]).toMatch(/^"abcdefghij/);
   expect(await seen(page, '.changed')).toEqual([]);
   await hold(page, 201);
   expect(await seen(page, '.changed')).toEqual(['old', 'new']);
-  expect(await seen(page, 'text')).toEqual(before);
+  const after = await seen(page, 'text');
+  expect(after).toEqual([expect.stringMatching(/ld end"$/), expect.stringMatching(/ew end"$/)]);
   await page.keyboard.press('Escape');
   await expect(lanes(page)).toHaveAttribute('data-state', 'split');
-  expect(await seen(page, 'text')).toEqual(before);
+  expect(await seen(page, 'text')).toEqual(after);
   await expect(page.locator('.unmarked')).toHaveCount(0);
 });
 
@@ -457,6 +511,87 @@ for (const type of ['blur', 'pointercancel']) {
   });
 }
 
+/** Starts to print, and skips with a press whose release never arrives. */
+const skipWithoutRelease = async (page: Page, press: 'key' | 'pointer') => {
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.goto('lanes.html?only=marks-split&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  await page.evaluate((kind) => {
+    const init = { bubbles: true, code: 'KeyA', key: 'a', pointerId: 7 };
+    document.body.dispatchEvent(
+      kind === 'key' ? new KeyboardEvent('keydown', init) : new PointerEvent('pointerdown', init),
+    );
+  }, press);
+  await page.clock.runFor(20);
+  await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+};
+/** A click as a screen reader sends it: without a press before it. */
+const approves = async (page: Page) => {
+  const count = async () => (await events(page)).filter((event) => event === 'approve').length;
+  const before = await count();
+  await page.getByRole('button', { name: 'Approve' }).dispatchEvent('click');
+  return (await count()) > before;
+};
+
+test('a lost key release blocks the page for a moment only', async ({ page }) => {
+  await skipWithoutRelease(page, 'key');
+  await page.clock.runFor(1_400);
+  expect(await approves(page)).toBe(false);
+  // The key is still down, so the time starts again.
+  await page.evaluate(() =>
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, code: 'KeyA', repeat: true }),
+    ),
+  );
+  await page.clock.runFor(1_400);
+  expect(await approves(page)).toBe(false);
+  await page.clock.runFor(200);
+  expect(await approves(page)).toBe(true);
+});
+
+test('a lost pointer release blocks the page for ten seconds', async ({ page }) => {
+  await skipWithoutRelease(page, 'pointer');
+  await page.clock.runFor(9_900);
+  expect(await approves(page)).toBe(false);
+  await page.clock.runFor(200);
+  expect(await approves(page)).toBe(true);
+});
+
+test('a second finger does not end the press that skips', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  await run(page).click();
+  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
+  const finger = (type: string, pointerId: number) =>
+    page
+      .getByRole('button', { name: 'Approve' })
+      .dispatchEvent(type, { pointerId, bubbles: true, pointerType: 'touch' });
+  await finger('pointerdown', 1);
+  await finger('pointerdown', 2);
+  await finger('pointerup', 2);
+  await page.waitForTimeout(600);
+  // The first finger still holds Approve. Its click must do nothing.
+  await finger('pointerup', 1);
+  expect(await approves(page)).toBe(false);
+  expect(await approves(page)).toBe(true);
+});
+
+test('a press that outlives the window focus does not approve', async ({ page }) => {
+  await freeze(page);
+  await page.goto('lanes.html?only=marks-split&play');
+  await run(page).click();
+  await page.getByRole('button', { name: 'Approve' }).hover();
+  await page.mouse.down();
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.waitForTimeout(600);
+  await page.mouse.up();
+  await expect.poll(() => events(page)).toEqual(['run', 'split', 'end']);
+  await page.getByRole('button', { name: 'Approve' }).click();
+  expect((await events(page)).at(-1)).toBe('approve');
+});
+
 test('holding the Enter that runs does not skip', async ({ page }) => {
   await freeze(page);
   await page.goto('lanes.html?only=marks-split&play');
@@ -490,15 +625,10 @@ test('reduced motion shows the final state at once', async ({ page }) => {
   await expect.poll(() => events(page)).toEqual(['run', 'split', 'end']);
 });
 
-test('one sentence says the result at once, and the picture is hidden', async ({ page }) => {
-  await freeze(page);
-  await page.goto('lanes.html?only=marks-split&play');
-  await expect(page.locator('.lanes-said')).toHaveText('');
-  await run(page).click();
-  await expect(lanes(page)).toHaveAttribute('data-state', 'printing');
-  await expect(page.locator('.lanes-said')).toHaveText(
-    'The old code returned [true, true, true, false] and the new code returned [true, true, true, true], different from request 4.',
-  );
+test('the lanes are only a picture, and say nothing themselves', async ({ page }) => {
+  await page.goto('lanes.html?only=marks-split');
+  await expect(lanes(page)).toHaveAttribute('data-state', 'split');
+  expect(await lanes(page).ariaSnapshot()).toBe('');
   const exposed = await page.evaluate(
     () =>
       [...document.querySelectorAll('svg')].filter((svg) => !svg.closest('[aria-hidden=true]'))

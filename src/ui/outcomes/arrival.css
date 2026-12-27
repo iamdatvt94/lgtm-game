@@ -1,0 +1,73 @@
+/* How the page goes from the bench to the result. */
+
+/* Approve stamps the part of the request that is on the screen. */
+.approval {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.approval .stamp {
+  position: sticky;
+  top: 40vh;
+  width: fit-content;
+  margin: 7rem var(--space-24) 0 auto;
+  padding: var(--space-12) 1.6rem var(--space-8);
+  border-radius: 3px;
+  background: var(--paper);
+  font: 700 var(--text-44) / 1.1 var(--display);
+  rotate: -6deg;
+}
+
+@media (max-width: 699.98px) {
+  .approval .stamp {
+    top: 30vh;
+    margin-right: var(--space-12);
+    font-size: min(var(--text-28), 9vw);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .approval .stamp {
+    animation: land var(--time-stamp) var(--ease-land) both;
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      rotate: -11deg;
+      scale: 1.7;
+    }
+
+    45% {
+      opacity: 1;
+    }
+  }
+
+  /* The bench becomes the slip with the result. Everything else changes at once. */
+  .bench,
+  .slip {
+    view-transition-name: bench;
+  }
+
+  ::view-transition-group(bench) {
+    overflow: clip;
+    animation-duration: var(--time-morph);
+  }
+
+  ::view-transition-old(bench),
+  ::view-transition-new(bench) {
+    height: 100%;
+    animation-duration: var(--time-morph);
+    object-fit: none;
+    object-position: top;
+  }
+
+  ::view-transition-old(root) {
+    display: none;
+  }
+
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
