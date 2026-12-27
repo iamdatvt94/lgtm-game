@@ -84,6 +84,7 @@ test('the result comes within a second and a half of the press', async ({ page }
   // The first run also starts the engine.
   await probe(page, puzzle.exampleInput);
   await expect(status(page)).toContainText('The copies match.');
+  await expect(button(page, 'Run')).toBeEnabled();
   await field(page).fill(puzzle.breakingInput!);
   await page.evaluate(() => {
     addEventListener('keydown', () => performance.mark('press'), { once: true, capture: true });
