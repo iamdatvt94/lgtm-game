@@ -14,7 +14,7 @@ For each one you read the spec, the agent's message and the diff, then choose:
 | --------------------------------------- | ------------------------- | ---------------------- |
 | **Approve**                             | Incident: `-incidentCost` | Shipped: `+$5,000`     |
 | **Probe**: run an input, up to 3 misses | Break it: `+$20,000`      | Each miss: `-$2,000`   |
-| **Block without proof**                 | `-$10,000`                | `-$10,000`             |
+| **Block, no proof**                     | `-$10,000`                | `-$10,000`             |
 
 The company starts with $250,000. At $0 or less the shift ends early. A proof ends the
 review immediately. After three misses only Approve and Block remain.

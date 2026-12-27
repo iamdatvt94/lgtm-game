@@ -4,9 +4,9 @@
  * sandbox to break, and costs nothing.
  */
 import clues from './clues.css?inline';
-import soundCss from '../shell/sound.css?inline';
+import bar from '../shell/later.css?inline';
 
-export const css = clues + soundCss;
+export const css = clues + bar;
 export { sound } from '../../sound';
 export { SoundSwitch } from '../shell/SoundSwitch';
 export { Clues } from './Clues';

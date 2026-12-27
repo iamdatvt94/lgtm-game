@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
 const PATIENCE_MS = 1_500;
+/** A file that has not come by now may never come. */
+const GIVE_UP_MS = 10_000;
 
 /**
  * A part of the interface that loads after the first screen, and brings its own styles. `load`
@@ -24,7 +26,9 @@ export function later<Part extends { css: string }>(load: () => Promise<Part>) {
       },
     ));
   return {
-    get: start,
+    /** Rejects when the part does not come in time. A part that comes later is there for the next call. */
+    get: () =>
+      Promise.race([start(), new Promise<never>((_, reject) => setTimeout(reject, GIVE_UP_MS))]),
     use() {
       const [part, setPart] = useState<Part | null>();
       useEffect(() => {
