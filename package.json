@@ -41,6 +41,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:lanes": "playwright test -c tests/lanes",
+    "test:museum": "playwright test -c tests/museum",
     "test:world": "playwright test -c tests/world",
     "test:engine": "playwright test --config playwright.engine.config.ts",
     "check:imports": "node scripts/check-imports.mjs",
