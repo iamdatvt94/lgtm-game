@@ -134,12 +134,8 @@ export function Bench({ puzzle, tried, desk }: Props) {
   };
 
   const show = (name: SoundName) => {
-    const reveal = () => {
-      desk.reveal();
-      cue(name);
-    };
-    if (kit) kit.smoothly(reveal);
-    else reveal();
+    if (kit) kit.smoothly(desk.reveal, () => cue(name));
+    else desk.reveal();
   };
 
   const onShown = () => {

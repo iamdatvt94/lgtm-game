@@ -103,3 +103,53 @@ test.describe('a clock that was wrong', () => {
     await expect(page.getByText('Shift 11', { exact: true })).toBeVisible();
   });
 });
+
+test.describe('a clock that goes back and is set right', () => {
+  test.beforeEach(({ page }) => page.clock.install({ time: '2027-01-06T12:00:00Z' }));
+
+  const setClock = async (page: Page, time: string) => {
+    await page.clock.setSystemTime(time);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  };
+  const kept = (page: Page) => page.evaluate(() => localStorage.getItem('lgtm.daily.kept'));
+
+  for (const [how, playWrongDay] of [
+    ['half played', (page: Page) => decideCorrectly(page)],
+    ['finished', (page: Page) => finishShift(page)],
+  ] as const) {
+    test(`the real shift comes back in an open tab: wrong day ${how}`, async ({ page }) => {
+      await startShift(page);
+      const balance = 250_000 + (await decideCorrectly(page));
+      await nextButton(page).click();
+      const real = await title(page).innerText();
+
+      await setClock(page, '2027-01-03T12:00:00Z');
+      await expect(page.getByText('Night shift 8')).toBeVisible();
+      await button(page, 'Start the shift').click();
+      await playWrongDay(page);
+      expect(await kept(page)).not.toBeNull();
+
+      await setClock(page, '2027-01-06T12:00:00Z');
+      await expect(page.getByText('Shift 11', { exact: true })).toBeVisible();
+      await expect(title(page)).toHaveText(real, { useInnerText: true });
+      await expectBalance(page, balance);
+      expect(await kept(page)).toBeNull();
+      await page.reload();
+      await expect(title(page)).toHaveText(real, { useInnerText: true });
+    });
+  }
+
+  test('it also comes back when nothing but a decision tells the tab', async ({ page }) => {
+    await startShift(page);
+    await decideCorrectly(page);
+    await nextButton(page).click();
+    const real = await title(page).innerText();
+    await setClock(page, '2027-01-03T12:00:00Z');
+    await button(page, 'Start the shift').click();
+    await decideCorrectly(page);
+    await page.clock.setSystemTime('2027-01-06T12:00:00Z');
+    await nextButton(page).click();
+    await expect(page.getByText('Shift 11', { exact: true })).toBeVisible();
+    await expect(title(page)).toHaveText(real, { useInnerText: true });
+  });
+});
