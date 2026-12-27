@@ -17,24 +17,23 @@ type DailyStorage = () => ReturnType<GetStorage> & Partial<Pick<Storage, 'remove
  * Saves `shift` unless another tab already saved a later shift or more progress. Its decisions go
  * to the log first, and so do those of the save it may replace, because reading a save logs them.
  *
- * `today` is the number of today's shift. With it, a shift from the future is treated as absent: it
- * is not saved, and a save that holds one is replaced like no save at all. That save is first kept
+ * `today` is the number of today's shift. A shift from the future is treated as absent: it is not
+ * saved, and a save that holds one is replaced like no save at all. That save is first kept
  * under `KEPT_KEY`, unchanged, so a clock that is wrong now cannot cost a real shift. One save is
  * kept: of two, the one that is ahead. Once the kept save is no longer from the future, it becomes
  * the save again if it is ahead of the save and of `shift`, and the key is removed either way.
- * Without `today` all of this is off, and the kept save is not read.
  */
 export function saveDaily(
   shift: Shift,
   puzzles: readonly Puzzle[],
+  today: number,
   storage: DailyStorage = () => localStorage,
-  today?: number,
 ): void {
   const [text, saved] = read(KEY, puzzles, storage);
   // The kept shift was decided before `shift`, so it is also logged before it.
-  const [keptText, kept] = today === undefined ? [null, null] : read(KEPT_KEY, puzzles, storage);
+  const [keptText, kept] = read(KEPT_KEY, puzzles, storage);
   recordDecisions(shift, storage);
-  const absent = (daily: Shift) => today !== undefined && isFromFuture(daily, today);
+  const absent = (daily: Shift) => isFromFuture(daily, today);
   if (absent(shift)) return;
   const queue = shift.queue.map(({ id }) => id);
   try {

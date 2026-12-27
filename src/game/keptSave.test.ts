@@ -56,7 +56,7 @@ type GetStorage = ReturnType<typeof browser>['storage'];
 /** The text that `saveDaily` writes for `shift`. */
 function textOf(shift: Shift): string {
   const { storage, values } = browser();
-  saveDaily(shift, puzzles, storage);
+  saveDaily(shift, puzzles, shift.number!, storage);
   return values.get(KEY)!;
 }
 const kept = (storage: GetStorage) => storage().getItem(KEPT_KEY);
@@ -67,7 +67,7 @@ const logged = (storage: Parameters<typeof loadLog>[0], number: number) =>
 function page(storage: GetStorage, clock: { today: number }) {
   let state: GameState = INTRO;
   const save = () => {
-    if (state.status !== 'intro') saveDaily(state, puzzles, storage, clock.today);
+    if (state.status !== 'intro') saveDaily(state, puzzles, clock.today, storage);
   };
   const set = (to: GameState) => {
     if (to === state) return;
@@ -128,10 +128,10 @@ describe('a clock that is wrong in the past', () => {
 
   it('gives the shift back on the day before its number too, like a save of that number', () => {
     const { storage } = browser({ [KEY]: textOf(half(20)) });
-    saveDaily(at(15, 1), puzzles, storage, 15);
-    saveDaily(at(15, 2), puzzles, storage, 18);
+    saveDaily(at(15, 1), puzzles, 15, storage);
+    saveDaily(at(15, 2), puzzles, 18, storage);
     expect(kept(storage)).toBe(textOf(half(20)));
-    saveDaily(at(15, 3), puzzles, storage, 19);
+    saveDaily(at(15, 3), puzzles, 19, storage);
     expect(loadDaily(puzzles, storage)).toEqual(half(20));
     expect(kept(storage)).toBeNull();
   });
@@ -189,11 +189,11 @@ describe('the kept save', () => {
 
   it('is the save from the future, unchanged, and is written before the save is replaced', () => {
     const { storage, values, dailyWrites } = seeded(half(300), null);
-    saveDaily(at(10, 0), puzzles, storage, 10);
+    saveDaily(at(10, 0), puzzles, 10, storage);
     expect(dailyWrites()).toEqual([KEPT_KEY, KEY]);
     expect(values.get(KEPT_KEY)).toBe(textOf(half(300)));
     expect(loadDaily(puzzles, storage)).toEqual(at(10, 0));
-    saveDaily(at(10, 1), puzzles, storage, 10);
+    saveDaily(at(10, 1), puzzles, 10, storage);
     expect(dailyWrites()).toEqual([KEPT_KEY, KEY, KEY]);
   });
 
@@ -204,7 +204,7 @@ describe('the kept save', () => {
     ['more progress', at(300, 3), at(300, 5), at(300, 5)],
   ])('is one: of two saves from the future, %s stays', (_name, save, aside, stays) => {
     const { storage, values } = seeded(save, aside);
-    saveDaily(at(10, 1), puzzles, storage, 10);
+    saveDaily(at(10, 1), puzzles, 10, storage);
     expect(values.get(KEPT_KEY)).toBe(textOf(stays));
     expect(loadDaily(puzzles, storage)).toEqual(at(10, 1));
     // Both are in the log, also the one that is gone.
@@ -214,7 +214,7 @@ describe('the kept save', () => {
 
   it('stays while it is from the future, and the save goes on beside it', () => {
     const { storage, values, dailyWrites } = seeded(at(10, 1), half(300));
-    for (const today of [10, 11, 298]) saveDaily(at(10, 2), puzzles, storage, today);
+    for (const today of [10, 11, 298]) saveDaily(at(10, 2), puzzles, today, storage);
     expect(dailyWrites()).toEqual([KEY]);
     expect(values.get(KEPT_KEY)).toBe(textOf(half(300)));
   });
@@ -226,7 +226,7 @@ describe('the kept save', () => {
     ['the shift to save has a lower number', at(15, 1), at(15, 2), half(20)],
   ])('is the save again when %s', (_name, save, shift, back) => {
     const { storage, values, dailyWrites } = seeded(save, back);
-    saveDaily(shift, puzzles, storage, 20);
+    saveDaily(shift, puzzles, 20, storage);
     expect(dailyWrites()).toEqual([KEY, `-${KEPT_KEY}`]);
     expect(values.get(KEY)).toBe(textOf(back));
     expect(values.has(KEPT_KEY)).toBe(false);
@@ -240,7 +240,7 @@ describe('the kept save', () => {
     ['the shift to save has the same number and more progress', at(20, 2), at(20, 7), at(20, 7)],
   ])('is removed, not restored, when %s', (_name, save, shift, stays) => {
     const { storage, values } = seeded(save, half(20));
-    saveDaily(shift, puzzles, storage, 20);
+    saveDaily(shift, puzzles, 20, storage);
     expect(loadDaily(puzzles, storage)).toEqual(stays);
     expect(values.has(KEPT_KEY)).toBe(false);
     expect(logged(storage, 20).slice(0, 2)).toEqual(entriesOf(half(20)));
@@ -250,7 +250,7 @@ describe('the kept save', () => {
     const { storage, values } = seeded(null, half(20));
     const other = [approve('b'), next('b')].reduce(reduce, at(20, 0)) as Shift;
     expect(entriesOf(other)).not.toEqual(entriesOf(half(20)).slice(0, 1));
-    saveDaily(other, puzzles, storage, 20);
+    saveDaily(other, puzzles, 20, storage);
     expect(values.get(KEY)).toBe(textOf(half(20)));
     expect(logged(storage, 20)).toEqual(entriesOf(half(20)));
   });
@@ -263,7 +263,7 @@ describe('the kept save', () => {
     ['is not consistent', textOf(half(20)).replace('"reviewing"', '"finished"')],
   ])('is ignored and left alone when its text %s', (_name, text) => {
     const { storage, values, dailyWrites } = seeded(at(15, 1), text);
-    expect(() => saveDaily(at(15, 2), puzzles, storage, 20)).not.toThrow();
+    expect(() => saveDaily(at(15, 2), puzzles, 20, storage)).not.toThrow();
     expect(dailyWrites()).toEqual([KEY]);
     expect(loadDaily(puzzles, storage)).toEqual(at(15, 2));
     expect(values.get(KEPT_KEY)).toBe(text);
@@ -271,29 +271,8 @@ describe('the kept save', () => {
 
     // Only a save from the future takes the place of the bad text.
     values.set(KEY, textOf(half(300)));
-    saveDaily(at(15, 3), puzzles, storage, 20);
+    saveDaily(at(15, 3), puzzles, 20, storage);
     expect(values.get(KEPT_KEY)).toBe(textOf(half(300)));
-  });
-
-  it('is not read or written without the day', () => {
-    for (const aside of [half(20), half(300), '{oops']) {
-      const { storage, values, dailyWrites } = seeded(half(300), aside);
-      const before = values.get(KEPT_KEY);
-      const reads: string[] = [];
-      const watched = () => ({
-        ...storage(),
-        getItem: (key: string) => {
-          reads.push(key);
-          return storage().getItem(key);
-        },
-      });
-      saveDaily(at(10, 1), puzzles, watched);
-      saveDaily(report(301), puzzles, watched);
-      expect(reads).not.toContain(KEPT_KEY);
-      expect(dailyWrites()).toEqual([KEY]);
-      expect(values.get(KEPT_KEY)).toBe(before);
-      expect(loadDaily(puzzles, storage)).toEqual(report(301));
-    }
   });
 });
 
@@ -339,7 +318,7 @@ describe('storage that fails', () => {
           const storage = broken(values, (operation, name) => {
             return operation === refused && (key === 'any' || key === name);
           });
-          expect(() => saveDaily(at(today, 1), puzzles, storage, today)).not.toThrow();
+          expect(() => saveDaily(at(today, 1), puzzles, today, storage)).not.toThrow();
           // When only writes are refused, each shift that was there is still under one of the keys.
           // A save that cannot be read counts as no save and is replaced, as it always was.
           if (refused === 'get') continue;
@@ -362,7 +341,7 @@ describe('storage that fails', () => {
           else if (how === 'is refused') throw new DOMException('full', 'QuotaExceededError');
         },
       });
-      saveDaily(at(10, 1), puzzles, storage, 10);
+      saveDaily(at(10, 1), puzzles, 10, storage);
       expect(values.get(KEY)).toBe(far);
       expect(values.has(KEPT_KEY)).toBe(false);
       // The shift of the wrong day still does not lock the page, and its decisions are logged.
@@ -381,10 +360,10 @@ describe('storage that fails', () => {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: (key: string, value: string) => void values.set(key, value),
     });
-    saveDaily(at(15, 2), puzzles, storage, 20);
+    saveDaily(at(15, 2), puzzles, 20, storage);
     expect(values.get(KEY)).toBe(back);
-    saveDaily(at(20, 7), puzzles, storage, 20);
-    saveDaily(at(20, 2), puzzles, storage, 20);
+    saveDaily(at(20, 7), puzzles, 20, storage);
+    saveDaily(at(20, 2), puzzles, 20, storage);
     expect(loadDaily(puzzles, storage)).toEqual(at(20, 7));
   });
 });
@@ -400,7 +379,7 @@ describe('two tabs', () => {
         [KEY]: textOf(at(15, 1)),
         [KEPT_KEY]: textOf(half(20)),
       });
-      for (const shift of order) saveDaily(shift, puzzles, storage, 20);
+      for (const shift of order) saveDaily(shift, puzzles, 20, storage);
       expect(loadDaily(puzzles, storage)).toEqual(newer);
       expect(values.has(KEPT_KEY)).toBe(false);
     }
@@ -418,11 +397,11 @@ describe('two tabs', () => {
         return storage().getItem(key);
       },
     });
-    saveDaily(at(15, 2), puzzles, slow, 20);
+    saveDaily(at(15, 2), puzzles, 20, slow);
     expect(reads).toBe(2);
     expect(values.get(KEY)).toBe(other);
     // The next save, in any tab, settles the kept one: here it is behind and goes.
-    saveDaily(at(21, 2), puzzles, storage, 20);
+    saveDaily(at(21, 2), puzzles, 20, storage);
     expect(loadDaily(puzzles, storage)).toEqual(at(21, 2));
     expect(values.has(KEPT_KEY)).toBe(false);
   });
@@ -470,7 +449,7 @@ describe('for any days and saves', () => {
         const { storage, values } = browser();
         let furthest: Shift | null = null;
         for (const { today, shift } of list) {
-          saveDaily(shift, puzzles, storage, today);
+          saveDaily(shift, puzzles, today, storage);
           furthest = further(shift, furthest);
           const [save, aside] = [read(storage, KEY), read(storage, KEPT_KEY)];
           expect(isAhead(furthest!, further(save, aside)!)).toBe(false);
@@ -504,7 +483,7 @@ describe('for any days and saves', () => {
         const { storage, values } = browser();
         let furthest: Shift | null = null;
         for (const { today, shift } of [...first, ...spell, ...last]) {
-          saveDaily(shift, puzzles, storage, today);
+          saveDaily(shift, puzzles, today, storage);
           furthest = further(shift, furthest);
         }
         const save = loadDaily(puzzles, storage)!;
@@ -519,18 +498,21 @@ describe('for any days and saves', () => {
     );
   });
 
-  it('nothing differs from a save without the day while no shift is from the future', async () => {
+  it('is not there while no shift is from the future: the save is written only to go further', async () => {
     const saves = fc.array(saveOn(fc.constant(20), 25), { maxLength: 8 });
     await fc.assert(
-      fc.property(saves, fc.integer({ min: 20, max: 60 }), (list, later) => {
-        const [withDay, without] = [browser(), browser()];
+      fc.property(saves, fc.integer({ min: 20, max: 60 }), (list, today) => {
+        const { storage, values, dailyWrites } = browser();
+        const texts: string[] = [];
+        let furthest: Shift | null = null;
         for (const { shift } of list) {
-          saveDaily(shift, puzzles, withDay.storage, later);
-          saveDaily(shift, puzzles, without.storage);
+          saveDaily(shift, puzzles, today, storage);
+          if (furthest && !isAhead(shift, furthest)) continue;
+          furthest = shift;
+          texts.push(textOf(shift));
         }
-        expect(withDay.writes).toEqual(without.writes);
-        expect(withDay.values.get(KEY)).toBe(without.values.get(KEY));
-        expect(loadLog(withDay.storage)?.entries).toEqual(loadLog(without.storage)?.entries);
+        expect(dailyWrites()).toEqual(texts.map(() => KEY));
+        expect(values.get(KEY)).toBe(texts.at(-1));
       }),
     );
   });
