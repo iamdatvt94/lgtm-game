@@ -293,3 +293,175 @@ test('the bench is docked on a phone, and not on its side', async ({ page }) => 
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
   await expect.poll(place).not.toBe('fixed');
 });
+
+test('a kit file that never answers ends in a free run, and may still come', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/kit-*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await startShift(page);
+  const [miss] = await missesFor(await onDesk(page));
+  await probe(page, miss!);
+  await expect(status(page)).toContainText('Running both versions…');
+  await expect(status(page)).toContainText('The sandbox broke, not the code. No charge.', {
+    timeout: 15_000,
+  });
+  await expectBalance(page, 250_000);
+
+  // The file comes now. The run that ended stays ended.
+  release();
+  await expect(button(page, 'Sound off')).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await expect(status(page)).toContainText('The sandbox broke');
+  await expectBalance(page, 250_000);
+  await button(page, 'Run').click();
+  await expectBalance(page, 248_000);
+  await expect(button(page, 'Run')).toContainText('2 tries left');
+});
+
+test('with a kit file that never answers the player can still decide', async ({ page }) => {
+  await page.route('**/kit-*.js', () => {});
+  await startShift(page);
+  await probe(page, '1');
+  await expect(status(page)).toContainText('The sandbox broke', { timeout: 15_000 });
+  await button(page, 'Block, no proof').click();
+  await expect(verdict(page)).toBeVisible();
+  await expectBalance(page, 240_000);
+});
+
+test('a double click on Approve during the print of a free result decides nothing', async ({
+  page,
+}) => {
+  await startShift(page);
+  await probe(page, (await onDesk(page)).exampleInput);
+  await printing(page);
+  const box = (await button(page, 'Approve').boundingBox())!;
+  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(800);
+  await expect(verdict(page)).toHaveCount(0);
+  await expectBalance(page, 250_000);
+  await button(page, 'Approve').click();
+  await expect(verdict(page)).toBeVisible();
+});
+
+test('Approve takes the same time for good and bad code', async ({ page }) => {
+  const seen = new Set<string>();
+  await page.clock.install();
+  await startShift(page);
+  while (seen.size < 2) {
+    const puzzle = await onDesk(page);
+    await expect(button(page, 'Approve')).toBeEnabled();
+    // The clock of the page stands still, so the time does not depend on the speed of this computer.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    await button(page, 'Approve').click();
+    await page.clock.runFor(519);
+    await expect(page.locator('.approval')).toBeVisible();
+    await expect(verdict(page)).toHaveCount(0);
+    await page.clock.runFor(1);
+    await expect(verdict(page)).toBeVisible();
+    seen.add(puzzle.verdict);
+    await page.clock.resume();
+    await page.getByRole('button', { name: /^(Next request|End the shift|Face)/ }).click();
+  }
+});
+
+test('a miss in another tab during a run is not charged twice', async ({ page, context }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/*.wasm', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const other = await context.newPage();
+  await withoutWebGL(other);
+  await startShift(page);
+  await other.goto('/');
+  const [miss] = await missesFor(await onDesk(page));
+  await probe(page, miss!);
+  await expect(status(page)).toContainText('Running both versions…');
+  await probe(other, miss!);
+  await expectBalance(other, 248_000);
+  await expectBalance(page, 248_000);
+  release();
+  await expect(status(page)).toContainText('You tried this before, so no charge.');
+  await expectBalance(page, 248_000);
+  await expectBalance(other, 248_000);
+});
+
+test('the first Tab leads to a link that skips to the input', async ({ page }) => {
+  await startShift(page);
+  await expect(button(page, 'Sound off')).toBeVisible();
+  const link = page.getByRole('link', { name: 'Skip to the test bench' });
+  await page.keyboard.press('Shift+Tab');
+  await expect(button(page, 'Sound off')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(link).toBeFocused();
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Enter');
+  await expect(field(page)).toBeFocused();
+});
+
+test.describe('on a phone', () => {
+  test.use({
+    viewport: { width: 360, height: 740 },
+    screen: { width: 360, height: 740 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  const dock = (page: Page) => page.locator('.bench');
+
+  test('the end of the page is above the dock, also when a miss made it taller', async ({
+    page,
+  }) => {
+    await startShift(page);
+    const [miss] = await missesFor(await onDesk(page));
+    const low = async () => (await dock(page).boundingBox())!.height;
+    const before = await low();
+    await probe(page, miss!);
+    await expectBalance(page, 248_000);
+    await expect.poll(low).toBeGreaterThan(before + 24);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const sheet = (await page.locator('.request').boundingBox())!;
+    expect(sheet.y + sheet.height).toBeLessThanOrEqual((await dock(page).boundingBox())!.y);
+  });
+
+  test('the open keyboard leaves room for the code, and nothing else', async ({ page }) => {
+    await startShift(page);
+    await expect(button(page, 'Sound off')).toBeVisible();
+    await field(page).tap();
+    await expect(button(page, 'Approve')).toBeVisible();
+    // As in Android: the window gets smaller, and the screen does not.
+    await page.evaluate(() => {
+      Object.defineProperty(visualViewport!, 'height', { value: 400, configurable: true });
+      visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    await expect(button(page, 'Approve')).toBeHidden();
+    await expect(button(page, 'Run')).toBeVisible();
+    // As in an iPhone: the window stays, so the dock moves up.
+    expect((await dock(page).boundingBox())!.y).toBeLessThan(400);
+    await page.evaluate(() => {
+      Reflect.deleteProperty(visualViewport!, 'height');
+      visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    await expect(button(page, 'Approve')).toBeVisible();
+  });
+
+  test('zooming with two fingers is not a keyboard', async ({ page }) => {
+    await startShift(page);
+    await expect(button(page, 'Sound off')).toBeVisible();
+    await field(page).tap();
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+    await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBe(2);
+    await page.waitForTimeout(300);
+    await expect(button(page, 'Approve')).toBeVisible();
+    const lift = () =>
+      page.evaluate(() =>
+        parseFloat(document.documentElement.style.getPropertyValue('--keyboard') || '0'),
+      );
+    expect(await lift()).toBeLessThan(2);
+  });
+});

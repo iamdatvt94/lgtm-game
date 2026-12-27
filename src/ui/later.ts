@@ -28,10 +28,7 @@ export function later<Part extends { css: string }>(load: () => Promise<Part>) {
   return {
     /** Rejects when the part does not come in time. A part that comes later is there for the next call. */
     get: () =>
-      Promise.race([
-        start(),
-        new Promise<never>((_, reject) => setTimeout(reject, GIVE_UP_MS, new Error('Too slow.'))),
-      ]),
+      Promise.race([start(), new Promise<never>((_, reject) => setTimeout(reject, GIVE_UP_MS))]),
     use() {
       const [part, setPart] = useState<Part | null>();
       useEffect(() => {

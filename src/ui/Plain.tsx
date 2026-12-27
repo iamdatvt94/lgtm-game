@@ -55,7 +55,7 @@ export function PlainReport() {
         <h1 ref={heading} tabIndex={-1}>
           The shift is over.
         </h1>
-        <p>The report did not load. Reload the page to read it.</p>
+        <p>Reload the page to read the report.</p>
       </article>
     </main>
   );
