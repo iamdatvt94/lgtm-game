@@ -93,7 +93,7 @@ export const texts: Texts = {
   },
   lanes: {
     empty: '入力すると、ここに図が出る。',
-    typing: '入力の途中？ 値として完成したら図になる。',
+    typing: '入力の途中？値として完成したら図になる。',
     oldCode: '旧コード',
     newCode: '新コード',
     throws: (message) => `エラー：${message}`,
@@ -172,7 +172,7 @@ export const texts: Texts = {
     practise: 'ランダムな順番で練習する',
     practiseAgain: 'もう一度練習する',
     leavePractice: '今日の結果に戻る',
-    allRequests: '練習には、保管されているすべての PR から出る。',
+    allRequests: '練習では、保管されているすべての PR から出題される。',
     sameRequests: '練習に出るのは同じ PR で、順番だけが変わる。ほかの PR はまだない。',
     noChange: '今日の結果は変わらない。',
     nextShift: '次の夜勤は UTC の午前 0 時に始まる。担当はあなただ。ほかに誰もいない。',

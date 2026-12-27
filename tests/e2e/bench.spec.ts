@@ -284,6 +284,24 @@ test('a clue goes back into the field, also after a reload', async ({ page }) =>
   await expect(field(page)).toBeFocused();
 });
 
+test('the reason of a refused input follows its sentence as the language joins them', async ({
+  page,
+}) => {
+  await startShift(page);
+  const told = [page.locator('.note'), page.locator('.bench > [role=status]')];
+  for (const [code, run, sentence] of [
+    ['en', 'Run', /^That input is not allowed\. No charge\. \S/],
+    ['ja', '実行', /^その入力は使えない。費用なし。\S/],
+  ] as const) {
+    await page.locator('.language select').filter({ visible: true }).selectOption(code);
+    await page.locator('#probe').fill('[');
+    await button(page, run).click();
+    // Not toHaveText, because it takes any number of spaces for one.
+    for (const place of told)
+      await expect.poll(() => place.evaluate((element) => element.textContent)).toMatch(sentence);
+  }
+});
+
 test('empty and half-typed input is calm', async ({ page }) => {
   await startShift(page);
   for (const text of ['', '[1, ']) {

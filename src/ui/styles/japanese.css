@@ -3,9 +3,22 @@
  * Latin fonts stay first, so numbers, names and code look as they do in English.
  */
 
+/* Yu Gothic of Windows as one family: its regular weight is thin, and Medium has no bold of its own. */
+@font-face {
+  font-family: 'Yu Gothic Text';
+  src: local('Yu Gothic Medium'), local('YuGothic-Medium');
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: 'Yu Gothic Text';
+  src: local('Yu Gothic Bold'), local('YuGothic-Bold');
+  font-weight: 700;
+}
+
 :root:lang(ja) {
   /* Without a name here, a system set to Chinese may take Chinese shapes, and Windows may take MS Gothic for code. */
-  --japanese: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, 'Yu Gothic Medium', 'Yu Gothic';
+  --japanese: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, 'Yu Gothic Text', 'Yu Gothic';
   --display:
     Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow',
     sans-serif-condensed, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', Meiryo, 'Yu Gothic',
@@ -47,6 +60,11 @@
   :root:lang(ja) .intro h1 {
     font-size: 2.125rem;
   }
+}
+
+/* On a short laptop, the last line of the log stays above the button. */
+:root:lang(ja) .outage h1 {
+  font-size: clamp(var(--text-28), 4.4vw, 2.25rem);
 }
 
 @media (max-width: 699px) {

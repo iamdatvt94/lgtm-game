@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { costOf, spokenOf } from './bench/words';
 import { en } from './languages/en';
+import { texts as ja } from './languages/ja/texts';
 import { texts as vi } from './languages/vi/texts';
 import { texts as zh } from './languages/zh-Hans/texts';
 import { storyOf } from './museum/exhibits';
@@ -36,14 +37,15 @@ describe('sentences', () => {
 
   it('puts no space after a full-width mark', () => {
     expect(sentences('同じです。', '次へ。')).toBe('同じです。次へ。');
-    for (const text of [
-      sentences(zh.bench.match, costOf(zh.bench, 'missed', '$2,000')),
-      spokenOf(zh.bench, 'missed', '$2,000', outcome, 2),
-      storyOf(zh.museum, escaped),
-      sentences(zh.museum.count(6, 0), zh.museum.onlyHere),
-      sentences(zh.report.sameRequests, zh.report.nextShift),
-    ])
-      expect(text).not.toMatch(/[。！？] /);
+    for (const { bench, museum, report } of [ja, zh])
+      for (const text of [
+        sentences(bench.match, costOf(bench, 'missed', '$2,000')),
+        spokenOf(bench, 'missed', '$2,000', outcome, 2),
+        storyOf(museum, escaped),
+        sentences(museum.count(6, 0), museum.onlyHere),
+        sentences(report.sameRequests, report.nextShift),
+      ])
+        expect(text).not.toMatch(/[。！？] /);
   });
 
   it('leaves out what is not there', () => {

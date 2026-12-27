@@ -295,7 +295,9 @@ export function Bench({ puzzle, tried, desk }: Props) {
         {isSlow && <p>{t.running}</p>}
         {told && (
           <p>
-            <b>{note}</b> {more && <span lang={more.lang}>{more.text}</span>}
+            <b>{note}</b>
+            {gapAfter(note)}
+            {more && <span lang={more.lang}>{more.text}</span>}
           </p>
         )}
         {match && kit && <kit.Full match={match} />}
@@ -334,7 +336,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
       </div>
       <p className="sr" role="status">
         {spoken}
-        {more && <span lang={more.lang}> {more.text}</span>}
+        {more && <span lang={more.lang}>{gapAfter(spoken) + more.text}</span>}
       </p>
     </section>
   );
