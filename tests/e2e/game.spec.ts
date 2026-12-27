@@ -5,6 +5,7 @@ import {
   decideCorrectly,
   expectBalance,
   finishShift,
+  languages,
   missesFor,
   nextButton,
   now,
@@ -13,6 +14,7 @@ import {
   probe,
   queueLength,
   startShift,
+  status,
   test,
   title,
   verdict,
@@ -130,7 +132,7 @@ test('one probe is charged once, however it is submitted', async ({ page }) => {
   const misses = await missesFor(puzzle);
   const field = page.getByLabel('Try to break it');
   await probe(page, puzzle.exampleInput);
-  await expect(page.getByRole('status')).toContainText('The copies match.');
+  await expect(status(page)).toContainText('The copies match.');
   await expect(button(page, 'Run')).toBeEnabled();
 
   await field.fill(misses[0]!);
@@ -296,6 +298,8 @@ test('the keyboard is enough', async ({ page }) => {
   await expect(button(page, 'Start the shift')).toBeVisible();
   // The sound switch arrives after the first screen.
   await expect(button(page, 'Sound off')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(languages(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Sound off')).toBeFocused();
   await page.keyboard.press('Tab');

@@ -37,7 +37,7 @@ const FIXED = /§\d|\bLGTM\b|\bUTC\b/g;
  * Words that may be the same in another language, because it has the same word or uses the English
  * one. A text of these words alone may stay as it is. Add a word only when that is right for it.
  */
-const SHARED_WORDS = ['bug', 'input', 'item', 'items', 'request', 'status', 'test'];
+const SHARED_WORDS = ['bug', 'extra', 'input', 'item', 'items', 'request', 'status', 'test'];
 const SHARED = new RegExp(`\\b(${SHARED_WORDS.join('|')})\\b`, 'gi');
 
 /** Whether nobody has translated `text`. `fixed` finds the names and the code in it. */
@@ -92,7 +92,7 @@ export function problemsOfPuzzle(
   const compare = (name: string, english = '', text = '') => {
     if (english !== '' && text.trim() === '') problems.push(`${name} is empty.`);
     if (isStillEnglish(english, text, fixed)) problems.push(`${name} is still English.`);
-    const parts = [...(english.match(NUMBERS) ?? []), ...(english.match(CODE) ?? [])];
+    const parts = [...(english.match(NUMBERS) ?? []), ...codeIn(puzzle, english)];
     if (english.includes(puzzle.agent)) parts.push(puzzle.agent);
     problems.push(...missing(parts, text).map((part) => `${name} has no ${part}.`));
     // A language may write "two" as 2, so a small number can be new.
@@ -139,6 +139,19 @@ export function problemsOfPuzzle(
 const NUMBERS = /\d+/g;
 /** Names such as `dayOfYear`, and values in quotation marks. */
 const CODE = /\b[a-z]+[A-Z]\w*|"[^"\n]*"/g;
+
+/**
+ * The names and quoted values in a text of `puzzle`, which every language keeps. Some quotation marks
+ * are around what somebody says, such as "ship it for free", and that can be translated: two or more
+ * plain words that are neither in the code of the puzzle nor in its inputs.
+ */
+export function codeIn(puzzle: Puzzle, text: string): string[] {
+  const { before, after, reference, accepts, exampleInput, breakingInput } = puzzle;
+  const code = [before, after, reference, accepts, exampleInput, breakingInput].join('\n');
+  return (text.match(CODE) ?? []).filter(
+    (part) => !/^"[a-z]+( [a-z]+)+[.,!?]?"$/i.test(part) || code.includes(part.slice(1, -1)),
+  );
+}
 
 const withoutNumbers = (text: string) => text.replace(NUMBERS, '#');
 
