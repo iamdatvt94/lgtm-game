@@ -23,7 +23,7 @@ p:lang(zh-Hans) {
 }
 
 /* Breaks only after the comma, and never inside a word. */
-.intro h1:lang(zh-Hans) {
+:is(.intro, .hero, .receipt, .report) h1:lang(zh-Hans) {
   word-break: keep-all;
 }
 

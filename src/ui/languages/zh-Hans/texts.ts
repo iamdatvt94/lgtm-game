@@ -62,7 +62,7 @@ export const texts: Texts = {
     decide: '或者现在就决定',
     spent: '机会用完了。批准还是拦下，选一个。',
     approve: '批准',
-    approvePays: (amount) => `${amount}，或者一场故障`,
+    approvePays: (amount) => `${amount}，或出故障`,
     block: '没证据也拦下',
     blockCosts: (amount) => `横竖都是 ${amount}`,
     refused: '这个输入不符合要求，不扣钱。',
@@ -113,7 +113,7 @@ export const texts: Texts = {
   },
   verdict: {
     label: '结论',
-    broken: { stamp: '已弄坏', heading: '你抢在客户前面把它弄坏了。' },
+    broken: { stamp: '已弄坏', heading: '你抢在客户前面，把它弄坏了。' },
     blockedBug: { stamp: '已拦下', heading: '你是对的，但拿不出证据。' },
     blockedClean: { stamp: '已拦下', heading: '它其实没毛病。' },
     approvedBug: { stamp: '事故', heading: '你批准了一个 bug。' },
@@ -138,7 +138,7 @@ export const texts: Texts = {
     major: '重大故障',
     approved: '你批准了这个改动。',
     found: '客户发现了 bug。',
-    assigned: '已派一个 agent 处理。还是写它的那个。',
+    assigned: '已派 agent 处理。还是写它的那个。',
   },
   report: {
     over: '下班了。',
@@ -150,7 +150,7 @@ export const texts: Texts = {
       remark: 'agent 全被裁了。它们正在为这事写一个 PR。',
     },
     survived: {
-      title: '公司勉强熬过了这一夜。',
+      title: '公司熬过了这一夜，勉强。',
       remark: '你要是没来上班，公司的钱还能多一点。管理层已经注意到了。',
     },
     thriving: {
@@ -187,7 +187,7 @@ export const texts: Texts = {
     cost: (amount) => `损失 ${amount}。`,
     costWithMisses: (amount) => `损失 ${amount}，含落空扣的钱。`,
     show: '看看它是怎么坏的',
-    hide: '收起它是怎么坏的',
+    hide: '收起详情',
     shown: '按钮后面就是输入和运行结果。',
     failedToRun: '坏的是沙箱，不是代码。请再试一次。',
     yourInput: '你的输入',
