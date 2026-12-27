@@ -506,8 +506,10 @@ test('a result does not wait for a picture that never comes', async ({ page }) =
     })) as unknown as typeof document.startViewTransition;
   });
   await startShift(page);
-  await button(page, 'Approve').click();
-  await expect(verdict(page)).toBeVisible({ timeout: 2_000 });
+  await advanceTo(page, 'bug');
+  // Only a proof moves from the bench to its result.
+  await probe(page, (await onDesk(page)).breakingInput!);
+  await expect(verdict(page)).toBeVisible({ timeout: 3_000 });
 });
 
 test.describe('on a phone', () => {
