@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: '一次比较检查所有权限',
+  title: '只比较一次，查完所有权限',
   spec: `判断用户能否执行一个操作。返回 true 或 false。
 
 - 一共有八种权限，值分别是 1、2、4、8、16、32、64 和 128。

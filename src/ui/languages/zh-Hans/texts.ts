@@ -150,7 +150,7 @@ export const texts: Texts = {
       remark: 'agent 全被裁了。它们正在为这事写一个 PR。',
     },
     survived: {
-      title: '公司熬过了这一夜，勉强。',
+      title: '公司撑过了这一夜，很勉强。',
       remark: '你要是没来上班，公司的钱还能多一点。管理层已经注意到了。',
     },
     thriving: {

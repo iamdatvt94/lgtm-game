@@ -18,8 +18,8 @@ export default {
     'payments must be a list of numbers.': 'payments 必须是数字数组。',
     'payments can hold at most 10 amounts.': 'payments 最多包含 10 个金额。',
     'Each payment must be from 1 to 500 dollars, with at most two decimals.':
-      '每笔付款必须从 1 到 500 美元，最多两位小数。',
+      '每笔付款必须是 1 到 500 美元，最多两位小数。',
     'amountDue must be from 1 to 5000 dollars, with at most two decimals.':
-      'amountDue 必须从 1 到 5000 美元，最多两位小数。',
+      'amountDue 必须是 1 到 5000 美元，最多两位小数。',
   },
 } satisfies PuzzleTexts;

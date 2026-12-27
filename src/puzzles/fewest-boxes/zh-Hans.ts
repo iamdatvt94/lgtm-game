@@ -25,6 +25,6 @@ export default {
     'box sizes': '箱子尺寸',
     '# box': '# 箱',
     '# boxes': '# 箱',
-    'No exact fit (-1)': '凑不出正好（-1）',
+    'No exact fit (-1)': '凑不出来（-1）',
   },
 } satisfies PuzzleTexts;
