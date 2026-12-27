@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { formatChange } from '../game/money';
 import { fitName } from '../game/name';
+import { TranslationNote } from './shell/TranslationNote';
 import { useTexts } from './language';
 import { BLOCKED, BROKEN, MISS, SHIFT_LENGTH, SHIPPED } from '../game/rules';
 
@@ -30,6 +31,7 @@ export function Intro({ company, onRename, onStart, children }: Props) {
           <p>{t.noAccount}</p>
           {children}
         </div>
+        <TranslationNote />
       </div>
       <aside className="sheet">
         <table>
