@@ -8,7 +8,7 @@ export default {
 - Só contam cópias exatas de term. Letras maiúsculas e minúsculas são diferentes.
 - As ocorrências são procuradas da esquerda para a direita e não se sobrepõem: depois de uma ocorrência, a busca continua logo após o fim dela. Assim, "aa" é encontrado 2 vezes em "aaaaa".`,
   message:
-    'O loop de busca escrito à mão sumiu. Agora quem varre o texto é o motor de expressões regulares, a flag g faz com que ele ache todas as ocorrências, e nenhuma ocorrência continua dando 0.',
+    'O loop de busca escrito à mão sumiu. Agora quem varre o texto é o motor de expressões regulares, a flag g faz com que ele ache todas as ocorrências, e, quando não há ocorrência, o resultado continua sendo 0.',
   explanation:
     'new RegExp(term) lê o termo como um padrão, não como texto puro. Em "C++", o segundo + não tem o que repetir, então montar o padrão lança um erro. Outros termos falham em silêncio: "1.5" também conta "125", porque um ponto casa com qualquer caractere.',
   incident:

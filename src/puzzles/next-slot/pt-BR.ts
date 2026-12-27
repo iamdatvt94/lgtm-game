@@ -9,7 +9,7 @@ export default {
 - minute é um número inteiro de 0 a 1439. slot é um número inteiro de 1 a 240.
 - Os blocos continuam depois do fim do dia, então o resultado pode ser 1440 ou mais.`,
   message:
-    'Dividir os minutos só para multiplicar tudo de volta nunca me desceu bem. Esta versão pergunta quanto falta para o próximo bloco e soma isso. Entram números inteiros, saem números inteiros.',
+    'Dividir os minutos só para multiplicar tudo de volta nunca me desceu. Esta versão pergunta quanto falta para o próximo bloco e soma isso. Entram números inteiros, saem números inteiros.',
   explanation:
     'minute % slot é o tempo desde o início do último bloco, então slot menos isso é a espera até o próximo. Quando minute já é o início de um bloco, a espera dá um bloco inteiro, e o segundo % slot a transforma em 0. Os dois números são inteiros e nunca negativos, então nenhum resto é negativo.',
   refusals: {

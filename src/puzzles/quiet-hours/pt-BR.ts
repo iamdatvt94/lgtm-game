@@ -8,7 +8,7 @@ export default {
 - Se end for mais cedo que start, o horário de silêncio passa da meia-noite e termina no dia seguinte.
 - Se start e end forem iguais, não há horário de silêncio.`,
   message:
-    'O dia é um círculo, então eu o tratei como um. O caso da meia-noite e o caso da igualdade sumiram porque nunca foram especiais.',
+    'O dia é um círculo, então foi assim que o tratei. O caso da meia-noite e o caso da igualdade sumiram porque nunca foram especiais.',
   explanation:
     'Os dois lados são distâncias percorridas no sentido horário a partir de start, e somar 24 impede que fiquem negativas. Uma hora é silenciosa exatamente quando é alcançada antes de end. Se start é igual a end, a duração é 0, e nenhuma distância é menor que 0, então nada é silencioso.',
   refusals: {

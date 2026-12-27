@@ -18,8 +18,8 @@ export default {
   refusals: {
     'Pass exactly two arguments: role, action.': 'Passe exatamente dois argumentos: role, action.',
     'role must be 1 to 20 characters, each a to z or an underscore.':
-      'role deve ter de 1 a 20 caracteres, cada um a-z ou um underscore.',
+      'role deve ter de 1 a 20 caracteres: só letras minúsculas (a-z) ou underscores.',
     'action must be 1 to 20 characters, each a to z or an underscore.':
-      'action deve ter de 1 a 20 caracteres, cada um a-z ou um underscore.',
+      'action deve ter de 1 a 20 caracteres: só letras minúsculas (a-z) ou underscores.',
   },
 } satisfies PuzzleTexts;

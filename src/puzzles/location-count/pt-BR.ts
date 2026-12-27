@@ -10,7 +10,7 @@ export default {
   message:
     'O código antigo comparava cada leitura com todas as outras, e eu levei para o lado pessoal. Um Set resolve em uma passada.',
   explanation:
-    'Multiplicar o corredor por 100 deixa espaço para prateleiras até 100, mas elas vão até 120. O corredor 1, prateleira 101, e o corredor 2, prateleira 1, viram ambos 201 e são contados uma vez só.',
+    'Multiplicar o corredor por 100 deixa espaço para prateleiras até 100, mas elas vão até 120. O corredor 1, prateleira 101, e o corredor 2, prateleira 1, dão os dois 201 e contam como uma posição só.',
   incident: 'Depósito perde 800 prateleiras e insiste que elas são "logicamente adjacentes"',
   refusals: {
     'Pass exactly one argument: scans.': 'Passe exatamente um argumento: scans.',

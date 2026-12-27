@@ -6,7 +6,7 @@ export default {
 
 - Cada janela é um par [start, end] em minutos inteiros de 0 a 1440, com start antes de end.
 - Janelas que se sobrepõem, ou que se encostam porque uma termina no minuto em que outra começa, viram uma só.
-- O resultado fica em ordem de start. O input contém de 0 a 20 janelas em qualquer ordem, pode ter duplicatas e não pode ser modificado.`,
+- O resultado é ordenado por start. O input contém de 0 a 20 janelas em qualquer ordem, pode ter duplicatas e não pode ser modificado.`,
   message:
     'Percorre o dia e conta quantas janelas estão abertas. Quando a contagem chega a zero, uma janela do resultado está pronta. A página de status vai querer essa contagem em seguida, então isso nos poupa uma segunda reescrita.',
   explanation:

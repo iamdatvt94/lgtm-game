@@ -11,7 +11,7 @@ export default {
 - O resultado é um objeto novo que contém as três configurações, com a mesma estrutura e a mesma ordem de chaves de defaults. Nenhum dos argumentos é alterado.
 - Nenhuma outra chave é permitida, e as chaves devem vir na ordem mostrada: dark antes de alerts, e email antes de sms.`,
   message:
-    'O spread de objetos já faz o que os dois loops faziam na mão: a última chave vence. O corpo agora é uma linha só, o que deixa bem pouca coisa para manter.',
+    'O spread de objetos já faz o que os dois loops faziam na mão: a última chave vence. O corpo agora é uma linha só, o que deixa bem pouco código para manter.',
   explanation:
     'O spread copia só um nível. Quando user tem um grupo alerts, esse grupo substitui o grupo padrão inteiro, então uma configuração que o usuário não escolheu se perde em vez de manter o valor padrão. Os loops antigos mesclavam cada grupo configuração por configuração.',
   incident:
