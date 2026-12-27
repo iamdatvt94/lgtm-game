@@ -11,11 +11,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   workers: 2,
   fullyParallel: true,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
     ...devices['Desktop Chrome'],
     channel: process.env.PLAYWRIGHT_CHANNEL ?? 'chrome',
     baseURL: url,
+    trace: 'retain-on-failure',
   },
   webServer: {
     command: `${vite} build ${config} && ${vite} preview ${config} --port 4361 --strictPort`,
