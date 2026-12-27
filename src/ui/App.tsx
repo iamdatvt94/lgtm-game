@@ -96,9 +96,13 @@ export function App() {
   // Practice can be on the screen while another tab plays the daily shift, so both must allow it.
   const canVisit = !isUnderway(shift) && !isUnderway(shown.daily);
   const [isVisiting, setVisiting] = useState(false);
-  // Another tab can start the shift. The museum tells which requests had a bug, so it closes then.
+  const wasOnButton = document.activeElement?.id === 'visit';
+  // Another tab can start the shift. The museum tells which requests had a bug, so it closes then. Its
+  // button goes too, and must not take the focus with it.
   useLayoutEffect(() => {
-    if (!canVisit) setVisiting(false);
+    if (canVisit) return;
+    setVisiting(false);
+    if (wasOnButton) document.querySelector('h1')?.focus({ preventScroll: true });
   }, [canVisit]);
   const wasVisiting = useRef(false);
 

@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { LOG_KEY } from '../../src/game/logStorage';
 import { dailyQueue, shiftNumber } from '../../src/game/queue';
 import { puzzles } from '../../src/puzzles';
-import { button, finishShift, onDesk, startShift, test, title } from './helpers';
+import { button, finishShift, nextButton, onDesk, startShift, test, title } from './helpers';
 
 const bugs = puzzles.filter(({ verdict }) => verdict === 'bug');
 const tonight = dailyQueue(puzzles, shiftNumber(new Date()));
@@ -126,6 +126,29 @@ test('practice does not open the museum while another tab plays the next shift',
   await expect(button(other, VISIT)).toBeVisible();
   await expect(button(page, VISIT)).toBeVisible();
   await expect(page.locator('.museum')).toHaveCount(0);
+});
+
+test('the focus goes to the heading when another tab takes the button away', async ({
+  page,
+  context,
+}) => {
+  await context.clock.install({ time: '2027-01-05T23:50:00Z' });
+  const approveAll = async () => {
+    while (await page.locator('.desk').count()) {
+      await button(page, 'Approve').click();
+      await nextButton(page).click();
+    }
+  };
+  await startShift(page);
+  await approveAll();
+  await button(page, 'Practice in random order').click();
+  await approveAll();
+  await button(page, VISIT).focus();
+
+  await context.clock.setSystemTime('2027-01-06T00:10:00Z');
+  await startShift(await context.newPage());
+  await expect(button(page, VISIT)).toHaveCount(0);
+  await expect(title(page)).toBeFocused();
 });
 
 test('leaving stops the sandbox of the museum', async ({ page }) => {
