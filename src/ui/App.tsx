@@ -28,7 +28,7 @@ export function App() {
   const [practice, dispatchPractice] = useReducer(reduce, INTRO);
 
   useEffect(() => {
-    if (daily.status !== 'intro') saveDaily(daily, puzzles, undefined, today());
+    if (daily.status !== 'intro') saveDaily(daily, puzzles, today());
     // The save can bring back a shift that waited for the clock. Only a shift that is ahead of this
     // one replaces it, so this ends, and a report stays when midnight has passed.
     setDaily((state) => {
@@ -42,7 +42,7 @@ export function App() {
     const refresh = () => {
       setNumber(today());
       const mine = latest.current.daily;
-      if (mine.status !== 'intro') saveDaily(mine, puzzles, undefined, today());
+      if (mine.status !== 'intro') saveDaily(mine, puzzles, today());
       setDaily((state) => currentDaily(state, loadDaily(puzzles), today()));
       setLog((known) => loadLog() ?? known);
       setChosenName(loadName());

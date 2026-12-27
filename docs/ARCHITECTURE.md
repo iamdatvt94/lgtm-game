@@ -26,7 +26,7 @@ Rejected as unnecessary: a session layer, numeric puzzle codes, a plugin system 
 - An entry is identified by `shift` and `id` together, because puzzles repeat. Entries are ordered by shift, then by position in that day's queue.
 - On load, before `lgtm.daily` can be replaced, add its decisions to the log, whatever day they belong to.
 - Check every field of a saved entry, as `storage.ts` does.
-- `lgtm.daily.kept` holds one daily shift from the future that a shift of today replaced, so a clock that is wrong for a while does not cost a real shift. `saveDaily` puts it back when its number is no longer from the future. That happens only in a save, so the page saves again when it is shown, and reads after each save.
+- `lgtm.daily.kept` holds one daily shift from the future that a shift of today replaced, so a clock that is wrong for a while does not cost a real shift. `saveDaily` puts it back when its number is no longer from the future. The key stays until a later save finds `lgtm.daily` ahead of it, so a write that fails loses nothing. That happens only in a save, so the page saves again when it is shown, and reads after each save.
 - Before every write, read the log again and merge. The first decision wins. This protects players with two tabs.
 - A save that cannot be read is copied aside, never overwritten. A save from a newer version is read-only.
 

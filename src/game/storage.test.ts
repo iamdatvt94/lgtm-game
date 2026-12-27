@@ -1,10 +1,10 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Puzzle } from '../puzzles/types';
-import { currentDaily } from './daily';
+import { currentDaily, isAhead } from './daily';
 import { bug, clean } from './fixtures';
 import { puzzlesInEffect } from './queue';
-import { loadLog } from './logStorage';
+import { loadLog, recordDecisions } from './logStorage';
 import { balance, INTRO, reduce, type Action, type Shift } from './shift';
 import { loadDaily, saveDaily } from './storage';
 
@@ -37,7 +37,7 @@ function memory(initial: string | null = null) {
 
 it('restores what it saved', () => {
   const storage = memory();
-  saveDaily(shift, puzzles, storage);
+  saveDaily(shift, puzzles, 3, storage);
   expect(loadDaily(puzzles, storage)).toEqual(shift);
 });
 
@@ -51,9 +51,9 @@ it.each<[string, Partial<Shift>]>([
 ])('never replaces %s', (_name, further) => {
   const saved = { ...shift, ...further };
   const storage = memory();
-  saveDaily(shift, puzzles, storage);
-  saveDaily(saved, puzzles, storage);
-  saveDaily(shift, puzzles, storage);
+  saveDaily(shift, puzzles, 3, storage);
+  saveDaily(saved, puzzles, 4, storage);
+  saveDaily(shift, puzzles, 3, storage);
   expect(loadDaily(puzzles, storage)).toEqual(saved);
 });
 
@@ -61,7 +61,7 @@ it('survives blocked storage', () => {
   const blocked = () => {
     throw new Error('SecurityError');
   };
-  expect(() => saveDaily(shift, puzzles, blocked)).not.toThrow();
+  expect(() => saveDaily(shift, puzzles, 3, blocked)).not.toThrow();
   expect(loadDaily(puzzles, blocked)).toBeNull();
 });
 
@@ -84,7 +84,7 @@ describe('a save from an earlier build', () => {
     const results = [approved, approved, approved];
     const finished: Shift = { ...shift, status: 'finished', results, tried: [] };
     const storage = memory();
-    saveDaily(finished, puzzles, storage);
+    saveDaily(finished, puzzles, 3, storage);
     expect(loadDaily(later, storage)).toMatchObject({ status: 'finished', number: 3 });
     expect(idsOf(loadDaily(later, storage)!.queue)).toEqual(['b', 'a', 'c']);
   });
@@ -168,12 +168,12 @@ describe('a shift from the future', () => {
       ];
       for (const { wrong, decisions } of cases) {
         const storage = memory();
-        saveDaily(wrong, puzzles, storage, number);
+        saveDaily(wrong, puzzles, number, storage);
         expect(reloaded(storage, number)).toEqual(wrong);
 
-        saveDaily(play(today), puzzles, storage, today);
+        saveDaily(play(today), puzzles, today, storage);
         expect(loadDaily(puzzles, storage)).toEqual(play(today));
-        saveDaily(begun(today), puzzles, storage, today);
+        saveDaily(begun(today), puzzles, today, storage);
         expect(reloaded(storage, today)).toEqual(begun(today));
         expect(logged(storage)).toEqual([
           `${today}/b:blocked`,
@@ -186,8 +186,8 @@ describe('a shift from the future', () => {
   it.each([today, today + 1])("numbered %i is not replaced by today's shift 10", (number) => {
     for (const kept of [report(number), begun(number)]) {
       const storage = memory();
-      saveDaily(kept, puzzles, storage, number);
-      saveDaily(play(today), puzzles, storage, today);
+      saveDaily(kept, puzzles, number, storage);
+      saveDaily(play(today), puzzles, today, storage);
       expect(loadDaily(puzzles, storage)).toEqual(kept);
       expect(reloaded(storage, today)).toEqual(kept);
     }
@@ -195,7 +195,7 @@ describe('a shift from the future', () => {
 
   it('is not erased by a load, and is back when the clock agrees with it', () => {
     const storage = memory();
-    saveDaily(begun(300), puzzles, storage, 300);
+    saveDaily(begun(300), puzzles, 300, storage);
     const text = storage().getItem('lgtm.daily');
     expect(reloaded(storage, today)).toBe(INTRO);
     expect(storage().getItem('lgtm.daily')).toBe(text);
@@ -204,7 +204,7 @@ describe('a shift from the future', () => {
 
   it('is not saved, but its decisions are logged', () => {
     const empty = memory();
-    saveDaily(report(300), puzzles, empty, today);
+    saveDaily(report(300), puzzles, today, empty);
     expect(empty().getItem('lgtm.daily')).toBeNull();
     expect(logged(empty)).toEqual([
       '300/b:shipped-bug',
@@ -214,38 +214,31 @@ describe('a shift from the future', () => {
 
     // A tab that still shows the report of the wrong day saves after another tab started today.
     const storage = memory();
-    saveDaily(begun(today), puzzles, storage, today);
-    saveDaily(report(300), puzzles, storage, today);
-    saveDaily(report(today + 2), puzzles, storage, today);
+    saveDaily(begun(today), puzzles, today, storage);
+    saveDaily(report(300), puzzles, today, storage);
+    saveDaily(report(today + 2), puzzles, today, storage);
     expect(loadDaily(puzzles, storage)).toEqual(begun(today));
   });
 
   it('lets two tabs leave the report of the wrong day', () => {
     const storage = memory();
     const wrong = report(300);
-    saveDaily(wrong, puzzles, storage, 300);
+    saveDaily(wrong, puzzles, 300, storage);
     // Both tabs show the report. The clock is set right, and one tab starts today's shift.
     const left = currentDaily(wrong, loadDaily(puzzles, storage), today);
     expect(left).toBe(INTRO);
     const started = reduce(left, { type: 'start', number: today, queue }) as Shift;
-    saveDaily(started, puzzles, storage, today);
+    saveDaily(started, puzzles, today, storage);
     // The other tab hears of it, or acts without having heard.
     expect(currentDaily(wrong, loadDaily(puzzles, storage), today)).toEqual(started);
   });
 
-  it('stays in the save when the caller does not say what day it is', () => {
-    const storage = memory();
-    saveDaily(report(300), puzzles, storage);
-    saveDaily(begun(today), puzzles, storage);
-    expect(loadDaily(puzzles, storage)).toEqual(report(300));
-  });
-
   it('keeps its place in the log when its real day comes: the first decision wins', () => {
     const storage = memory();
-    saveDaily(report(300), puzzles, storage, 300);
-    saveDaily(begun(today), puzzles, storage, today);
+    saveDaily(report(300), puzzles, 300, storage);
+    saveDaily(begun(today), puzzles, today, storage);
     // Day 300 has come. The player blocks what the wrong day approved.
-    saveDaily(begun(300), puzzles, storage, 300);
+    saveDaily(begun(300), puzzles, 300, storage);
     // The report of the wrong day was kept aside and is the save again, so it agrees with the log.
     expect(reloaded(storage, 300)).toEqual(report(300));
     expect(logged(storage)).toEqual([
@@ -258,10 +251,10 @@ describe('a shift from the future', () => {
 
   it('keeps its place in the log also when the kept save is gone and the day is played again', () => {
     const storage = memory();
-    saveDaily(report(300), puzzles, storage, 300);
-    saveDaily(begun(today), puzzles, storage, today);
+    saveDaily(report(300), puzzles, 300, storage);
+    saveDaily(begun(today), puzzles, today, storage);
     storage().removeItem('lgtm.daily.kept');
-    saveDaily(begun(300), puzzles, storage, 300);
+    saveDaily(begun(300), puzzles, 300, storage);
     expect(reloaded(storage, 300)).toEqual(begun(300));
     expect(logged(storage)).toEqual([
       `${today}/b:blocked`,
@@ -272,7 +265,7 @@ describe('a shift from the future', () => {
   });
 });
 
-describe('with the day given, days in their order are saved as before', () => {
+describe('days in their order', () => {
   const at = (number: number, extra: Partial<Shift> = {}): Shift => ({
     ...shift,
     number,
@@ -288,24 +281,24 @@ describe('with the day given, days in their order are saved as before', () => {
   it('the next day replaces a finished day, and an unfinished one too', () => {
     for (const yesterday of [at(3, done), at(3)]) {
       const storage = memory();
-      saveDaily(yesterday, puzzles, storage, 3);
-      saveDaily(at(4, { results: [], tried: [] }), puzzles, storage, 4);
+      saveDaily(yesterday, puzzles, 3, storage);
+      saveDaily(at(4, { results: [], tried: [] }), puzzles, 4, storage);
       expect(loadDaily(puzzles, storage)).toMatchObject({ number: 4, results: [] });
     }
   });
 
   it('a save from a past shift is kept, shown and never replaced by an older one', () => {
     const storage = memory();
-    saveDaily(shift, puzzles, storage, 3);
+    saveDaily(shift, puzzles, 3, storage);
     for (const now of [3, 4, 50]) {
-      saveDaily(at(2, done), puzzles, storage, now);
-      saveDaily(at(3, { tried: ['1'] }), puzzles, storage, now);
+      saveDaily(at(2, done), puzzles, now, storage);
+      saveDaily(at(3, { tried: ['1'] }), puzzles, now, storage);
       expect(loadDaily(puzzles, storage)).toEqual(shift);
       expect(currentDaily(INTRO, loadDaily(puzzles, storage), now)).toEqual(shift);
     }
   });
 
-  it('gives the same save as without the day', async () => {
+  it('saves the furthest shift, and logs every decision', async () => {
     const number = fc.integer({ min: 1, max: 6 });
     const step = fc.constantFrom<Partial<Shift>>(
       {},
@@ -316,13 +309,16 @@ describe('with the day given, days in their order are saved as before', () => {
     const saves = fc.array(fc.tuple(number, step), { maxLength: 6 });
     await fc.assert(
       fc.property(saves, fc.integer({ min: 5, max: 50 }), (list, now) => {
-        const [withDay, without] = [memory(), memory()];
+        const [storage, logOnly] = [memory(), memory()];
+        let furthest: Shift | null = null;
         for (const [day, extra] of list) {
-          saveDaily(at(day, extra), puzzles, withDay, now);
-          saveDaily(at(day, extra), puzzles, without);
+          const next = at(day, extra);
+          saveDaily(next, puzzles, now, storage);
+          recordDecisions(next, logOnly);
+          if (!furthest || isAhead(next, furthest)) furthest = next;
         }
-        expect(withDay().getItem('lgtm.daily')).toBe(without().getItem('lgtm.daily'));
-        expect(loadLog(withDay)?.entries).toEqual(loadLog(without)?.entries);
+        expect(loadDaily(puzzles, storage)).toEqual(furthest);
+        expect(loadLog(storage)?.entries).toEqual(loadLog(logOnly)?.entries);
       }),
     );
   });

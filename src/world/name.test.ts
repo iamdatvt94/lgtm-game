@@ -54,8 +54,8 @@ test('the sign maker has every plain capital and digit, each of its own shape', 
   expect(new Set(shapes).size).toBe(35);
 });
 
-test('whatever the name, the sign can be spelled', () => {
-  fc.assert(
+test('whatever the name, the sign can be spelled', async () => {
+  await fc.assert(
     fc.property(fc.string({ unit: 'binary' }), (name) => {
       const sign = roofName(name);
       expect(sign.length).toBeGreaterThan(0);

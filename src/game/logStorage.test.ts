@@ -244,7 +244,7 @@ describe('two tabs', () => {
     one.catchUp();
     other.catchUp();
     const copy = new Map(values);
-    saveDaily(day(5, approve('a'), next('a')), puzzles, one.storage);
+    saveDaily(day(5, approve('a'), next('a')), puzzles, 5, one.storage);
     expect(ids(log()!.entries)).toEqual(['4/a', '4/b', '4/c', '4/d', '5/a']);
 
     // Or, instead of that save: any tab loads the daily shift that holds the decision.
@@ -427,7 +427,7 @@ describe('a save from a newer version', () => {
     expect(writes).toEqual([]);
 
     const shift = day(6, approve('a'));
-    saveDaily(shift, puzzles, tab().storage);
+    saveDaily(shift, puzzles, 6, tab().storage);
     expect(writes).toEqual([DAILY_KEY]);
     expect(values.get(LOG_KEY)).toBe(newer);
     expect(copies()).toEqual([]);
@@ -452,7 +452,7 @@ describe('storage that fails', () => {
   it.each(['open', 'getItem', 'setItem'] as const)('never throws from %s', (fail) => {
     const storage = failing(fail);
     expect(() => recordDecisions(finished(5), storage)).not.toThrow();
-    expect(() => saveDaily(finished(5), puzzles, storage)).not.toThrow();
+    expect(() => saveDaily(finished(5), puzzles, 5, storage)).not.toThrow();
     expect(loadLog(storage)).toBeNull();
     expect(loadDaily(puzzles, storage)).toBeNull();
   });
@@ -530,10 +530,10 @@ describe('storage that fails', () => {
         values.set(key, value);
       },
     });
-    saveDaily(day(5, approve('a')), puzzles, storage);
+    saveDaily(day(5, approve('a')), puzzles, 5, storage);
     expect(loadLog(storage)).toBeNull();
     full = false;
-    saveDaily(day(5, approve('a'), next('a')), puzzles, storage);
+    saveDaily(day(5, approve('a'), next('a')), puzzles, 5, storage);
     expect(ids(loadLog(storage)!.entries)).toEqual(['5/a']);
   });
 });
@@ -545,7 +545,7 @@ describe('the daily shift', () => {
     let state = day(5);
     for (const action of actions) {
       state = reduce(state, action) as Shift;
-      saveDaily(state, puzzles, tab().storage);
+      saveDaily(state, puzzles, 5, tab().storage);
     }
     expect(log()!.entries).toEqual([
       { shift: 5, id: 'a', outcome: 'caught', misses: 0, delta: 20_000, input: '0' },
@@ -556,21 +556,21 @@ describe('the daily shift', () => {
   it('keeps the previous day when the next day replaces the daily save', () => {
     const { tab, log, values } = browser();
     const [one, other] = [tab(), tab()];
-    saveDaily(finished(5), puzzles, one.storage);
+    saveDaily(finished(5), puzzles, 5, one.storage);
     const first = values.get(LOG_KEY);
 
-    saveDaily(day(6), puzzles, other.storage);
+    saveDaily(day(6), puzzles, 6, other.storage);
     expect(values.get(LOG_KEY)).toBe(first);
-    saveDaily(day(6, approve('a')), puzzles, other.storage);
+    saveDaily(day(6, approve('a')), puzzles, 6, other.storage);
     expect(loadDaily(puzzles, one.storage)!.number).toBe(6);
     expect(ids(log()!.entries)).toEqual(['5/a', '5/b', '5/c', '5/d', '6/a']);
   });
 
   it('puts a removed log back from the daily save, at the next save', () => {
     const { tab, log, values } = browser();
-    saveDaily(day(5, approve('a'), next('a'), approve('b')), puzzles, tab().storage);
+    saveDaily(day(5, approve('a'), next('a'), approve('b')), puzzles, 5, tab().storage);
     values.delete(LOG_KEY);
-    saveDaily(day(5, approve('a')), puzzles, tab().storage);
+    saveDaily(day(5, approve('a')), puzzles, 5, tab().storage);
     expect(ids(log()!.entries)).toEqual(['5/a', '5/b']);
     expect(loadDaily(puzzles, tab().storage)!.results).toHaveLength(2);
   });
@@ -595,7 +595,7 @@ describe('a daily save from before there was a log', () => {
 
   it('is logged before the new day replaces it, even without a load first', () => {
     const { tab, log } = browser({ [DAILY_KEY]: dailyText(yesterday) });
-    saveDaily(day(9, approve('a')), puzzles, tab().storage);
+    saveDaily(day(9, approve('a')), puzzles, 9, tab().storage);
     expect(loadDaily(puzzles, tab().storage)!.number).toBe(9);
     expect(ids(log()!.entries)).toEqual(['4/a', '4/b', '4/c', '4/d', '9/a']);
   });
@@ -631,17 +631,17 @@ describe('practice', () => {
     const { tab, values } = browser();
     expect(practice.results).toHaveLength(3);
     recordDecisions(practice, tab().storage);
-    saveDaily(practice, puzzles, tab().storage);
+    saveDaily(practice, puzzles, 5, tab().storage);
     expect(values.has(LOG_KEY)).toBe(false);
     expect(loadLog(tab().storage)).toBeNull();
   });
 
   it('leaves the log of the daily shift as it was', () => {
     const { tab, values } = browser();
-    saveDaily(finished(5), puzzles, tab().storage);
+    saveDaily(finished(5), puzzles, 5, tab().storage);
     const before = values.get(LOG_KEY);
     recordDecisions(practice, tab().storage);
-    saveDaily(practice, puzzles, tab().storage);
+    saveDaily(practice, puzzles, 5, tab().storage);
     loadDaily(puzzles, tab().storage);
     expect(values.get(LOG_KEY)).toBe(before);
   });
