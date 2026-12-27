@@ -38,7 +38,7 @@
       "name": "Interface, loaded afterwards",
       "target": 25,
       "limit": 25,
-      "note": "From docs/design/SPEC.md: the lanes, drawings, sound and outcomes. The museum has a group of its own. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
+      "note": "From docs/design/SPEC.md: the lanes, drawings, sound and outcomes. The museum has a group of its own. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. The museum shares the chunks `comparison` and `helpers` with these parts, which load them first. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
       "files": [],
       "sources": [
         "src/ui/shell/Company.tsx",
@@ -49,7 +49,7 @@
         "src/sound/",
         "src/puzzles/*/drawing.ts"
       ],
-      "chunks": []
+      "chunks": ["comparison", "helpers"]
     },
     {
       "id": "museum",
