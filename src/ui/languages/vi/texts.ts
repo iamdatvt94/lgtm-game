@@ -13,7 +13,7 @@ export const texts: Texts = {
     failed: (name) =>
       `Không tải được ${name}. Game vẫn chạy tiếp mà không có nó. Lát nữa thử lại nhé.`,
     isNew: 'Bản dịch này còn mới.',
-    suggest: 'Góp ý câu chữ hay hơn',
+    suggest: 'Góp ý câu chữ',
   },
   intro: {
     title: 'Bạn là con người cuối cùng còn review code.',
