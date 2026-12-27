@@ -13,6 +13,7 @@ import {
   startShift,
   test,
   verdict,
+  withoutWebGL,
 } from './helpers';
 
 /** The screens of the game on the windows that leave the least room, and in the colours they have. */
@@ -33,6 +34,9 @@ const changesInput = async () => {
   }
   throw new Error('No puzzle has a bug that changes the input.');
 };
+
+// The 3D company has the same place as its cut-out, and is slow to draw without a graphics card.
+test.beforeEach(({ page }) => withoutWebGL(page));
 
 const expectTop = async (page: Page) => expect(await page.evaluate(() => scrollY)).toBe(0);
 

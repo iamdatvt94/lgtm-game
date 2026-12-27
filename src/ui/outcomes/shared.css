@@ -110,8 +110,10 @@
     padding-block: 0;
   }
 
+  /* Wide enough for the stamp to stand beside the money, also when that names the misses. */
   .told .receipt {
     gap: var(--space-12);
+    max-width: 42rem;
     padding-top: var(--space-24);
   }
 
