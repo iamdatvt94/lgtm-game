@@ -6,7 +6,7 @@ export default {
 
 - text tiene de 0 a 80 caracteres y term tiene de 1 a 6 caracteres. Ambos contienen solo caracteres ASCII imprimibles (códigos 32 a 126, del espacio a ~).
 - Solo cuentan las copias exactas de term. Una letra mayúscula y su minúscula son distintas.
-- Las coincidencias se buscan de izquierda a derecha y no se solapan: después de una coincidencia, la búsqueda sigue justo detrás de ella. Por eso "aa" aparece 2 veces en "aaaaa".`,
+- Las coincidencias se buscan de izquierda a derecha y no se solapan: después de una coincidencia, la búsqueda sigue justo donde esta termina. Por eso "aa" aparece 2 veces en "aaaaa".`,
   message:
     'Adiós al bucle de búsqueda hecho a mano. Ahora del recorrido se encarga el motor de expresiones regulares, el flag g hace que encuentre todas las coincidencias, y si no hay ninguna el resultado sigue siendo 0.',
   explanation:

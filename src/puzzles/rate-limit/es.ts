@@ -4,8 +4,8 @@ export default {
   title: 'Rate limiter: dejar de guardar todas las peticiones',
   spec: `Decide qué peticiones de un cliente se permiten. Devuelve una lista con true (permitida) o false (rechazada) para cada petición, en orden.
 
-- times contiene el segundo en que llegó cada petición, en orden ascendente: de 0 a 30 peticiones, cada segundo un número entero de 0 a 3600. Puede haber segundos iguales, y se tratan en el orden de la lista.
-- Una petición en el segundo t se rechaza si limit o más peticiones anteriores se permitieron en un segundo mayor que t - 60. En caso contrario, se permite.
+- times tiene de 0 a 30 elementos, uno por petición: el segundo en que llegó, un número entero de 0 a 3600. Van en orden ascendente. Puede haber segundos iguales, y se tratan en el orden de la lista.
+- Una petición en el segundo t se rechaza si ya se permitieron limit o más peticiones anteriores en segundos mayores que t - 60. En caso contrario, se permite.
 - Las peticiones rechazadas no cuentan para el límite.
 - limit es un número entero de 1 a 10.`,
   message:

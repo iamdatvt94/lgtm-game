@@ -8,7 +8,7 @@ export default {
 - Las ventanas que se solapan, o que se tocan porque una termina en el minuto en que empieza otra, se convierten en una sola ventana.
 - El resultado va ordenado por start. El input tiene de 0 a 20 ventanas en cualquier orden, puede incluir duplicados y no se debe modificar.`,
   message:
-    'Recorre el día y cuenta cuántas ventanas hay abiertas. Cuando la cuenta llega a cero, hay una ventana fusionada lista. La página de estado va a pedir esa cuenta después, así que nos ahorramos otra reescritura.',
+    'Recorre el día y cuenta cuántas ventanas hay abiertas. Cuando la cuenta llega a cero, hay una ventana fusionada lista. La página de estado también va a querer esa cuenta, así que nos ahorramos otra reescritura.',
   explanation:
     'El momento delicado es cuando una ventana termina justo cuando empieza otra. El sort pone los inicios (+1) antes que los finales (-1) del mismo minuto, así que ahí la cuenta nunca llega a cero y las ventanas siguen unidas. Las ventanas anidadas o duplicadas solo hacen subir más la cuenta.',
   refusals: {

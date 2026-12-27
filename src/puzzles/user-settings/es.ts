@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Fusionar los ajustes del usuario en una línea',
-  spec: `Devuelve los ajustes que se aplican a un usuario: los predeterminados, con lo que eligió el usuario por encima.
+  spec: `Devuelve los ajustes que se aplican a un usuario: los predeterminados y, por encima, lo que eligió el usuario.
 
 - Hay tres ajustes: dark, alerts.email y alerts.sms. Cada uno es true o false. alerts es un grupo que contiene dos de ellos.
 - defaults contiene los tres, así: { dark: false, alerts: { email: true, sms: false } }.
