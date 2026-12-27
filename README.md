@@ -40,16 +40,14 @@ Your customers find it, and your company shows the damage. The page then gives y
 
 ### Your own company
 
-<img src="docs/images/phone.png" width="260" align="right" alt="The game on a phone: the request and its diff, with the input, Run, Approve and Block at the bottom of the screen">
-
 - **It is yours.** Each player gets a company with its own name and look. You can rename it, and the new name goes on the roof.
-- **It remembers.** What you catch and what you let through changes the building.
-- **The bug museum** keeps each bug you met, with the input that broke it and what was wrong.
+- **It remembers.** What you catch and what you let through in a daily shift changes the building.
+- **The bug museum** keeps each bug you catch or let through in a daily shift, with an input that breaks it and what was wrong. Practice does not count.
 - **It stays with you.** Everything is saved in your browser only. If you clear the data of the site, it is gone.
 
 The game works on a phone and with the keyboard alone. It respects the reduced motion setting of your system, and the sound is off until you turn it on.
 
-<br clear="right">
+<img src="docs/images/phone.png" width="260" alt="The game on a phone: the request and its diff, with the input, Run, Approve and Block at the bottom of the screen">
 
 ## Run it
 
