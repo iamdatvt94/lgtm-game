@@ -16,6 +16,8 @@ export const texts: Texts = {
     label: '言語',
     failed: (name) =>
       `${name} を読み込めなかった。ゲームはこのまま続けられる。あとでもう一度試してほしい。`,
+    isNew: 'この日本語版は公開したばかりだ。',
+    suggest: 'もっと良い訳を提案する',
   },
   intro: {
     title: '人間のコードレビュアーは、あなたが最後だ。',
