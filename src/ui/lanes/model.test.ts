@@ -55,13 +55,13 @@ describe('lanesOf', () => {
     expect(lanesOf(different(returned('1'), returned('2')), odd).kind).toBe('text');
   });
 
-  it('parts whatever a drawing returns', () => {
+  it('parts whatever a drawing returns', async () => {
     const kind = fc.constantFrom('marks', 'list', 'token', 'bars');
     const junk = fc.oneof(
       fc.anything(),
       fc.record({ kind, items: fc.anything(), text: fc.anything() }, { requiredKeys: ['kind'] }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(junk, junk, (...prints) => {
         const drawing: Drawing = { output: () => prints.shift() as never };
         expect(lanesOf(SCENARIOS['value-split']!.result, drawing).at).not.toBeNull();
