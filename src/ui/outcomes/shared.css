@@ -85,3 +85,37 @@
     font-size: min(var(--text-28), 12vw);
   }
 }
+
+/* Short laptops: the space gives way, so that the pictures and Next are both on the first screen. */
+@media (min-width: 1100px) and (max-height: 760px) {
+  .told:not(:has(.outage)) {
+    padding-top: var(--space-8);
+  }
+
+  .proof .hero {
+    padding-top: var(--space-12);
+  }
+
+  .proof .hero > header {
+    margin-bottom: var(--space-8);
+  }
+
+  .proof .facts {
+    align-items: start;
+    margin-top: var(--space-4);
+  }
+
+  .proof .facts > div {
+    align-items: start;
+    padding-block: 0;
+  }
+
+  .told .receipt {
+    gap: var(--space-12);
+    padding-top: var(--space-24);
+  }
+
+  .told .receipt h2 {
+    margin-bottom: calc(-1 * var(--space-8));
+  }
+}

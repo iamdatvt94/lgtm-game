@@ -114,7 +114,10 @@ function Outage(props: OutcomeProps) {
   );
 }
 
-/** One small slip. It is pink when the decision cost more than it had to. */
+/**
+ * One small slip. It is pink when the decision cost more than it had to. As on a proof, the reason
+ * comes last, because it can be long and Next must be on the first screen.
+ */
 function Receipt(props: OutcomeProps) {
   const { puzzle, result } = props;
   const heading = useFocusOnMount<HTMLHeadingElement>();
@@ -136,8 +139,8 @@ function Receipt(props: OutcomeProps) {
           </code>
         </>
       )}
-      <Why puzzle={puzzle} />
       <NextButton {...props} />
+      <Why puzzle={puzzle} />
       <Again puzzle={puzzle} />
     </article>
   );

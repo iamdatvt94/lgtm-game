@@ -90,6 +90,16 @@
   margin-left: auto;
 }
 
+/* Next is on the first screen, however much there is to say beside or above it. */
+@media (min-height: 30.01em) {
+  .proof .facts > div {
+    position: sticky;
+    bottom: 0;
+    padding-block: var(--space-8);
+    background: var(--machine);
+  }
+}
+
 .lesson {
   display: grid;
   gap: var(--space-24);
