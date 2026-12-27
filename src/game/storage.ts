@@ -1,7 +1,7 @@
 import type { Puzzle } from '../puzzles/types';
 import type { Comparison } from './comparison';
 import { MAX_MISSES, SHIFT_LENGTH } from './rules';
-import { isAhead } from './daily';
+import { isAhead, isFromFuture } from './daily';
 import { recordDecisions, type GetStorage } from './logStorage';
 import { isLastReview, type Result, type Shift } from './shift';
 
@@ -11,15 +11,23 @@ const VERSION = 1;
 /**
  * Saves `shift` unless another tab already saved a later shift or more progress. Its decisions go
  * to the log first, and so do those of the save it may replace, because `loadDaily` logs them.
+ *
+ * `today` is the number of today's shift. With it, a shift from the future is treated as absent: it
+ * is not saved, and a save that holds one is replaced like no save at all. That save is not erased
+ * and not copied aside: it stays until a real shift takes its place, and the log has its decisions
+ * by then. Without `today` this rule is off, so the page must pass it to get over a wrong clock.
  */
 export function saveDaily(
   shift: Shift,
   puzzles: readonly Puzzle[],
   storage: GetStorage = () => localStorage,
+  today?: number,
 ): void {
   const saved = loadDaily(puzzles, storage);
   recordDecisions(shift, storage);
-  if (saved && !isAhead(shift, saved)) return;
+  const absent = (daily: Shift) => today !== undefined && isFromFuture(daily, today);
+  if (absent(shift)) return;
+  if (saved && !absent(saved) && !isAhead(shift, saved)) return;
   const queue = shift.queue.map(({ id }) => id);
   try {
     storage().setItem(KEY, JSON.stringify({ ...shift, version: VERSION, queue }));
