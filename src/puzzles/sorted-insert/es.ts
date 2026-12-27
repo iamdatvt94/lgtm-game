@@ -10,7 +10,7 @@ export default {
 - Así, al insertar value en ese índice la lista sigue ordenada, y si ya había lecturas iguales a value, el value nuevo queda delante de ellas.
 - La función no debe modificar readings.`,
   message:
-    'El recorrido empezaba siempre por el principio de la lista. Ahora el rango se reduce a la mitad en cada paso, así que con veinte lecturas basta con mirar cinco como máximo. hi empieza una posición después del final, y es a propósito.',
+    'El recorrido empezaba siempre por el principio de la lista. Ahora el rango se reduce a la mitad en cada paso, así que con veinte lecturas hay que mirar cinco como máximo. hi empieza una posición después del final, y es a propósito.',
   explanation:
     'La respuesta siempre está entre los índices lo y hi, ambos incluidos, y por eso hi empieza en la longitud: esa es la respuesta cuando todas las lecturas son menores. mid siempre es menor que hi, así que el código nunca lee más allá del final. hi = mid conserva una lectura que puede ser la respuesta y lo = mid + 1 descarta una que no puede serlo, así que cuando los dos índices se encuentran, apuntan a la primera lectura que no es menor que value.',
   refusals: {

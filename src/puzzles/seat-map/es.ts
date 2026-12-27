@@ -6,7 +6,7 @@ export default {
 
 - rows es el número de filas, un número entero de 1 a 6. seatsPerRow es el número de asientos de cada fila, un número entero de 1 a 8.
 - taken tiene de 0 a 10 pares [row, seat]. Las filas y los asientos se numeran desde 0, así que row va de 0 a rows - 1 y seat va de 0 a seatsPerRow - 1.
-- Un asiento puede aparecer más de una vez. Queda ocupado igual.
+- Un asiento puede aparecer más de una vez. Queda ocupado de todos modos.
 - Todos los asientos que no aparecen están libres. taken no se debe modificar.`,
   message:
     'Dos bucles anidados y siete líneas, todo para escribir una cuadrícula de ceros. fill lo hace en una línea. La parte que marca los asientos ocupados es la misma de antes.',

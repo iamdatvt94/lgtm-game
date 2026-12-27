@@ -11,7 +11,7 @@ export default {
   message:
     'Dividir los minutos solo para volver a multiplicarlos nunca me convenció. Esta versión pregunta cuánto falta para la próxima franja y lo suma. Entran números enteros, salen números enteros.',
   explanation:
-    'minute % slot es el tiempo que pasó desde el inicio de la última franja, así que slot menos eso es lo que falta para la próxima. Cuando minute ya es el inicio de una franja, esa espera sale igual a una franja entera, y el segundo % slot la convierte en 0. Los dos números son enteros y nunca negativos, así que ningún resto es negativo.',
+    'minute % slot es el tiempo que pasó desde el inicio de la última franja, así que slot menos eso es lo que falta para la próxima. Cuando minute ya es el inicio de una franja, lo que falta sale igual a una franja entera, y el segundo % slot la convierte en 0. Los dos números son enteros y nunca negativos, así que ningún resto es negativo.',
   refusals: {
     'Pass exactly two arguments: minute, slot.': 'Pasa exactamente dos argumentos: minute, slot.',
     'minute must be a whole number from 0 to 1439.':

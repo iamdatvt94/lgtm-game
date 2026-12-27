@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Llenar cajas sin la tabla de consulta',
-  spec: `Devuelve el menor número de cajas que hace falta para guardar exactamente la cantidad de artículos indicada.
+  spec: `Devuelve el menor número de cajas que hacen falta para guardar exactamente la cantidad de artículos indicada.
 
 - Todas las cajas deben quedar completamente llenas. Cada tamaño se puede usar cualquier número de veces.
 - Si ninguna combinación de cajas llenas suma exactamente esa cantidad de artículos, el resultado es -1.
@@ -12,7 +12,7 @@ export default {
   explanation:
     'Devuelve la primera combinación que encaja, no la que usa menos cajas. Con 6 artículos empieza por la caja de 4 y termina con dos cajas de 1, es decir, 3 cajas. Bastaban dos cajas de 3.',
   incident:
-    'Un pedido que cabe en 2 cajas llega en 30; en 29 de ellas viene un solo calcetín por caja',
+    'Un pedido que cabe en 2 cajas llega en 30, y 29 de ellas traen un solo calcetín cada una',
   refusals: {
     'Pass exactly two arguments: items, sizes.': 'Pasa exactamente dos argumentos: items, sizes.',
     'items must be a whole number from 1 to 60.': 'items debe ser un número entero de 1 a 60.',
@@ -27,6 +27,6 @@ export default {
     'box sizes': 'tamaños de caja',
     '# box': '# caja',
     '# boxes': '# cajas',
-    'No exact fit (-1)': 'Sin ajuste exacto (-1)',
+    'No exact fit (-1)': 'Sin combinación exacta (-1)',
   },
 } satisfies PuzzleTexts;

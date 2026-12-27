@@ -1,8 +1,8 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: 'Encontrar la peor caída en una sola pasada',
-  spec: `Devuelve la mayor caída del saldo de una cuenta: el valor más grande de (saldo anterior - saldo posterior) entre todos los pares de días. Los dos días no tienen que ser seguidos.
+  title: 'Encontrar la peor caída del saldo en una sola pasada',
+  spec: `Devuelve la mayor caída del saldo de una cuenta: el valor más grande de (saldo de un día - saldo de un día posterior) entre todos los pares de días. Los dos días no tienen que ser seguidos.
 
 - balances contiene un número entero por día, del más antiguo al más reciente, cada uno de -1000000 a 1000000.
 - Si el saldo nunca baja, o hay menos de dos días, el resultado es 0.

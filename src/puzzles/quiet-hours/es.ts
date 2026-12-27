@@ -10,7 +10,7 @@ export default {
   message:
     'Un día es un círculo, así que lo traté como tal. El caso de la medianoche y el de las horas iguales ya no están, porque nunca fueron especiales.',
   explanation:
-    'Los dos lados son distancias recorridas desde start en el sentido de las agujas del reloj, y sumar 24 evita que salgan negativas. Una hora está en silencio justo cuando se llega a ella antes que a end. Si start es igual a end, la duración es 0, y ninguna distancia es menor que 0, así que nada queda en silencio.',
+    'Los dos lados son distancias recorridas desde start en el sentido de las agujas del reloj, y sumar 24 evita que salgan negativas. Una hora está en silencio si y solo si se llega a ella antes que a end. Si start es igual a end, la duración es 0, y ninguna distancia es menor que 0, así que nada queda en silencio.',
   refusals: {
     'Pass exactly three arguments: hour, start, end.':
       'Pasa exactamente tres argumentos: hour, start, end.',

@@ -15,7 +15,9 @@ export const texts: Texts = {
   },
   language: {
     label: 'Idioma',
-    failed: (name) => `${name} no cargó. El juego sigue sin ese idioma. Prueba más tarde.`,
+    failed: (name) => `${name} no cargó. El juego sigue sin ese idioma. Inténtalo más tarde.`,
+    isNew: 'Esta traducción es nueva.',
+    suggest: 'Sugerir un texto mejor',
   },
   intro: {
     title: 'Eres el último ser humano que revisa código.',
@@ -96,8 +98,8 @@ export const texts: Texts = {
     newCode: 'Código nuevo',
     throws: (message) => `Lanza ${message}`,
     neverFinishes: 'Nunca termina',
-    extra: (number) => `sobra ${number}`,
-    still: { long: 'Input igual: ', short: 'Igual: ' },
+    extra: (number) => `extra ${number}`,
+    still: { long: 'Input intacto: ', short: 'Intacto: ' },
     now: { long: 'Input ahora: ', short: 'Ahora: ' },
     item: 'elemento',
     different: (each, number) => ({
@@ -129,8 +131,8 @@ export const texts: Texts = {
     input: 'Input',
     oldCode: 'Viejo',
     newCode: 'Nuevo',
-    inputAfterOld: 'Input tras el viejo',
-    inputAfterNew: 'Input tras el nuevo',
+    inputAfterOld: 'Input tras código viejo',
+    inputAfterNew: 'Input tras código nuevo',
     wouldHaveCaught: 'Con este input lo habrías atrapado',
     wouldHaveProved: 'Con este input lo habrías demostrado',
   },
@@ -156,7 +158,8 @@ export const texts: Texts = {
     },
     thriving: {
       title: 'A la empresa le va mejor contigo.',
-      remark: 'Los jefes no se lo esperaban, y pidieron a un agente que averigüe a qué te dedicas.',
+      remark:
+        'Los jefes no se lo esperaban, y le pidieron a un agente que averigüe a qué te dedicas.',
     },
     overShift: (amount) => `${amount} en todo el turno`,
     request: 'Pull request',
@@ -170,15 +173,15 @@ export const texts: Texts = {
     practise: 'Practicar en orden aleatorio',
     practiseAgain: 'Practicar otra vez',
     leavePractice: 'Volver al resultado de hoy',
-    allRequests: 'La práctica usa todos los pull requests del archivo.',
+    allRequests: 'La práctica usa todos los pull requests que tenemos.',
     sameRequests:
-      'La práctica usa estos mismos pull requests en otro orden. Todavía no hay más en el archivo.',
+      'La práctica usa estos mismos pull requests en otro orden. Todavía no tenemos otros.',
     noChange: 'No cambia el resultado de hoy.',
     nextShift: 'El próximo turno empieza a medianoche UTC. Te toca a ti. No hay nadie más.',
   },
   museum: {
     title: 'Tu museo de bugs',
-    failed: 'El museo no cargó. Tus bugs están a salvo en este navegador. Prueba más tarde.',
+    failed: 'El museo no cargó. Tus bugs están a salvo en este navegador. Inténtalo más tarde.',
     count: (caught, escaped) => `Atrapados: ${caught}. Escapados: ${escaped}.`,
     onlyHere: 'Solo se guardan en este navegador.',
     empty: 'Las paredes siguen vacías',

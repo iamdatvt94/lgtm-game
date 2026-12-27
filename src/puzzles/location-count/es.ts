@@ -19,8 +19,8 @@ export default {
     'scans can hold at most 50 pairs.': 'scans puede tener 50 pares como máximo.',
     'Each scan must be an [aisle, shelf] pair.': 'Cada escaneo debe ser un par [aisle, shelf].',
     'Each aisle must be a whole number from 1 to 40.':
-      'Cada aisle debe ser un número entero de 1 a 40.',
+      'Cada pasillo debe ser un número entero de 1 a 40.',
     'Each shelf must be a whole number from 1 to 120.':
-      'Cada shelf debe ser un número entero de 1 a 120.',
+      'Cada estante debe ser un número entero de 1 a 120.',
   },
 } satisfies PuzzleTexts;

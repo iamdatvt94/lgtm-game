@@ -7,7 +7,7 @@ export default {
 - Un viewer puede: view.
 - Un editor puede: view, comment, edit.
 - Un owner puede: view, comment, edit, invite, close_workspace.
-- No se permite nada más. Un rol o una acción que no aparece arriba recibe false.
+- No se permite nada más. Para un rol o una acción que no aparezca arriba, el resultado es false.
 - role y action son strings de 1 a 20 caracteres. Cada carácter es una letra minúscula de la a a la z, sin ñ ni acentos, o un guion bajo.`,
   message:
     'El switch ganaba un case nuevo cada vez que el equipo de producto se inventaba un rol. Ahora las reglas son una sola tabla que se lee como la spec, y el próximo rol será un cambio de una línea.',

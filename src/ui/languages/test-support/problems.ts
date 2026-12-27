@@ -37,7 +37,7 @@ const FIXED = /§\d|\bLGTM\b|\bUTC\b/g;
  * Words that may be the same in another language, because it has the same word or uses the English
  * one. A text of these words alone may stay as it is. Add a word only when that is right for it.
  */
-const SHARED_WORDS = ['bug', 'input', 'item', 'items', 'request', 'status', 'test'];
+const SHARED_WORDS = ['bug', 'extra', 'input', 'item', 'items', 'request', 'status', 'test'];
 const SHARED = new RegExp(`\\b(${SHARED_WORDS.join('|')})\\b`, 'gi');
 
 /** Whether nobody has translated `text`. `fixed` finds the names and the code in it. */

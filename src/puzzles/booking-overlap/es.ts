@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: 'Acortar la comprobación de reservas dobles',
+  title: 'Acortar la comprobación de reservas solapadas',
   spec: `Indica si dos reservas de la misma parcela de un camping se solapan. Devuelve true o false.
 
 - Una reserva es un par [arrival, departure] de números de día: el de llegada y el de salida. Los días son números enteros de 1 a 365, y arrival es anterior a departure.
