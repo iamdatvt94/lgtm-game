@@ -6,6 +6,8 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+    # Without this, CI of a pull request also starts a run here, and that can cancel a waiting one.
+    branches: [main]
   workflow_dispatch:
 
 permissions:
