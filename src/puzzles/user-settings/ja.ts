@@ -18,13 +18,13 @@ export default {
   refusals: {
     'Pass exactly two arguments: defaults, user.': '引数は defaults、user の 2 個だけにすること。',
     'defaults must be an object with only the keys dark and alerts, in that order.':
-      'defaults は、キーが dark と alerts だけのオブジェクトにすること。順番もこのとおり。',
+      'defaults は、dark と alerts 以外のキーがないオブジェクトにすること。キーはこの順番にする。',
     'user must be an object with only the keys dark and alerts, in that order.':
-      'user は、キーが dark と alerts だけのオブジェクトにすること。順番もこのとおり。',
+      'user は、dark と alerts 以外のキーがないオブジェクトにすること。キーはこの順番にする。',
     'defaults.alerts must be an object with only the keys email and sms, in that order.':
-      'defaults.alerts は、キーが email と sms だけのオブジェクトにすること。順番もこのとおり。',
+      'defaults.alerts は、email と sms 以外のキーがないオブジェクトにすること。キーはこの順番にする。',
     'user.alerts must be an object with only the keys email and sms, in that order.':
-      'user.alerts は、キーが email と sms だけのオブジェクトにすること。順番もこのとおり。',
+      'user.alerts は、email と sms 以外のキーがないオブジェクトにすること。キーはこの順番にする。',
     'Every setting in defaults must be true or false.':
       'defaults の設定はどれも true か false にすること。',
     'Every setting in user must be true or false.':
