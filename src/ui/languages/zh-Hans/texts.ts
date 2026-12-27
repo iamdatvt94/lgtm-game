@@ -15,6 +15,8 @@ export const texts: Texts = {
   language: {
     label: '语言',
     failed: (name) => `“${name}”没加载出来。不影响继续玩，稍后再试吧。`,
+    isNew: '中文翻译刚上线。',
+    suggest: '帮忙改进译文',
   },
   intro: {
     title: '人类代码审查员，就剩你一个了。',
