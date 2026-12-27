@@ -21,9 +21,14 @@ export interface Piece {
   after: string;
 }
 
-/** As `visible` writes the characters that it replaces. */
-const escape = (char: string): string =>
-  char.replace(/[^]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`);
+/**
+ * As `visible` writes the characters that it replaces, but shorter for a character of two units:
+ * `\u{10000}`. The longest code then fits the narrowest lane with a mark on both sides.
+ */
+function escape(char: string): string {
+  const code = char.codePointAt(0)!.toString(16);
+  return char.length > 1 ? `\\u{${code}}` : `\\u${code.padStart(4, '0')}`;
+}
 
 /** `visible`, and where two texts differ, a code for each character that may look like another one. */
 function displayed(char: string, atDifference: boolean): string {
@@ -32,7 +37,7 @@ function displayed(char: string, atDifference: boolean): string {
     if (/[\p{Z}\u200d]/u.test(char) || (char > '\u017f' && !PICTURE.test(char)))
       return escape(char);
   }
-  return visible(char);
+  return visible(char) === char ? char : escape(char);
 }
 
 function charWidth(char: string): number {
@@ -94,9 +99,7 @@ export function fitPair(a: string, b: string, max = Infinity): [Piece, Piece] {
   }
 
   const cut = (text: string[]): Piece => {
-    // A long code leaves no room for a mark on both sides, and the one after it says more.
-    const hasRoom = charWidth(text[start] ?? '') + 2 * NARROW <= max;
-    const lead = from > 0 && hasRoom ? MORE : '';
+    const lead = from > 0 ? MORE : '';
     let to = text.length;
     let used = lead ? NARROW : 0;
     if (used + width(text.slice(from)) > max) {
