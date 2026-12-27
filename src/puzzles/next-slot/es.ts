@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Encontrar la próxima franja de citas sin dividir',
-  spec: `Devuelve el inicio de la primera franja de citas que empieza a una hora dada o después. Las horas son minutos desde la medianoche.
+  spec: `Devuelve el inicio de la primera franja de citas que empieza a la hora dada o después. Las horas son minutos desde la medianoche.
 
 - slot es la duración de una franja en minutos. Las franjas empiezan en 0 y en cada múltiplo de slot: 0, slot, 2 * slot, etc.
 - Si minute es el inicio de una franja, el resultado es el propio minute.

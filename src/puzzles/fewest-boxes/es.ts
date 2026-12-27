@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Llenar cajas sin la tabla de consulta',
-  spec: `Devuelve el menor número de cajas con el que se guarda exactamente la cantidad de artículos indicada.
+  spec: `Devuelve el menor número de cajas que hace falta para guardar exactamente la cantidad de artículos indicada.
 
 - Todas las cajas deben quedar completamente llenas. Cada tamaño se puede usar cualquier número de veces.
 - Si ninguna combinación de cajas llenas suma exactamente esa cantidad de artículos, el resultado es -1.

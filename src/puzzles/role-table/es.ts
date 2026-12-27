@@ -10,7 +10,7 @@ export default {
 - No se permite nada más. Un rol o una acción que no aparece arriba recibe false.
 - role y action son strings de 1 a 20 caracteres. Cada carácter es una letra minúscula de la a a la z, sin ñ ni acentos, o un guion bajo.`,
   message:
-    'El switch ganaba un case nuevo cada vez que producto se inventaba un rol. Ahora las reglas son una sola tabla que se lee como la spec, y el próximo rol será un cambio de una línea.',
+    'El switch ganaba un case nuevo cada vez que el equipo de producto se inventaba un rol. Ahora las reglas son una sola tabla que se lee como la spec, y el próximo rol será un cambio de una línea.',
   explanation:
     'Un objeto normal no es una tabla vacía: hereda de Object.prototype propiedades como constructor. Al buscar un nombre así aparece el valor heredado, que es truthy, y la comprobación devuelve true para una acción que no se le dio a ningún rol. El switch solo coincidía con los nombres escritos en él.',
   incident:

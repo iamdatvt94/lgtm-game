@@ -11,7 +11,7 @@ export default {
   message:
     'El bucle que copiaba fila por fila ahora es un solo slice. A slice no le importa que una página se pase del final, así que Math.min también se fue. Las nueve líneas ahora son dos, y ya estoy trabajando en la segunda.',
   explanation:
-    'La página que se devuelve siempre es correcta, pero sort() ordena la propia lista: cambia el orden del scores que recibió la función, y la spec dice que scores no se debe modificar. El código viejo ordenaba una copia. slice solo copia la página, cuando la lista original ya está reordenada.',
+    'La página que se devuelve siempre es correcta, pero sort() ordena la propia lista: cambia el orden de scores, la lista que recibió la función, y la spec dice que scores no se debe modificar. El código viejo ordenaba una copia. slice solo copia la página, cuando la lista original ya está reordenada.',
   incident:
     'La clasificación ordena las puntuaciones pero no los nombres; el primero que se registró ya es campeón',
   refusals: {
