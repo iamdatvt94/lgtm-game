@@ -6,31 +6,58 @@ import { recordDecisions, type GetStorage } from './logStorage';
 import { isLastReview, type Result, type Shift } from './shift';
 
 const KEY = 'lgtm.daily';
+/** A save from the future that a real shift replaced. It waits here until its number is real. */
+export const KEPT_KEY = `${KEY}.kept`;
 const VERSION = 1;
+
+/** Only the kept save is ever removed, so a storage without `removeItem` still saves the shift. */
+type DailyStorage = () => ReturnType<GetStorage> & Partial<Pick<Storage, 'removeItem'>>;
 
 /**
  * Saves `shift` unless another tab already saved a later shift or more progress. Its decisions go
- * to the log first, and so do those of the save it may replace, because `loadDaily` logs them.
+ * to the log first, and so do those of the save it may replace, because reading a save logs them.
  *
  * `today` is the number of today's shift. With it, a shift from the future is treated as absent: it
- * is not saved, and a save that holds one is replaced like no save at all. That save is not erased
- * and not copied aside: it stays until a real shift takes its place, and the log has its decisions
- * by then. Without `today` this rule is off, so the page must pass it to get over a wrong clock.
+ * is not saved, and a save that holds one is replaced like no save at all. That save is first kept
+ * under `KEPT_KEY`, unchanged, so a clock that is wrong now cannot cost a real shift. One save is
+ * kept: of two, the one that is ahead. Once the kept save is no longer from the future, it becomes
+ * the save again if it is ahead of the save and of `shift`, and the key is removed either way.
+ * Without `today` all of this is off, and the kept save is not read.
  */
 export function saveDaily(
   shift: Shift,
   puzzles: readonly Puzzle[],
-  storage: GetStorage = () => localStorage,
+  storage: DailyStorage = () => localStorage,
   today?: number,
 ): void {
-  const saved = loadDaily(puzzles, storage);
+  const [text, saved] = read(KEY, puzzles, storage);
+  // The kept shift was decided before `shift`, so it is also logged before it.
+  const [keptText, kept] = today === undefined ? [null, null] : read(KEPT_KEY, puzzles, storage);
   recordDecisions(shift, storage);
   const absent = (daily: Shift) => today !== undefined && isFromFuture(daily, today);
   if (absent(shift)) return;
-  if (saved && !absent(saved) && !isAhead(shift, saved)) return;
   const queue = shift.queue.map(({ id }) => id);
   try {
-    storage().setItem(KEY, JSON.stringify({ ...shift, version: VERSION, queue }));
+    const store = storage();
+    if (saved && absent(saved)) {
+      if (!kept || isAhead(saved, kept)) {
+        // The copy is written and read back before the save is replaced. If that fails, it stays.
+        store.setItem(KEPT_KEY, text!);
+        if (store.getItem(KEPT_KEY) !== text) return;
+      }
+    } else if (kept && !absent(kept)) {
+      if ((!saved || isAhead(kept, saved)) && !isAhead(shift, kept)) {
+        // Another tab may have saved since the read. Then nothing is done: the next save decides.
+        if (store.getItem(KEY) !== text) return;
+        // The save is written before the key is removed, so the shift is always under a key.
+        store.setItem(KEY, keptText!);
+        store.removeItem?.(KEPT_KEY);
+        return;
+      }
+      store.removeItem?.(KEPT_KEY);
+    }
+    if (saved && !absent(saved) && !isAhead(shift, saved)) return;
+    store.setItem(KEY, JSON.stringify({ ...shift, version: VERSION, queue }));
   } catch {
     // Blocked or full storage only costs the player their progress on reload.
   }
@@ -44,14 +71,25 @@ export function loadDaily(
   puzzles: readonly Puzzle[],
   storage: GetStorage = () => localStorage,
 ): Shift | null {
-  let saved: Shift | null;
+  return read(KEY, puzzles, storage)[1];
+}
+
+/** The text under `key` and the shift it holds, if it can be trusted. The shift is logged. */
+function read(
+  key: string,
+  puzzles: readonly Puzzle[],
+  storage: GetStorage,
+): [string | null, Shift | null] {
+  let text: string | null = null;
+  let shift: Shift | null = null;
   try {
-    saved = parse(JSON.parse(storage().getItem(KEY) ?? 'null'), puzzles);
+    text = storage().getItem(key);
+    shift = parse(JSON.parse(text ?? 'null'), puzzles);
   } catch {
-    return null;
+    // Storage that cannot be read and text that is not JSON both mean that there is no shift.
   }
-  if (saved) recordDecisions(saved, storage);
-  return saved;
+  if (shift) recordDecisions(shift, storage);
+  return [text, shift];
 }
 
 function parse(data: unknown, puzzles: readonly Puzzle[]): Shift | null {
