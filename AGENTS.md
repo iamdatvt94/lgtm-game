@@ -24,7 +24,7 @@ LGTM is a static browser game. The player reviews pull requests and rejects one 
 | `src/world`    | The 3D company, drawn from facts it is given      | Three.js only                                       |
 | `src/drawings` | Pure helpers that describe pictures as plain data | Nothing from other folders                          |
 | `src/sound`    | Sound effects, made in the browser                | Nothing from other folders                          |
-| `src/ui`       | React components                                  | Everything, but `src/world` as below                |
+| `src/ui`       | Preact components                                 | Everything, but `src/world` as below                |
 
 Only `src/ui` may import `src/world`. It may import its types and `src/world/name.ts` statically, and the rest only with a dynamic import, because the 3D code loads after the game. A puzzle may also have a `drawing.ts`, which may import only `src/drawings`. `pnpm check:imports` checks these rules.
 

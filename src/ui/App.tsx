@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { currentDaily } from '../game/daily';
 import { loadLog, openLog } from '../game/logStorage';
 import { cleanName, isBlank, loadName, saveName } from '../game/name';
@@ -27,7 +27,8 @@ export function App() {
   // Practice has its own state, so it cannot overwrite the daily result.
   const [practice, dispatchPractice] = useReducer(reduce, INTRO);
 
-  useEffect(() => {
+  // Before the page shows it: `useEffect` waits for a frame, and a reload can come sooner.
+  useLayoutEffect(() => {
     if (daily.status !== 'intro') saveDaily(daily, puzzles, today());
     // The save can bring back a shift that waited for the clock. Only a shift that is ahead of this
     // one replaces it, so this ends, and a report stays when midnight has passed.
@@ -93,8 +94,9 @@ export function App() {
 
   const screen = screenOf(shift);
   const request = shift.status === 'intro' ? 0 : currentIndex(shift);
-  // A new request and the report start at the top, where the company is.
-  useEffect(() => {
+  // A new request and the report start at the top, where the company is. In the same frame as the
+  // focus, which scrolls too.
+  useLayoutEffect(() => {
     if (screen === 'review' || screen === 'end') scrollTo(0, 0);
   }, [screen, request]);
 

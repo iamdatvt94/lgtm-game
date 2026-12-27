@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { createJudge } from '../../engine/client';
 import type { Exhibit } from './exhibits';
 import { createLab, type Proof } from './lab';

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from 'preact/hooks';
 import type { Puzzle } from '../puzzles/types';
 import { Diff } from './Diff';
 import { useFocusOnMount } from './useFocusOnMount';

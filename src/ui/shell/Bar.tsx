@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentChildren } from 'preact';
 import { formatMoney } from '../../game/money';
 import { balance, currentIndex, type Shift } from '../../game/shift';
 import { describeVerdict } from '../verdicts';
@@ -10,7 +10,7 @@ interface Props {
   /** `null` before the shift starts. */
   shift: Shift | null;
   /** The sound switch goes here. */
-  children?: ReactNode;
+  children?: ComponentChildren;
 }
 
 /** Shapes first, colours second: outlined, raised with a pointer, ticked, and torn with a cross. */

@@ -727,7 +727,7 @@ function isPattern(zone) {
 }
 
 /**
- * `react` for `react/jsx-runtime`, `@playwright/test` for `@playwright/test/x`, and `node:*` for
+ * `preact` for `preact/jsx-runtime`, `@playwright/test` for `@playwright/test/x`, and `node:*` for
  * every module built into Node.
  * @param {string} specifier
  */

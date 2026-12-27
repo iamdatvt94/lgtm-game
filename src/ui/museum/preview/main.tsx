@@ -1,5 +1,5 @@
-import { StrictMode, useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { render } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { loadLog } from '../../../game/logStorage';
 import { puzzles } from '../../../puzzles';
 import * as lanes from '../../lanes';
@@ -48,8 +48,4 @@ function Page() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Page />
-  </StrictMode>,
-);
+render(<Page />, document.getElementById('root')!);

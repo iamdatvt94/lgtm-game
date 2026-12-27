@@ -1,4 +1,4 @@
-import type { Dispatch } from 'react';
+import type { Dispatch } from 'preact/hooks';
 import { formatChange } from '../../game/money';
 import { MISS } from '../../game/rules';
 import {

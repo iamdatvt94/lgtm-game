@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from 'preact/hooks';
 import { formatChange } from '../game/money';
 import { fitName } from '../game/name';
 import { BLOCKED, BROKEN, MISS, SHIFT_LENGTH, SHIPPED } from '../game/rules';
@@ -50,11 +50,13 @@ export function Intro({ company, onRename, onStart }: Props) {
         <input
           id="company"
           autoComplete="off"
-          spellCheck={false}
+          spellcheck={false}
           value={draft ?? company}
-          onChange={({ target }) => {
+          onInput={({ currentTarget: field }) => {
             // `maxLength` would cut an emoji in half.
-            const name = fitName(target.value);
+            const name = fitName(field.value);
+            // Preact leaves the field alone when the draft stays the same, so cut the text here too.
+            if (field.value !== name) field.value = name;
             setDraft(name);
             onRename(name);
           }}

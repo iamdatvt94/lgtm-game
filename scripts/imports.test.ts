@@ -20,8 +20,7 @@ const packages = [
   '@jitl/quickjs-wasmfile-release-sync',
   '@playwright/test',
   'fast-check',
-  'react',
-  'react-dom',
+  'preact',
   'three',
   'typescript',
   'vitest',
@@ -50,7 +49,7 @@ function problemsIn(tree: Record<string, string>, withRules = rules, links: stri
 
 /** A small project that follows every rule. It has each kind of import the rules allow. */
 const clean: Record<string, string> = {
-  'src/main.tsx': `import { createRoot } from 'react-dom/client';\nimport { App } from './ui/App';\nimport './ui/styles.css';\n`,
+  'src/main.tsx': `import { render } from 'preact';\nimport { App } from './ui/App';\nimport './ui/styles.css';\n`,
   'src/engine/types.ts': `export type Run = { puzzle: import('../puzzles/types').Puzzle };\nexport const KINDS = ['a'];\n`,
   'src/engine/quickjs.ts': `import variant from '@jitl/quickjs-wasmfile-release-sync';\nimport type { Puzzle } from '../puzzles/types';\nexport { variant };\nexport type P = Puzzle;\n`,
   'src/engine/client.ts': `export const worker = () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });\n`,
@@ -65,7 +64,7 @@ const clean: Record<string, string> = {
   'src/puzzles/test-support/native.ts': `import { runInContext } from 'node:vm';\nimport { variant } from '../../engine/quickjs';\n`,
   'src/game/queue.ts': `import { puzzles } from '../puzzles';\nimport type { Puzzle } from '../puzzles/types';\nimport type { Run } from '../engine/types';\n`,
   'src/game/queue.test.ts': `import { expect } from 'vitest';\nimport { variant } from '../engine/quickjs';\nimport { queue } from './queue';\n`,
-  'src/ui/App.tsx': `import { useState } from 'react';\nimport { puzzles } from '../puzzles';\nimport { queue } from '../game/queue';\nimport { worker } from '../engine/client';\nimport type { World } from '../world';\nimport { companyName } from '../world/name';\nimport { beep } from '../sound/beep';\nexport const loadWorld = () => import('../world');\nexport type W = typeof import('../world');\nexport const drawings = import.meta.glob('../puzzles/*/drawing.ts');\n`,
+  'src/ui/App.tsx': `import { useState } from 'preact/hooks';\nimport { puzzles } from '../puzzles';\nimport { queue } from '../game/queue';\nimport { worker } from '../engine/client';\nimport type { World } from '../world';\nimport { companyName } from '../world/name';\nimport { beep } from '../sound/beep';\nexport const loadWorld = () => import('../world');\nexport type W = typeof import('../world');\nexport const drawings = import.meta.glob('../puzzles/*/drawing.ts');\n`,
   'src/ui/styles.css': `body { margin: 0 }\n`,
   'src/world/index.ts': `import { Scene } from 'three';\nimport { OrbitControls } from 'three/addons/controls/OrbitControls.js';\nimport type { World } from './types';\nimport './preview/preview.css';\n`,
   'src/world/name.ts': `export const companyName = (seed: number) => String(seed);\n`,
@@ -118,9 +117,9 @@ describe('a project that follows the rules', () => {
 
 describe('src/engine', () => {
   it('may not use a package of the interface', () => {
-    expect(withFile('src/engine/sandbox.ts', `import { useState } from 'react';\n`)).toEqual([
-      'src/engine/sandbox.ts:1',
-    ]);
+    expect(withFile('src/engine/sandbox.ts', `import { useState } from 'preact/hooks';\n`)).toEqual(
+      ['src/engine/sandbox.ts:1'],
+    );
   });
 
   it('may not use a module built into Node, except in a test', () => {
@@ -183,7 +182,7 @@ describe('the drawing.ts of a puzzle', () => {
       `import { first } from './index';`,
       `import { first as again } from '.';`,
       `import type { Puzzle } from '../types';`,
-      `import { useState } from 'react';`,
+      `import { useState } from 'preact/hooks';`,
       `import { drawing as other } from '../second/drawing';`,
       `import { queue } from '../../game/queue';`,
     ].join('\n');
@@ -224,7 +223,7 @@ describe('the drawing.ts of a puzzle', () => {
 });
 
 describe('a test file', () => {
-  const leak = `import * as engine from '../../engine/client';\nimport { createElement } from 'react';\nexport const leak = [engine, createElement];\n`;
+  const leak = `import * as engine from '../../engine/client';\nimport { createElement } from 'preact';\nexport const leak = [engine, createElement];\n`;
 
   it('may not be imported by other code through its folder', () => {
     expect(
@@ -319,8 +318,8 @@ describe('src/game', () => {
     const code = [
       `import { App } from '../ui/App';`,
       `import type { World } from '../world/types';`,
-      `import { useState } from 'react';`,
-      `import type { FC } from 'react';`,
+      `import { useState } from 'preact/hooks';`,
+      `import type { FunctionComponent } from 'preact';`,
       `import { companyName } from '../world/name';`,
     ].join('\n');
     expect(withFile('src/game/money.ts', code)).toEqual([
@@ -436,8 +435,8 @@ describe('a name that is not a relative path', () => {
     `import { y } from '..\\\\world\\\\name';`,
     `import { z } from '.\\\\Intro';`,
     `import { v } from '#world';`,
-    `import { useState } from 'react';`,
-    `import { jsx } from 'react/jsx-runtime';`,
+    `import { useState } from 'preact/hooks';`,
+    `import { jsx } from 'preact/jsx-runtime';`,
     `import { readFileSync } from 'node:fs';`,
   ].join('\n');
 
@@ -584,7 +583,7 @@ describe('import.meta.glob', () => {
       `const h = import.meta.glob('./{a,b.tsx');`,
       `const i = import.meta.glob('./page{1..3}.tsx');`,
       `const j = import.meta.glob('@/ui/*.tsx');`,
-      `const k = import.meta.glob('react/*.js');`,
+      `const k = import.meta.glob('preact/*.js');`,
     ].join('\n');
     expect(withFile('src/ui/Company.tsx', code)).toEqual([
       'src/ui/Company.tsx:1',
@@ -605,7 +604,7 @@ describe('import.meta.glob', () => {
 describe('src/world', () => {
   it('may use only Three.js and its own files', () => {
     const code = [
-      `import { useState } from 'react';`,
+      `import { useState } from 'preact/hooks';`,
       `import type { Puzzle } from '../puzzles/types';`,
       `import { queue } from '../game/queue';`,
       `import { App } from '../ui/App';`,
@@ -760,7 +759,7 @@ describe('a file that no rule covers', () => {
   it('checks a folder inside src like any other, whatever its name', () => {
     expect(
       withFiles({
-        'src/engine/dist/evil.ts': `import { useState } from 'react';\nimport { App } from '../../ui/App';\n`,
+        'src/engine/dist/evil.ts': `import { useState } from 'preact/hooks';\nimport { App } from '../../ui/App';\n`,
         'src/engine/run.ts': `import './dist/evil';\n`,
         'src/coverage/new.ts': '',
       }),
@@ -790,7 +789,7 @@ describe('listing the files of a project', () => {
   it('skips the named folders at the top only, and reports links without following them', () => {
     for (const path of [
       'dist/assets/index.js',
-      'node_modules/react/index.js',
+      'node_modules/preact/index.js',
       'src/engine/dist/evil.ts',
       'src/coverage/new.ts',
       'src/ui/App.tsx',
@@ -836,7 +835,10 @@ describe('the rules file', () => {
   it('lets the longer path win when two zones cover a file', () => {
     const inner = { ...zone, paths: ['src/ui/lanes'], packages: [] };
     const withInner = { ...rules, zones: [...rules.zones, inner] };
-    const tree = { ...clean, 'src/ui/lanes/Lane.tsx': `import { useState } from 'react';\n` };
+    const tree = {
+      ...clean,
+      'src/ui/lanes/Lane.tsx': `import { useState } from 'preact/hooks';\n`,
+    };
     expect(problemsIn(tree, withInner)).toEqual(['src/ui/lanes/Lane.tsx:1']);
   });
 

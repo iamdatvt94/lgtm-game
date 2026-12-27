@@ -1,13 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-} from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { formatChange, formatMoney } from '../../game/money';
 import { BLOCKED, MAX_MISSES, MISS, SHIPPED } from '../../game/rules';
 import type { Action } from '../../game/shift';
@@ -84,7 +75,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
   useEffect(() => kit?.sandbox.prepare(puzzle), [kit, puzzle]);
 
   // The field is gone after the last miss, and the focus would go with it.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (left === 0) decision.current?.focus({ preventScroll: true });
   }, [left]);
 
@@ -114,7 +105,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [kit, tried.length]);
 
-  const run = async (event: FormEvent) => {
+  const run = async (event: Event) => {
     event.preventDefault();
     if (isLocked) return;
     send({ type: 'run' });
@@ -158,7 +149,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
   });
 
   const decide = (type: 'approve' | 'block') => (event: MouseEvent) => {
-    if (isLocked || !counts(event.nativeEvent) || kit?.isWholePress() === false) return;
+    if (isLocked || !counts(event) || kit?.isWholePress() === false) return;
     send({ type: 'decide' });
     desk.commit({ type, puzzleId: puzzle.id });
     if (type === 'block') return show('stamp');
@@ -169,10 +160,9 @@ export function Bench({ puzzle, tried, desk }: Props) {
     setTimeout(() => show(outcome), STAMP_MS);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+  const onKeyDown = (event: KeyboardEvent) => {
     const isField = event.target === field.current;
-    if (event.key !== 'Enter' || (isField && (event.shiftKey || event.nativeEvent.isComposing)))
-      return;
+    if (event.key !== 'Enter' || (isField && (event.shiftKey || event.isComposing))) return;
     // A held Enter would press the button again with every repeat.
     if (isField || event.repeat) event.preventDefault();
     if (isField && !event.repeat) field.current!.form!.requestSubmit();
@@ -224,13 +214,13 @@ export function Bench({ puzzle, tried, desk }: Props) {
                 ref={field}
                 rows={1}
                 value={input}
-                onChange={(event) => edit(event.target.value)}
+                onInput={(event) => edit(event.currentTarget.value)}
                 aria-describedby="types cost"
                 autoCapitalize="off"
                 autoComplete="off"
                 autoCorrect="off"
-                enterKeyHint="go"
-                spellCheck={false}
+                enterkeyhint="go"
+                spellcheck={false}
               />
               <span>)</span>
             </div>

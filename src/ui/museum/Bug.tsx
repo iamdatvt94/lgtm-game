@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState } from 'preact/hooks';
 import { visible } from '../../drawings';
 import { compare } from '../../game/comparison';
 import type { Exhibit } from './exhibits';

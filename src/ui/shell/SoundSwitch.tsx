@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'preact/hooks';
 import { sound } from '../../sound';
 
 /** Sound is off at every visit until the player asks for it. */

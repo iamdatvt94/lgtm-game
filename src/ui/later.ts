@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'preact/hooks';
 
 const PATIENCE_MS = 1_500;
 /** A file that has not come by now may never come. */

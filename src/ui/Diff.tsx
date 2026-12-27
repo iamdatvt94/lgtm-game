@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties } from 'preact';
 import type { DiffLine } from '../puzzles/types';
 
 const diffs = import.meta.glob<readonly DiffLine[]>('../puzzles/*/index.ts', {
@@ -27,7 +27,7 @@ export function Diff({ puzzleId }: { puzzleId: string }) {
 function Line({ kind, tokens }: DiffLine) {
   const [first = ''] = tokens;
   const indent = typeof first === 'string' ? first.length - first.trimStart().length : 0;
-  // React sets this through the CSSOM, which the Content-Security-Policy allows.
+  // Preact sets this through the CSSOM, which the Content-Security-Policy allows.
   const style = { '--indent': indent } as CSSProperties;
   const pieces = tokens.map((token, index) =>
     typeof token === 'string' ? (

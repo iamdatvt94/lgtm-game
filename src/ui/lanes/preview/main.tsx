@@ -1,5 +1,5 @@
-import { StrictMode, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import { render } from 'preact';
+import { useState } from 'preact/hooks';
 import { drawInput, parseArgs } from '../../../drawings';
 import { Lanes, Sketch, type LanesProps } from '..';
 import { SCENARIOS, type Scenario } from './scenarios';
@@ -45,7 +45,11 @@ function Card({ name, scenario, play }: { name: string; scenario: Scenario; play
             setShown({ ...result });
           }}
         >
-          <input aria-label="Input" value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <input
+            aria-label="Input"
+            value={typed}
+            onInput={(e) => setTyped(e.currentTarget.value)}
+          />
           <button type="submit">Run</button>
           <button type="button" onClick={() => events.push('approve')}>
             Approve
@@ -58,10 +62,11 @@ function Card({ name, scenario, play }: { name: string; scenario: Scenario; play
 
 const cards = Object.entries(SCENARIOS).filter(([name]) => !only || name === only);
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+render(
+  <>
     {cards.map(([name, scenario]) => (
       <Card key={name} name={name} scenario={scenario} play={query.has('play')} />
     ))}
-  </StrictMode>,
+  </>,
+  document.getElementById('root')!,
 );
