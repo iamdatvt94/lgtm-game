@@ -45,8 +45,8 @@ describe('fitPair', () => {
   );
   const width = fc.double({ min: 8, max: 60, noNaN: true });
 
-  it('never shows two different texts the same', () => {
-    fc.assert(
+  it('never shows two different texts the same', async () => {
+    await fc.assert(
       fc.property(text, text, text, width, (start, a, b, max) => {
         fc.pre(a !== b);
         const [one, two] = texts(start + a, start + b, max);
@@ -56,8 +56,8 @@ describe('fitPair', () => {
     );
   });
 
-  it('fits the width', () => {
-    fc.assert(
+  it('fits the width', async () => {
+    await fc.assert(
       fc.property(text, text, width, (a, b, max) => {
         for (const shown of texts(a, b, max))
           expect(textWidth(shown)).toBeLessThanOrEqual(max + 0.01);
