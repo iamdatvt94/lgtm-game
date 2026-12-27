@@ -37,9 +37,9 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // Puzzles change more often than the game, and docs/ARCHITECTURE.md gives them a budget.
-        // A drawing.ts belongs to the lanes, which load it later.
+        // A drawing.ts belongs to the lanes, and a translation to its language. Both load later.
         codeSplitting: {
-          groups: [{ name: 'puzzles', test: /[\\/]src[\\/]puzzles[\\/](?!.*[\\/]drawing\.ts$)/ }],
+          groups: [{ name: 'puzzles', test: /[\\/]src[\\/]puzzles[\\/]([^\\/]+[\\/])?index\.ts/ }],
         },
       },
     },

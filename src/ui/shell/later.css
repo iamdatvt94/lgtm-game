@@ -12,7 +12,7 @@
 }
 
 /* Before the shift there is no balance to push the switch to the right. */
-.bar > .sound:not(.funds + .sound) {
+.bar > .sound:not(.funds + .sound, .language + .sound) {
   margin-left: auto;
 }
 

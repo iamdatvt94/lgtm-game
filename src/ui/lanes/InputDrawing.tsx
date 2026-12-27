@@ -1,4 +1,5 @@
 import { drawInput, parseArgs, type Drawing } from '../../drawings';
+import { useTexts } from '../language';
 import { Sketch } from './Sketch';
 
 interface Props {
@@ -12,10 +13,10 @@ interface Props {
 
 /** What the player is typing, as a picture. Input that is empty or not complete is not a mistake. */
 export function InputDrawing({ input, names, drawing, isTyped = true }: Props) {
-  if (isTyped && !input.trim()) return <p>Your input is drawn here as you type.</p>;
+  const t = useTexts().lanes;
+  if (isTyped && !input.trim()) return <p>{t.empty}</p>;
   const args = parseArgs(input);
-  const sketch = args && drawInput(drawing, args, names);
-  if (!sketch)
-    return isTyped && <p>Still typing? This will be drawn once it is a complete value.</p>;
+  const sketch = args && drawInput(drawing, args, names, t);
+  if (!sketch) return isTyped && <p>{t.typing}</p>;
   return <Sketch sketch={sketch} />;
 }

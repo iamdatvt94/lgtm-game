@@ -168,3 +168,71 @@ a.sr:focus {
     stroke: Canvas;
   }
 }
+
+/* The language stands in the bar where there is room, and otherwise at the end of the page. */
+.language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-12);
+  color: var(--on-desk);
+}
+
+.bar .language:not(.funds + .language) {
+  margin-left: auto;
+}
+
+.bar .language span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.language p:empty {
+  display: none;
+}
+
+.language label {
+  color: inherit;
+}
+
+.language select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px var(--space-8);
+  border: 1.5px solid var(--quiet-on-desk);
+  border-radius: 0;
+  background: var(--desk);
+  color: var(--on-desk);
+  font: 600 var(--text-16) var(--display);
+}
+
+.foot {
+  display: none;
+}
+
+.foot :focus-visible {
+  outline-color: #fff;
+}
+
+@media (max-width: 1099.98px) {
+  /* The slips of a shift take the room. */
+  .bar:has(.slips) .language {
+    display: none;
+  }
+
+  .foot {
+    display: block;
+    padding: 0 var(--space-12) var(--space-24);
+  }
+
+  .foot:empty {
+    display: none;
+  }
+
+  .foot span {
+    margin-right: var(--space-8);
+  }
+}

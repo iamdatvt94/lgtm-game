@@ -1,7 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { visible } from '../../drawings';
 import { compare } from '../../game/comparison';
-import type { Exhibit } from './exhibits';
+import { textsOf, useLanguage, useTexts } from '../language';
+import { inWords } from '../results';
+import { storyOf, type Exhibit } from './exhibits';
 import type { Proof } from './lab';
 import type { Pictures } from './Museum';
 
@@ -20,7 +22,10 @@ interface Props {
  * the page in any form until the player asks for them.
  */
 export function Bug({ exhibit, proof, pictures, prove, onFocusLost }: Props) {
-  const { puzzle, how, story } = exhibit;
+  const { puzzle, how } = exhibit;
+  const language = useLanguage();
+  const { museum: t, bench } = language.texts;
+  const { title, words, lang } = textsOf(language, puzzle);
   const id = useId();
   const [isOpen, setOpen] = useState(false);
   const [status, setStatus] = useState<'' | 'running' | 'done' | 'failed'>('');
@@ -61,13 +66,15 @@ export function Bug({ exhibit, proof, pictures, prove, onFocusLost }: Props) {
           <pictures.Shield onBreak={() => {}}>
             <pictures.Lanes
               result={shown?.result ?? null}
-              drawing={shown && pictures.drawingOf?.(puzzle.id)}
+              drawing={shown && pictures.drawingOf?.(puzzle.id, words)}
             />
           </pictures.Shield>
         )}
       </div>
-      <h2 id={`${id}title`}>{puzzle.title}</h2>
-      <p>{story}</p>
+      <h2 id={`${id}title`} lang={lang}>
+        {title}
+      </h2>
+      <p>{storyOf(t, exhibit)}</p>
       <button
         type="button"
         className="link"
@@ -76,12 +83,12 @@ export function Bug({ exhibit, proof, pictures, prove, onFocusLost }: Props) {
         aria-disabled={status === 'running'}
         onClick={press}
       >
-        {shown ? 'Hide how it broke' : 'Show how it broke'}
+        {shown ? t.hide : t.show}
       </button>
       <p role="status" className={status === 'done' ? 'sr' : undefined}>
-        {status === 'running' && 'Running both versions…'}
-        {status === 'done' && 'The input and what it did follow the button.'}
-        {status === 'failed' && 'The sandbox broke, not the code. Try again.'}
+        {status === 'running' && bench.running}
+        {status === 'done' && t.shown}
+        {status === 'failed' && t.failedToRun}
       </p>
       {shown && <Label exhibit={exhibit} proof={shown} />}
     </li>
@@ -90,26 +97,29 @@ export function Bug({ exhibit, proof, pictures, prove, onFocusLost }: Props) {
 
 /** The card under the picture. It says in words all that the lanes show. */
 function Label({ exhibit: { puzzle, how }, proof }: { exhibit: Exhibit; proof: Proof }) {
+  const language = useLanguage();
+  const { museum, verdict: t } = language.texts;
+  const { explanation, lang } = textsOf(language, puzzle);
   const { input, expected, actual, mutation } = compare(proof.result);
   const whose = proof.isOwn
-    ? 'Your input'
+    ? museum.yourInput
     : how === 'caught'
-      ? 'An input that shows it'
-      : 'This input would have caught it';
+      ? museum.anInput
+      : t.wouldHaveCaught;
   return (
     <dl className="label">
       <Row name={whose} code={`${puzzle.fn}(${input})`} />
-      <Row name="Old code" code={expected} />
-      <Row name="New code" code={actual} />
+      <Row name={t.oldCode} code={expected} />
+      <Row name={t.newCode} code={actual} />
       {mutation && (
         <>
-          <Row name="Input after the old code" code={mutation.expected} />
-          <Row name="Input after the new code" code={mutation.actual} />
+          <Row name={t.inputAfterOld} code={mutation.expected} />
+          <Row name={t.inputAfterNew} code={mutation.actual} />
         </>
       )}
       <div className="why">
-        <dt>What was wrong</dt>
-        <dd>{puzzle.explanation}</dd>
+        <dt>{t.wasWrong}</dt>
+        <dd lang={lang}>{explanation}</dd>
       </div>
     </dl>
   );
@@ -120,7 +130,7 @@ const Row = ({ name, code }: { name: string; code: string }) => (
   <div>
     <dt>{name}</dt>
     <dd>
-      <code>{visible(code)}</code>
+      <code {...inWords(useTexts(), visible(code))} />
     </dd>
   </div>
 );

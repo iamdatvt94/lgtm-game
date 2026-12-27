@@ -7,7 +7,7 @@ export interface BenchState {
   /** How many runs have ended. A press that began before the end belongs to that run. */
   runs: number;
   /** The last run. What it found is a secret until `phase` is no longer `printing`. */
-  finding: Finding | { kind: 'failed'; note: string; reason: string } | null;
+  finding: Finding | { kind: 'failed' } | null;
   /** What earlier inputs did, by the text that the shift keeps of them. */
   known: Readonly<Record<string, Clue>>;
 }
@@ -44,7 +44,7 @@ export function reduceBench(state: BenchState, action: BenchAction): BenchState 
       if (!('result' in found)) return { ...state, phase: 'ready', runs, finding: found };
       const next: BenchState = { ...state, phase: 'printing', finding: found };
       if (found.kind === 'broken') return next;
-      const clue = { input: found.result.input, did: found.did };
+      const clue = { input: found.result.input, outcome: found.result.expected };
       return { ...next, known: { ...known, [found.comparison.input]: clue } };
     }
     case 'shown':

@@ -4,11 +4,12 @@ import { BLOCKED, MAX_MISSES, MISS, SHIPPED } from '../../game/rules';
 import type { Action } from '../../game/shift';
 import type { Puzzle } from '../../puzzles/types';
 import type { SoundName } from '../../sound';
+import { IN_ENGLISH, refusalIn, textsOf, useLanguage } from '../language';
 import { useSettled } from '../useSettled';
 import * as later from '../later';
-import { reduceBench, startOf, type BenchState } from './state';
-
-const triesLeft = (left: number) => `${left} ${left === 1 ? 'try' : 'tries'} left`;
+import type { Match } from './sandbox';
+import { reduceBench, startOf } from './state';
+import { costOf, spokenOf } from './words';
 
 /** What the bench asks of the page around it. */
 export interface Desk {
@@ -36,13 +37,11 @@ const SLOW_MS = 200;
 
 const PRICE = formatMoney(-MISS);
 
-const FAILED: BenchState['finding'] & {} = {
-  kind: 'failed',
-  note: 'The sandbox broke, not the code. No charge.',
-  reason: 'Run it again.',
-};
+const FAILED = { kind: 'failed' } as const;
 
 export function Bench({ puzzle, tried, desk }: Props) {
+  const language = useLanguage();
+  const t = language.texts.bench;
   const [state, send] = useReducer(reduceBench, puzzle.exampleInput, startOf);
   const { input, phase, runs, finding, known } = state;
   const [pictures, dropPictures] = later.pictures.use();
@@ -114,9 +113,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
     cue('press');
     const found = await later.kit
       .get()
-      .then(({ sandbox }) =>
-        sandbox.examine({ puzzle, input, tried: () => latest.current.tried, price: PRICE }),
-      )
+      .then(({ sandbox }) => sandbox.examine({ puzzle, input, tried: () => latest.current.tried }))
       .catch(() => FAILED);
     // Another tab has decided this request in the meantime.
     if (!latest.current.isHere) return;
@@ -188,12 +185,26 @@ export function Bench({ puzzle, tried, desk }: Props) {
   const isPrinting = phase === 'printing';
   const result = finding && 'result' in finding ? finding.result : null;
   const told = isPrinting ? null : finding;
-  const match = told && 'did' in told ? told : null;
-  let spoken = isSlow ? 'Running both versions…' : '';
-  if (match)
-    spoken = match.spoken + (match.kind === 'missed' && left ? ` ${triesLeft(left)}.` : '');
-  else if (told) spoken = `${told.note} ${'reason' in told ? told.reason : ''}`;
-  const drawing = pictures?.drawingOf(puzzle.id);
+  let match: Match | null = null;
+  let note = '';
+  /** Why, or what it cost. A sentence that has no translation is in English. */
+  let more: ReturnType<typeof refusalIn> | null = null;
+  if (told?.kind === 'refused') {
+    note = t.refused;
+    more = refusalIn(language, puzzle, told.reason);
+  } else if (told?.kind === 'failed') {
+    note = t.broken;
+    more = { text: t.again, lang: undefined };
+  } else if (told?.kind === 'broken') {
+    note = t.differ;
+  } else if (told) {
+    match = told;
+    note = `${t.match} ${costOf(t, told.kind, PRICE)}`;
+  }
+  const spoken = match
+    ? spokenOf(t, match.kind, PRICE, match.result.expected, left)
+    : note || (isSlow ? t.running : '');
+  const drawing = pictures?.drawingOf(puzzle.id, textsOf(language, puzzle).words);
   const classes = [
     'bench',
     result && 'ran',
@@ -207,19 +218,21 @@ export function Bench({ puzzle, tried, desk }: Props) {
     <section
       className={classes.filter(Boolean).join(' ')}
       ref={bench}
-      aria-label="Test bench"
+      aria-label={t.label}
       onKeyDown={onKeyDown}
     >
       {left > 0 && (
         <form onSubmit={run}>
           <div className="ask">
             <h2>
-              <label htmlFor="probe">Try to break it</label>
+              <label htmlFor="probe">{t.ask}</label>
             </h2>
-            <p id="types">{puzzle.params.map(({ name, type }) => `${name}: ${type}`).join(', ')}</p>
+            <p id="types" {...IN_ENGLISH}>
+              {puzzle.params.map(({ name, type }) => `${name}: ${type}`).join(', ')}
+            </p>
           </div>
           <div className="typed">
-            <div className="call">
+            <div className="call" {...IN_ENGLISH}>
               <span>{puzzle.fn}(</span>
               <textarea
                 id="probe"
@@ -247,15 +260,15 @@ export function Bench({ puzzle, tried, desk }: Props) {
           <button
             type="submit"
             className="run"
-            aria-label="Run"
+            aria-label={t.run}
             aria-describedby="cost"
             aria-disabled={isLocked}
           >
-            Run
+            {t.run}
             <small id="cost">
-              <span className="wide">A miss costs {PRICE}. </span>
-              <span className="narrow">Miss −{PRICE} </span>
-              {triesLeft(left)}
+              <span className="wide">{t.missCosts(PRICE)} </span>
+              <span className="narrow">{t.missCostsShort(PRICE)} </span>
+              {t.triesLeft(left)}
             </small>
           </button>
         </form>
@@ -278,10 +291,10 @@ export function Bench({ puzzle, tried, desk }: Props) {
         </div>
       )}
       <div className="note">
-        {isSlow && <p>Running both versions…</p>}
+        {isSlow && <p>{t.running}</p>}
         {told && (
           <p>
-            <b>{told.note}</b> {'reason' in told && told.reason}
+            <b>{note}</b> {more && <span lang={more.lang}>{more.text}</span>}
           </p>
         )}
         {match && kit && <kit.Full match={match} />}
@@ -296,30 +309,31 @@ export function Bench({ puzzle, tried, desk }: Props) {
       )}
       <div className="decide">
         <h2 ref={decision} tabIndex={-1} className={left > 0 ? 'sr' : undefined}>
-          {left > 0 ? 'Or decide now' : 'No tries left. Approve it or block it.'}
+          {left > 0 ? t.decide : t.spent}
         </h2>
         <button
           type="button"
           className="approve"
           onClick={decide('approve')}
-          aria-label="Approve"
+          aria-label={t.approve}
           aria-describedby="approve-pays"
           aria-disabled={isLocked}
         >
-          Approve <small id="approve-pays">{formatChange(SHIPPED)}, or an outage</small>
+          {t.approve} <small id="approve-pays">{t.approvePays(formatChange(SHIPPED))}</small>
         </button>
         <button
           type="button"
           onClick={decide('block')}
-          aria-label="Block, no proof"
+          aria-label={t.block}
           aria-describedby="block-costs"
           aria-disabled={isLocked}
         >
-          Block, no proof <small id="block-costs">{formatChange(BLOCKED)} either way</small>
+          {t.block} <small id="block-costs">{t.blockCosts(formatChange(BLOCKED))}</small>
         </button>
       </div>
       <p className="sr" role="status">
         {spoken}
+        {more && <span lang={more.lang}> {more.text}</span>}
       </p>
     </section>
   );

@@ -1,4 +1,4 @@
-import { TOO_SLOW, type JudgeRequest, type JudgeResult } from './types';
+import { REFUSALS, type JudgeRequest, type JudgeResult } from './types';
 import type { WorkerReply, WorkerRequest } from './worker';
 
 /**
@@ -68,7 +68,8 @@ export function createJudge(
       if ('running' in data) {
         watch(PATIENCE_MS[data.running], () => {
           pending.delete(data.id);
-          if (data.running === 'input') current.resolve({ kind: 'invalid', reason: TOO_SLOW });
+          if (data.running === 'input')
+            current.resolve({ kind: 'invalid', reason: REFUSALS.tooSlow });
           else current.reject(new Error('The sandbox stopped responding.'));
           replaceWorker();
         });

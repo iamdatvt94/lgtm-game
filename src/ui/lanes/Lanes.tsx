@@ -1,13 +1,15 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useMemo, useRef } from 'preact/hooks';
 import type { Drawing } from '../../drawings';
-import { timing, type Timing } from './layout';
+import { useTexts } from '../language';
+import type { Texts } from '../languages/types';
+import { gutter, timing, type Timing } from './layout';
 import { layItems, Mark } from './layItems';
 import { layText } from './layText';
 import { lanesOf } from './model';
 import type { Lanes as LanesPrint, LanesResult } from './model';
 import { SIDES, type Bend, type Content, type Side } from './parts';
-import { fit } from './text';
+import { fit, textWidth } from './text';
 import { usePrinting, type PrintingEvents } from './usePrinting';
 import { useSize } from './useSize';
 
@@ -33,6 +35,7 @@ export interface LanesProps extends PrintingEvents {
  */
 export function Lanes(props: LanesProps) {
   const { result, drawing, size = 'bench', play = false, skipIn, ...events } = props;
+  const t = useTexts().lanes;
   const paper = useRef<HTMLDivElement>(null);
   const { width, phone, short } = useSize(paper);
   const large = size === 'evidence';
@@ -40,7 +43,7 @@ export function Lanes(props: LanesProps) {
 
   const run = useMemo(() => {
     if (!result) return null;
-    const lanes = lanesOf(result, drawing);
+    const lanes = lanesOf(result, drawing, t);
     const count = lanes.kind === 'text' ? 1 : Math.max(lanes.old.length, lanes.new.length);
     return {
       of: result,
@@ -48,11 +51,13 @@ export function Lanes(props: LanesProps) {
       timing: timing(count, lanes.at),
       splits: lanes.at !== null,
     };
-  }, [result, drawing]);
-  const printing = usePrinting(paper, play ? run : null, `${width} ${lane}`, events, skipIn);
+  }, [result, drawing, t]);
+  // Another language draws the lanes again, as another size does. The print goes on where it was.
+  const layout = `${width} ${lane} ${t.oldCode}`;
+  const printing = usePrinting(paper, play ? run : null, layout, events, skipIn);
 
   const lanes = run?.lanes;
-  const content = lanes && width > 0 ? layOut(lanes, width, lane) : null;
+  const content = lanes && width > 0 ? layOut(lanes, width, lane, t) : null;
   const state = !run ? 'blank' : printing ? 'printing' : run.splits ? 'split' : 'match';
   return (
     <div
@@ -61,7 +66,7 @@ export function Lanes(props: LanesProps) {
       data-cut={content?.isCut || undefined}
     >
       <div className="lanes-paper" ref={paper} aria-hidden="true">
-        {width > 0 && <Copies {...{ run, content, width, lane }} isPrinting={printing} />}
+        {width > 0 && <Copies {...{ run, content, width, lane, t }} isPrinting={printing} />}
       </div>
       {large && lanes?.kind === 'marks' && (
         <div className="lanes-key" aria-hidden="true">
@@ -91,8 +96,8 @@ interface Run {
   timing: Timing;
 }
 
-const layOut = (lanes: LanesPrint, width: number, lane: number): Content =>
-  lanes.kind === 'text' ? layText(lanes, width, lane) : layItems(lanes, width, lane);
+const layOut = (lanes: LanesPrint, width: number, lane: number, t: Texts['lanes']): Content =>
+  lanes.kind === 'text' ? layText(lanes, width, lane) : layItems(lanes, width, lane, t);
 
 const HOLES = 16;
 const DASH = 8;
@@ -103,8 +108,9 @@ function Copies(props: {
   width: number;
   lane: number;
   isPrinting: boolean;
+  t: Texts['lanes'];
 }) {
-  const { run, content, width, lane, isPrinting } = props;
+  const { run, content, width, lane, isPrinting, t } = props;
   const gap = Math.round(lane * 0.62);
   // Whole numbers, so that the edges of the paper are sharp.
   const middle = Math.ceil(lane + gap / 2 + 2);
@@ -139,7 +145,9 @@ function Copies(props: {
   // Away from the holes, so that the text stands in the middle of the clear paper.
   const line = lane / 2 - (holes ? 3 : 0);
 
+  const room = gutter(width) - 12;
   const paper = (side: Side) => {
+    const name = side < 0 ? t.oldCode : t.newCode;
     const colour = side < 0 ? 'old' : 'new';
     const top = side < 0 ? -lane : 0;
     const joined = bend ? bend.to : width;
@@ -177,8 +185,8 @@ function Copies(props: {
             )}
           </>
         )}
-        <text className="name from" x={7} y={side * line + 4.5}>
-          {side < 0 ? 'Old code' : 'New code'}
+        <text className="name from" x={7} y={side * line + 4.5} {...squeezed(name, room, lane)}>
+          {name}
         </text>
       </g>
     );
@@ -214,6 +222,12 @@ function Copies(props: {
     </svg>
   );
 }
+
+/** The name of a lane stands before the values. In some languages it is long, and then narrower. */
+const squeezed = (name: string, room: number, lane: number) =>
+  textWidth(name) * (lane > 50 ? 12.6 : 11) > room
+    ? { textLength: room, lengthAdjust: 'spacingAndGlyphs' as const }
+    : {};
 
 /** The edge of the paper, and the straight line it left. */
 function curveOf({ from, to }: Bend, y: (x: number) => number, side: number): string {

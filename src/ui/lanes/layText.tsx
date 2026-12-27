@@ -29,9 +29,8 @@ export function layText({ old, new: now }: TextLanes, width: number, lane: numbe
 
   const lanes = [old, now];
   // "Input still" becomes "Still" when it would leave no room for the value.
-  const isTight = width < 300;
-  const leadOf = ({ lead = '' }: TextLane) =>
-    isTight ? lead.replace(/^Input (.)/, (_, first: string) => first.toUpperCase()) : lead;
+  const length = width < 300 ? 'short' : 'long';
+  const leadOf = ({ lead }: TextLane) => lead?.[length] ?? '';
   const indent = Math.max(...lanes.map(({ icon }) => (icon ? 9 + 17 * iconScale : 0)));
   const lead = Math.max(...lanes.map((one) => textWidth(leadOf(one))));
   const room = width - start - indent - 8;

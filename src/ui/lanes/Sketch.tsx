@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { Sketch as SketchData } from '../../drawings';
+import { useTexts } from '../language';
+import type { Texts } from '../languages/types';
 import { columns, gutter, type Columns } from './layout';
 import { fit, keepSpaces, textWidth } from './text';
 import { useSize } from './useSize';
@@ -14,10 +16,11 @@ export interface SketchProps {
 
 /** The input, drawn before Run. It shows only what the player typed and what the spec says. */
 export function Sketch({ sketch, size = 'bench' }: SketchProps) {
+  const t = useTexts().lanes;
   const paper = useRef<HTMLDivElement>(null);
   const { width, phone, docked, short } = useSize(paper);
   const compact = size === 'evidence' ? phone : docked || short;
-  const drawn = width > 0 && draw(sketch, width, compact);
+  const drawn = width > 0 && draw(sketch, width, compact, t);
   return (
     <div className="sketch" ref={paper} aria-hidden="true">
       {drawn && <svg viewBox={`0 0 ${width} ${drawn.height}`}>{drawn.picture}</svg>}
@@ -38,7 +41,7 @@ const EDGE = 10;
 const CODE = 14;
 const NAME = 11;
 
-function draw(sketch: SketchData, width: number, compact: boolean): Drawn {
+function draw(sketch: SketchData, width: number, compact: boolean, t: Texts['lanes']): Drawn {
   switch (sketch.kind) {
     case 'timeline':
       return timeline(sketch, width, compact);
@@ -51,7 +54,7 @@ function draw(sketch: SketchData, width: number, compact: boolean): Drawn {
     case 'units':
       return units(sketch, width, compact);
     case 'cells':
-      return cells(sketch, width);
+      return cells(sketch, width, t);
   }
 }
 
@@ -408,10 +411,9 @@ function units(sketch: Kind<'units'>, width: number, compact: boolean): Drawn {
 const ROW = 26;
 const MAX_CELL = 24;
 
-function cells({ rows }: Kind<'cells'>, width: number): Drawn {
+function cells({ rows }: Kind<'cells'>, width: number, t: Texts['lanes']): Drawn {
   const left = gutter(width);
   const right = width - EDGE;
-  const last = (count: number) => `and ${count} more`;
   return {
     height: rows.length * ROW + 8,
     picture: rows.map(({ name, items }, index) => {
@@ -420,7 +422,7 @@ function cells({ rows }: Kind<'cells'>, width: number): Drawn {
       let x = left;
       for (const [n, item] of items.entries()) {
         const rest = items.length - n;
-        const more = textWidth(last(rest)) * CODE + 6;
+        const more = textWidth(t.more(rest)) * CODE + 6;
         const room = right - x - 14 - (rest > 1 ? more : 0);
         const text = fit(item, Math.max(3, Math.min(MAX_CELL * 0.605, room / CODE)));
         const cell = textWidth(text) * CODE + 12;
@@ -428,7 +430,7 @@ function cells({ rows }: Kind<'cells'>, width: number): Drawn {
         if (n > 0 && (isCramped || x + cell + (rest > 1 ? more : 0) > right)) {
           shown.push(
             <text key="more" className="scale from" x={x + 3} y={y + 15.5}>
-              {keepSpaces(last(rest))}
+              {keepSpaces(t.more(rest))}
             </text>,
           );
           break;
@@ -452,7 +454,7 @@ function cells({ rows }: Kind<'cells'>, width: number): Drawn {
             shown
           ) : (
             <text className="scale from" x={left} y={y + 15.5}>
-              {keepSpaces('empty list')}
+              {keepSpaces(t.emptyList)}
             </text>
           )}
         </g>

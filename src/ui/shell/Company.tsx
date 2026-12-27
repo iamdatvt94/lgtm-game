@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DecisionLog } from '../../game/log';
 import { currentIndex, type GameState } from '../../game/shift';
+import { useTexts } from '../language';
 import { createDirector, type Scene } from './director';
 import { describe } from './describe';
 import { companyFacts, type Screen } from './facts';
@@ -129,7 +130,7 @@ export function Company({ screen, name, log, shift, daily, probes }: CompanyProp
     };
   }, [still]);
 
-  const { label, list } = describe(state, screen, shift === daily);
+  const { label, list } = describe(useTexts().company, state, screen, shift === daily);
   return (
     <>
       <div role="img" aria-label={label} className={drawn ? 'drawn' : undefined}>

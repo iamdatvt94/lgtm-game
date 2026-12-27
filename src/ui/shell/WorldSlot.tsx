@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { useTexts } from '../language';
 import type { CompanyProps } from './Company';
 
 type Company = typeof import('./Company').Company;
@@ -8,6 +9,7 @@ type Company = typeof import('./Company').Company;
  * company arrives in it, or when it never does.
  */
 export function WorldSlot(props: CompanyProps) {
+  const { label } = useTexts().company;
   const [Company, setCompany] = useState<Company | null>(null);
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export function WorldSlot(props: CompanyProps) {
   }, []);
 
   return (
-    <section className={`world at-${props.screen}`} aria-label="Your company">
+    <section className={`world at-${props.screen}`} aria-label={label}>
       {Company && <Company {...props} />}
     </section>
   );

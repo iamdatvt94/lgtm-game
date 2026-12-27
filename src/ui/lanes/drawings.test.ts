@@ -12,7 +12,7 @@ import { puzzles } from '../../puzzles';
 import { fuzzCases } from '../../puzzles/test-support/cases';
 import { outsideSpec } from '../../puzzles/test-support/outside-spec';
 import { drawingOf } from './drawingOf';
-import { describeResult, lanesOf, type LanesResult } from './model';
+import { lanesOf, type LanesResult } from './model';
 
 const SEED = 20_260_101;
 const files = Object.keys(import.meta.glob('../../puzzles/*/drawing.ts'));
@@ -93,14 +93,13 @@ describe('every drawing of a puzzle', () => {
         const drawing = drawingOf(id);
         const lanes = lanesOf(result, drawing);
         expect(lanes.at === null).toBe(result.kind === 'same');
-        // The lanes part where the results do, and the sentence for screen readers names it, too.
-        const spoken = describeResult(result, drawing);
+        // The lanes part where the results do.
         if (result.kind === 'different' && lanes.kind === 'marks') {
           const [old, now] = [result.expected, result.actual].map(
             (outcome) => parseArgs((outcome as { value: string }).value)![0] as boolean[],
           );
           expect(lanes.at).toBe(old!.findIndex((value, index) => value !== now![index]));
-          expect(spoken).toContain(`different from request ${lanes.at! + 1}`);
+          expect(lanes.each).toBe('request');
         }
         // The two versions of a print are what the sandbox said, never the other one.
         if (result.expected.type === 'return')

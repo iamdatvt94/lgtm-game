@@ -10,6 +10,19 @@ export interface Drawing {
   input?(...args: unknown[]): Sketch | null;
   /** Draws one returned value. Called once per lane: for the old code and for the new code. */
   output?(value: unknown): Print | null;
+  /**
+   * Every word of its own that the drawing can show, for the translations. `#` stands for a number.
+   * Names of parameters and units such as `s` are not words. A test finds one that is missing.
+   */
+  words?: readonly string[];
+}
+
+/** What a picture says when it has no value to show. English unless the page gives its own. */
+export interface Words {
+  throws(message: string): string;
+  neverFinishes: string;
+  /** The name of an argument that the function does not have. */
+  extra(number: number): string;
 }
 
 /** A picture of the input. `aside` is a short note beside it, such as "limit 3". */

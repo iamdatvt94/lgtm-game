@@ -1,12 +1,18 @@
 import { checkPrint, checkSketch } from './check';
 import { MAX_ITEMS, MAX_ROWS, bars, clip, token, visible } from './helpers';
 import { name, parseArgs, show } from './parse';
-import type { Drawing, Print, Sketch } from './types';
+import type { Drawing, Print, Sketch, Words } from './types';
 
 /** Above this, the cells of a printed list are too narrow to read. */
 const MAX_PRINTED = 12;
 /** The longest number that fits under a bar. */
 const MAX_LABEL = 9;
+
+const ENGLISH: Words = {
+  throws: (message) => `Throws ${message}`,
+  neverFinishes: 'Never finishes',
+  extra: (number) => `extra ${number}`,
+};
 
 /** What a call did, as the sandbox reports it. `value` is JavaScript source. */
 type Outcome =
@@ -29,11 +35,13 @@ export function drawInput(
   drawing: Drawing | undefined,
   args: readonly unknown[],
   names: readonly string[],
+  words = ENGLISH,
 ): Sketch | null {
   if (args.length === 0 || args.length > MAX_ROWS) return null;
   // The drawing gets a copy, or one that sorts in place would change the automatic picture.
   return (
-    attempt(() => checkSketch(drawing?.input?.(...structuredClone(args)))) ?? autoInput(args, names)
+    attempt(() => checkSketch(drawing?.input?.(...structuredClone(args)))) ??
+    autoInput(args, names, words)
   );
 }
 
@@ -46,9 +54,9 @@ export function drawInput(
  * - take the rows of text beside the lanes from the raw outcome, not from the print.
  * - compare `outcome.args` to find changed input. This function sees only what was returned.
  */
-export function drawOutput(drawing: Drawing | undefined, outcome: Outcome): Print {
-  if (outcome.type === 'throw') return token(`Throws ${outcome.message}`, 'problem');
-  if (outcome.type === 'timeout') return token('Never finishes', 'problem');
+export function drawOutput(drawing: Drawing | undefined, outcome: Outcome, words = ENGLISH): Print {
+  if (outcome.type === 'throw') return token(words.throws(outcome.message), 'problem');
+  if (outcome.type === 'timeout') return token(words.neverFinishes, 'problem');
   const parsed = parseArgs(outcome.value);
   if (parsed?.length !== 1) return token(outcome.value);
   const [value] = parsed;
@@ -60,8 +68,8 @@ export function drawOutput(drawing: Drawing | undefined, outcome: Outcome): Prin
     : token(outcome.value);
 }
 
-function autoInput(args: readonly unknown[], names: readonly string[]): Sketch {
-  const label = (index: number) => names[index] ?? `extra ${index + 1}`;
+function autoInput(args: readonly unknown[], names: readonly string[], words: Words): Sketch {
+  const label = (index: number) => names[index] ?? words.extra(index + 1);
   const [list, other] = args;
   if (
     args.length <= 2 &&

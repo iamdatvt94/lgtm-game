@@ -41,6 +41,24 @@ export interface Puzzle {
   incidentCost?: number;
 }
 
+/**
+ * A puzzle in another language: `src/puzzles/<id>/<language>.ts`, which exports it as `default`. The
+ * English text decides any argument, so both must settle the same inputs. Code, names of functions,
+ * parameters and agents, inputs and results stay as they are.
+ */
+export interface PuzzleTexts extends Pick<
+  Puzzle,
+  'title' | 'spec' | 'message' | 'explanation' | 'incident'
+> {
+  /**
+   * Every sentence that `accepts` can return, by its exact English text. `#` stands for any whole
+   * number without its sign, in the key and in the translation, in the same order.
+   */
+  refusals: Readonly<Record<string, string>>;
+  /** The `words` of the puzzle's drawing, if it has any, by their English text and with the same `#`. */
+  words?: Readonly<Record<string, string>>;
+}
+
 export type TokenKind = 'keyword' | 'string' | 'number' | 'comment';
 
 /** A piece of a line: plain code, or code with a colour. Never contains a line break. */

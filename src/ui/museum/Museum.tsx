@@ -2,7 +2,8 @@ import type { ComponentType } from 'preact';
 import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { Drawing } from '../../drawings';
 import type { LogEntry } from '../../game/log';
-import type { Puzzle } from '../../puzzles/types';
+import type { Puzzle, PuzzleTexts } from '../../puzzles/types';
+import { useTexts } from '../language';
 import type { LanesProps, Shield } from '../lanes';
 import { Bug } from './Bug';
 import { exhibitsOf } from './exhibits';
@@ -12,7 +13,7 @@ import { useProofs } from './useProofs';
 export interface Pictures {
   Lanes: ComponentType<LanesProps>;
   Shield: typeof Shield;
-  drawingOf?(puzzleId: string): Drawing | undefined;
+  drawingOf?(puzzleId: string, words?: PuzzleTexts['words']): Drawing | undefined;
 }
 
 export interface MuseumProps {
@@ -32,6 +33,7 @@ export interface MuseumProps {
 /** Every bug that the player caught or let through. */
 export function Museum(props: MuseumProps) {
   const { entries, puzzles, pictures, leaveLabel, onLeave, onStart } = props;
+  const t = useTexts().museum;
   const heading = useRef<HTMLHeadingElement>(null);
   // Not `useFocusOnMount`: one more file shared with the first screen makes the build put Preact in a
   // file of its own, which makes the first screen larger.
@@ -47,11 +49,11 @@ export function Museum(props: MuseumProps) {
       <header>
         <div>
           <h1 ref={heading} tabIndex={-1}>
-            Your bug museum
+            {t.title}
           </h1>
           <p>
-            {hung.length > 0 && `${caught} caught, ${hung.length - caught} escaped. `}
-            Kept in this browser only.
+            {hung.length > 0 && `${t.count(caught, hung.length - caught)} `}
+            {t.onlyHere}
           </p>
         </div>
         <button type="button" onClick={onLeave}>
@@ -76,11 +78,11 @@ export function Museum(props: MuseumProps) {
         </ul>
       ) : (
         <section className="bare">
-          <h2>Nothing on the walls yet</h2>
-          <p>Every bug you catch, or let through, is hung here with the input that exposed it.</p>
+          <h2>{t.empty}</h2>
+          <p>{t.emptyLead}</p>
           {onStart && (
             <button type="button" className="primary" onClick={onStart}>
-              Start a shift
+              {t.start}
             </button>
           )}
         </section>

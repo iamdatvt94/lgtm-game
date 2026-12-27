@@ -6,12 +6,9 @@ import { reduceBench, startOf, type BenchAction, type BenchState } from './state
 const ran = (kind: 'missed' | 'example' | 'tried' | 'broken'): Finding => {
   const expected = { type: 'return', value: '1', args: '[5]' } as const;
   const result = { kind: 'same', input: '5', expected } as const;
-  const shared = { note: '', result, comparison: compare(result) };
-  return kind === 'broken'
-    ? { kind, ...shared }
-    : { kind, spoken: '', did: ['returned', '1'], ...shared };
+  return { kind, result, comparison: compare(result) };
 };
-const refused: Finding = { kind: 'refused', note: 'No.', reason: 'Too long.' };
+const refused: Finding = { kind: 'refused', reason: 'Too long.' };
 const play = (...actions: BenchAction[]): BenchState => actions.reduce(reduceBench, startOf('5'));
 const run: BenchAction = { type: 'run' };
 const found = (finding: Finding): BenchAction => ({ type: 'found', finding });
@@ -71,7 +68,7 @@ describe('the bench', () => {
 
   test('remembers what an input did, and not that it broke the code', () => {
     expect(play(run, found(ran('missed'))).known).toEqual({
-      '5': { input: '5', did: ['returned', '1'] },
+      '5': { input: '5', outcome: { type: 'return', value: '1', args: '[5]' } },
     });
     expect(play(run, found(ran('broken'))).known).toEqual({});
   });
