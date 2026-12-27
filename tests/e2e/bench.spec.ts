@@ -338,7 +338,13 @@ test('a double click on Approve during the print of a free result decides nothin
   await probe(page, (await onDesk(page)).exampleInput);
   await printing(page);
   const box = (await button(page, 'Approve').boundingBox())!;
-  await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  // The first click skips the rest of the print, so the second one comes after it.
+  await page.waitForSelector('.lanes[data-state=match]');
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
   await page.waitForTimeout(800);
   await expect(verdict(page)).toHaveCount(0);
   await expectBalance(page, 250_000);
