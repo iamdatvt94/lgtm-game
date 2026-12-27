@@ -37,6 +37,13 @@
   }
 }
 
+/* A phone on its side, or a page zoomed to 200%: the words come first. */
+@media (max-height: 480px) {
+  :is(.at-intro, .at-outage, .at-end) {
+    height: 130px;
+  }
+}
+
 @media (min-width: 1100px) and (max-height: 760px) {
   .at-review {
     height: 52px;

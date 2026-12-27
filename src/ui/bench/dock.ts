@@ -6,8 +6,11 @@
 export function dock(bench: HTMLElement, setTyping: (isTyping: boolean) => void): () => void {
   const { style } = document.documentElement;
   const view = visualViewport;
-  /** Whether the middle of what a zoomed screen shows is on the dock. */
-  const isSeen = () => view!.offsetTop + view!.height / 2 > bench.getBoundingClientRect().top;
+  /** Whether the last touch began on the dock. Whoever zooms or presses there wants to see it. */
+  let isTouched = false;
+  const onTouch = ({ target }: TouchEvent) => {
+    isTouched = bench.contains(target as Node);
+  };
   const measure = () => {
     style.setProperty('--dock', `${bench.offsetHeight}px`);
     // With very large text a dock would hide the code. The screen, and not the window, because the
@@ -15,11 +18,12 @@ export function dock(bench: HTMLElement, setTyping: (isTyping: boolean) => void)
     const zoom = view?.scale ?? 1;
     const isRoomy =
       screen.height / zoom > 30 * parseFloat(getComputedStyle(document.body).fontSize);
-    // Whoever zooms in on the dock wants to see the dock, so it stays until they look at the code.
+    // A dock in use stays. A button that was pressed with a finger keeps the focus, but only the focus
+    // of the keyboard, or in the field, is `:focus-visible`.
     const isInUse =
       zoom > 1 &&
       bench.dataset.dock === 'true' &&
-      (bench.contains(document.activeElement) || isSeen());
+      (isTouched || bench.querySelector(':focus-visible') !== null);
     bench.dataset.dock = String(isRoomy || isInUse);
   };
   const follow = () => {
@@ -40,10 +44,12 @@ export function dock(bench: HTMLElement, setTyping: (isTyping: boolean) => void)
   };
   const observer = new ResizeObserver(measure);
   observer.observe(bench);
+  addEventListener('touchstart', onTouch, { passive: true });
   view?.addEventListener('resize', onView);
   view?.addEventListener('scroll', onView);
   return () => {
     observer.disconnect();
+    removeEventListener('touchstart', onTouch);
     view?.removeEventListener('resize', onView);
     view?.removeEventListener('scroll', onView);
     style.removeProperty('--dock');

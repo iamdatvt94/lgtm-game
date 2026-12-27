@@ -284,7 +284,7 @@ test('practice does not touch the company, nor repeat its old news', async ({ pa
     await nextButton(page).click();
   }
   await button(page, 'Approve').click();
-  await expect(page.getByText('You approved a bug.')).toBeVisible();
+  await expect(page.getByText('Major outage')).toBeVisible();
   await unchanged();
 });
 

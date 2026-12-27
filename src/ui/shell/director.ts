@@ -26,7 +26,8 @@ const isDecided = (screen: Screen) =>
  *
  * - The canvas changes height together with the decision that explains it, after the hold. The world
  *   chooses the floor of a low strip when the height changes, so it must know the decision by then.
- * - An event replaces the one before it, so nothing follows a decision until that has played out.
+ * - An event replaces the one before it, so nothing follows a decision until that has played out, or
+ *   until its screen is gone: an outage beside the next request would look like the fault of that one.
  * - With reduced motion nothing plays, so there is nothing to wait for.
  * - If the world throws, `onFail` hears about it and the page does not.
  * - Whatever cannot be told as an event, such as decisions from another tab, is shown at once.
@@ -74,6 +75,7 @@ export function createDirector(
       free = performance.now() + (still ? 0 : ACT);
       shown = { ...before, state: { ...state, ended: false } };
     }
+    if (!isDecided(screen)) free = 0;
     const wait = free - performance.now();
     if (wait > 0) {
       queue = window.setTimeout(play, wait);

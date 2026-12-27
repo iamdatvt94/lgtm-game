@@ -1,0 +1,137 @@
+/* The dark machine once more, wide, with the split as its hero. The outage uses it for its evidence. */
+
+.proof {
+  display: grid;
+  gap: var(--space-24);
+  max-width: 73.75rem;
+  margin: 0 auto;
+}
+
+.hero {
+  min-width: 0;
+  padding: var(--space-16) var(--space-24) var(--space-24);
+  border: 1px solid var(--machine-line);
+  border-radius: var(--radius-machine);
+  background: var(--machine);
+  color: var(--on-desk);
+}
+
+.hero :focus-visible {
+  outline-color: #fff;
+}
+
+.hero > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-16);
+  margin-bottom: var(--space-16);
+}
+
+.hero h1 {
+  /* The stamp goes under it only when there is no room at all. */
+  flex: 1 1 10rem;
+  font-size: var(--text-28);
+}
+
+.hero .stamp {
+  flex: none;
+  background: var(--paper);
+}
+
+/* The lanes hang under the paper with the input, as they do on the bench. */
+.drawn-proof {
+  padding-top: var(--space-8);
+  background: var(--paper);
+}
+
+.drawn-proof:empty {
+  display: none;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-16) var(--space-32);
+  margin-top: var(--space-12);
+}
+
+.facts dl {
+  display: grid;
+  flex: 1 1 24rem;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.facts dl > div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.facts dt {
+  color: var(--quiet-on-desk);
+  font-family: var(--display);
+}
+
+/* An empty line until the sandbox has answered, so that nothing moves then. */
+.facts code:empty::before {
+  content: '\a0';
+}
+
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12) var(--space-24);
+  margin-left: auto;
+}
+
+.lesson {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.lesson .sheet {
+  gap: var(--space-8);
+  align-self: start;
+  box-shadow: none;
+}
+
+@media (min-width: 1100px) {
+  .lesson {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+
+@media (max-width: 1099.98px) {
+  .facts > :is(dl, div) {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 699.98px) {
+  /* Edge to edge, so that the lanes get the whole width. */
+  .hero {
+    margin-inline: calc(-1 * var(--space-12));
+    padding: var(--space-12);
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .hero h1 {
+    font-size: var(--text-20);
+  }
+
+  .hero .stamp {
+    font-size: min(var(--text-20), 7vw);
+  }
+
+  .facts .change {
+    flex: 1 0 100%;
+  }
+}

@@ -100,6 +100,34 @@ test('closes when another tab starts the shift, and stays closed', async ({ page
   await expect(button(page, 'Copy result')).toBeVisible();
 });
 
+test('practice does not open the museum while another tab plays the next shift', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(150_000);
+  await context.clock.install({ time: '2027-01-05T23:50:00Z' });
+  await startShift(page);
+  await finishShift(page);
+  await button(page, 'Practice in random order').click();
+  await finishShift(page);
+  await button(page, VISIT).click();
+  await expectMuseum(page);
+
+  await context.clock.setSystemTime('2027-01-06T00:10:00Z');
+  const other = await context.newPage();
+  await startShift(other);
+  // The open museum closes, and the report of the practice shift has no button to open it again.
+  await expect(button(page, 'Practice again')).toBeVisible();
+  await expect(title(page)).toBeFocused();
+  await expect(button(page, VISIT)).toHaveCount(0);
+  await expect(page.locator('.museum')).toHaveCount(0);
+
+  await finishShift(other);
+  await expect(button(other, VISIT)).toBeVisible();
+  await expect(button(page, VISIT)).toBeVisible();
+  await expect(page.locator('.museum')).toHaveCount(0);
+});
+
 test('leaving stops the sandbox of the museum', async ({ page }) => {
   await withBugs(page, 1);
   await page.goto('/');

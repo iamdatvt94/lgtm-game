@@ -132,13 +132,18 @@ a.sr:focus {
   }
 }
 
-/* The slip with the decision is far below the bar, and the money matters there. */
-@media (max-width: 699px) and (min-height: 481px) {
+/* The page is long where the bench is docked, and the money matters all the way down. */
+@media (max-width: 1099.98px) and (min-height: 481px) {
   .bar {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: 2;
     background: var(--desk);
+  }
+
+  /* The bar must not cover what has the focus. */
+  :root {
+    scroll-padding-top: 4.5rem;
   }
 }
 

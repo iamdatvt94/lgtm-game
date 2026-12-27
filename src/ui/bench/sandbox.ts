@@ -29,6 +29,12 @@ export interface Clue {
   did: [string, string];
 }
 
+/** A run that parts the lanes, with its result as text. */
+export interface Proof {
+  result: Extract<JudgeResult, { kind: 'different' }>;
+  comparison: Comparison;
+}
+
 interface Run {
   puzzle: Puzzle;
   input: string;
@@ -42,6 +48,8 @@ const codeOf = ({ fn, after, reference, accepts }: Puzzle) => ({ fn, after, refe
 
 export function createSandbox(judge: Judge = createJudge()) {
   const examples = new Map<Puzzle, Promise<string>>();
+  const proofs = new Map<string, Proof>();
+  const keyOf = ({ id }: Puzzle, input: string) => `${id} ${input}`;
   const run = (puzzle: Puzzle, input: string) => judge.judge({ ...codeOf(puzzle), input });
 
   /**
@@ -68,8 +76,10 @@ export function createSandbox(judge: Judge = createJudge()) {
       return { kind: 'refused', note, reason: result.reason };
     }
     const comparison = compare(result);
-    if (result.kind === 'different')
+    if (result.kind === 'different') {
+      proofs.set(keyOf(puzzle, comparison.input), { result, comparison });
       return { kind: 'broken', note: 'The copies differ.', result, comparison };
+    }
     // The judge writes input in one form, so other spaces or quotes do not hide a repeat.
     const isExample = (await exampleOf(puzzle)) === result.input;
     const isOld = tried().includes(comparison.input);
@@ -93,6 +103,18 @@ export function createSandbox(judge: Judge = createJudge()) {
         judge.dispose();
         throw error;
       }),
+
+    /** A proof that is known already. */
+    proofOf: (puzzle: Puzzle, input: string) => proofs.get(keyOf(puzzle, input)),
+
+    /** Runs an input that should part the lanes, and remembers it. `null` when it does not. */
+    prove: async (puzzle: Puzzle, input: string): Promise<Proof | null> => {
+      const result = await run(puzzle, input);
+      if (result.kind !== 'different') return null;
+      const proof = { result, comparison: compare(result) };
+      proofs.set(keyOf(puzzle, input), proof);
+      return proof;
+    },
 
     /** What an input from an earlier visit did. */
     recall: async (puzzle: Puzzle, input: string): Promise<Clue | null> => {

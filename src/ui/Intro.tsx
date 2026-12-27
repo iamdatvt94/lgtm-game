@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { formatChange } from '../game/money';
 import { fitName } from '../game/name';
@@ -8,10 +9,11 @@ interface Props {
   /** Gets whatever is in the field. Blank text gives the company its first name back. */
   onRename(name: string): void;
   onStart(): void;
-  onMuseum(): void;
+  /** Stands beside the button that starts the shift. */
+  children?: ComponentChildren;
 }
 
-export function Intro({ company, onRename, onStart, onMuseum }: Props) {
+export function Intro({ company, onRename, onStart, children }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
 
   return (
@@ -27,9 +29,7 @@ export function Intro({ company, onRename, onStart, onMuseum }: Props) {
             Start the shift
           </button>
           <p>No account.</p>
-          <button type="button" id="visit" className="visit" onClick={onMuseum}>
-            Visit your bug museum
-          </button>
+          {children}
         </div>
       </div>
       <aside className="sheet">

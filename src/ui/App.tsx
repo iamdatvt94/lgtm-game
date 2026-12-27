@@ -93,25 +93,31 @@ export function App() {
   const shift = practising ? shown.practice : shown.daily;
   const dispatch = practising ? dispatchPractice : dispatchDaily;
 
-  const isBetween = shift.status === 'intro' || shift.status === 'finished';
+  // Practice can be on the screen while another tab plays the daily shift, so both must allow it.
+  const canVisit = !isUnderway(shift) && !isUnderway(shown.daily);
   const [isVisiting, setVisiting] = useState(false);
   // Another tab can start the shift. The museum tells which requests had a bug, so it closes then.
   useLayoutEffect(() => {
-    if (!isBetween) setVisiting(false);
-  }, [isBetween]);
-  const visit = () => setVisiting(true);
+    if (!canVisit) setVisiting(false);
+  }, [canVisit]);
   const wasVisiting = useRef(false);
 
-  const screen = isVisiting && isBetween ? 'museum' : screenOf(shift);
+  const screen = isVisiting && canVisit ? 'museum' : screenOf(shift);
   const request = shift.status === 'intro' ? 0 : currentIndex(shift);
-  // A new request and the report start at the top, where the company is. In the same frame as the
-  // focus, which scrolls too.
+  // Every new screen starts at the top, where the company shows what a decision did. In the same frame
+  // as the focus, which scrolls too.
   useLayoutEffect(() => {
-    if (screen === 'review' || screen === 'end' || screen === 'museum') scrollTo(0, 0);
+    if (screen !== 'intro') scrollTo(0, 0);
     // Whoever leaves the museum is back at the button that opened it.
     if (wasVisiting.current) document.getElementById('visit')?.focus();
     wasVisiting.current = screen === 'museum';
   }, [screen, request]);
+
+  const visitButton = canVisit && (
+    <button type="button" id="visit" className="visit" onClick={() => setVisiting(true)}>
+      Visit your bug museum
+    </button>
+  );
 
   const company = chosenName ?? companyName(log.seed);
 
@@ -150,10 +156,13 @@ export function App() {
           onStart={shift.status === 'intro' ? startDaily : undefined}
         />
       ) : shift.status === 'intro' ? (
-        <Intro company={company} onRename={rename} onStart={startDaily} onMuseum={visit} />
+        <Intro company={company} onRename={rename} onStart={startDaily}>
+          {visitButton}
+        </Intro>
       ) : shift.status !== 'finished' ? (
         <ReviewDesk
           shift={shift}
+          company={company}
           results={results}
           dispatch={dispatch}
           commit={(action) => {
@@ -170,14 +179,17 @@ export function App() {
           poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
           onPractice={startPractice}
           onLeavePractice={() => dispatchPractice({ type: 'leave' })}
-          onMuseum={visit}
-        />
+        >
+          {visitButton}
+        </results.FinalReport>
       ) : (
         results === null && <PlainReport />
       )}
     </>
   );
 }
+
+const isUnderway = ({ status }: GameState) => status !== 'intro' && status !== 'finished';
 
 function screenOf(state: GameState): Screen {
   if (state.status === 'intro') return 'intro';

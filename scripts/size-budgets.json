@@ -38,13 +38,12 @@
       "name": "Interface, loaded afterwards",
       "target": 25,
       "limit": 25,
-      "note": "From docs/design/SPEC.md: the lanes, drawings, sound and outcomes. The museum has a group of its own. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. The museum shares the chunks `comparison` and `helpers` with these parts, which load them first. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
+      "note": "From docs/design/SPEC.md: the lanes, drawings and sound. The outcomes and the museum have groups of their own. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. The museum shares the chunks `comparison` and `helpers` with these parts, which load them first. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
       "files": [],
       "sources": [
         "src/ui/shell/Company.tsx",
         "src/ui/bench/kit.ts",
         "src/ui/lanes/",
-        "src/ui/outcomes/",
         "src/drawings/",
         "src/sound/",
         "src/puzzles/*/drawing.ts"
@@ -59,6 +58,16 @@
       "note": "Measured 3.02 kB when App got the museum. Only a player who opens the museum loads it, so it is not part of what follows every first screen. The group is under its target, so the limit is the target.",
       "files": [],
       "sources": ["src/ui/museum/"],
+      "chunks": []
+    },
+    {
+      "id": "outcomes",
+      "name": "Outcomes, loaded afterwards",
+      "target": 6,
+      "limit": 6,
+      "note": "Measured 4.93 kB when the proof, the outage, the receipt and the report got their own screens. Until then src/ui/outcomes, at 2.97 kB, counted for the group above. It has a limit of its own.",
+      "files": [],
+      "sources": ["src/ui/outcomes/"],
       "chunks": []
     },
     {

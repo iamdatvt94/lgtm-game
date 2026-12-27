@@ -4,7 +4,7 @@ const PATIENCE_MS = 300;
 export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Changes the screen, and lets the bench become the slip with the result where the browser can.
+ * Changes the screen, and lets the lanes of the bench become those of the proof where the browser can.
  * `after` runs when the change is on the page.
  */
 export function smoothly(change: () => void, after: () => void): void {
