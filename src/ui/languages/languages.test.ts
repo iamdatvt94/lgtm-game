@@ -10,7 +10,12 @@ import type { Puzzle, PuzzleTexts } from '../../puzzles/types';
 import { en } from './en';
 import { abouts, files } from './files';
 import { lookUp } from './lookUp';
-import { problemsOfPuzzle, problemsOfRefusals, problemsOfTexts } from './test-support/problems';
+import {
+  codeIn,
+  problemsOfPuzzle,
+  problemsOfRefusals,
+  problemsOfTexts,
+} from './test-support/problems';
 
 const drawings = import.meta.glob<Drawing>('../../puzzles/*/drawing.ts', {
   eager: true,
@@ -120,6 +125,31 @@ describe('the checks of a language', () => {
       `refusals, "${tooLong}" has no 2000.`,
       `refusals, "${tooDeep}" is empty.`,
       `refusals, "${tooLarge}" is still English.`,
+    ]);
+  });
+
+  test('let what somebody says be translated, but no value', () => {
+    const quoting = {
+      ...puzzle,
+      exampleInput: '"the cat sat", "at"',
+      explanation:
+        'Hal says "round it down". Not "", " ", "a,b", "10:30", "C++ and Rust", "at" or "the cat sat".',
+    };
+    expect(codeIn(quoting, quoting.explanation)).toEqual([
+      '""',
+      '" "',
+      '"a,b"',
+      '"10:30"',
+      '"C++ and Rust"',
+      '"at"',
+      '"the cat sat"',
+    ]);
+    const say = (explanation: string) =>
+      problemsOfPuzzle(quoting, { ...good, explanation }, reasons, ['# box']);
+    const values = '"", " ", "a,b", "10:30", "C++ and Rust", "at"';
+    expect(say(`Hal sagt "runde ab". Nicht ${values} oder "the cat sat".`)).toEqual([]);
+    expect(say(`Hal sagt "runde ab". Nicht ${values} oder "die Katze".`)).toEqual([
+      'explanation has no "the cat sat".',
     ]);
   });
 
