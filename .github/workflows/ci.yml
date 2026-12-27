@@ -104,8 +104,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The projects in playwright.config.ts. The job e2e below stands for all of them.
-        part: [game, company]
+        # The projects in playwright.config.ts, the larger one in two halves. The job e2e below stands
+        # for all of them.
+        include:
+          - { part: game-1, tests: --project game --shard 1/2 }
+          - { part: game-2, tests: --project game --shard 2/2 }
+          - { part: company, tests: --project company }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -118,7 +122,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e --project ${{ matrix.part }}
+      - run: pnpm test:e2e ${{ matrix.tests }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

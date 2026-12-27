@@ -17,7 +17,7 @@ export default defineConfig({
     baseURL: url,
     trace: 'retain-on-failure',
   },
-  // CI runs the two at the same time. A new file belongs to `game` by itself.
+  // CI runs them in jobs of their own. A new file belongs to `game` by itself.
   projects: [
     { name: 'game', testIgnore: 'company.spec.ts' },
     { name: 'company', testMatch: 'company.spec.ts' },

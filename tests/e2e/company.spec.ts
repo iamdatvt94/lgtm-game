@@ -57,6 +57,8 @@ test('the game can be played before the 3D code arrives', async ({ page }) => {
   await startShift(page);
   await decideCorrectly(page);
   await asCutOut(page);
+  // Playwright sometimes scrolls to reach the button Run, and nothing is drawn out of view.
+  await page.evaluate(() => scrollTo(0, 0));
   release();
   await in3D(page);
   await expect(facts(page)).toHaveCount(2);
