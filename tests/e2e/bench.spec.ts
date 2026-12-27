@@ -4,12 +4,15 @@ import {
   button,
   expectBalance,
   missesFor,
+  now,
   onDesk,
+  pressLate,
   probe,
   startShift,
   test,
   title,
   verdict,
+  withoutWebGL,
 } from './helpers';
 
 const lanes = (page: Page) => page.locator('.lanes');
@@ -17,6 +20,9 @@ const field = (page: Page) => page.getByLabel('Try to break it');
 const status = (page: Page) => page.getByRole('status');
 const printing = (page: Page) => page.waitForSelector('.lanes[data-state=printing]');
 const savedShift = (page: Page) => page.evaluate(() => JSON.stringify({ ...localStorage }));
+
+// The bench is the same without 3D, and without a graphics card 3D takes the time of the bench.
+test.beforeEach(({ page }) => withoutWebGL(page));
 
 /** Everything on the page that could tell the result, for every frame until the print ends. */
 async function watch(page: Page) {
@@ -94,16 +100,43 @@ test('the result comes within a second and a half of the press', async ({ page }
 test('no press and no click of a screen reader decides during the print', async ({ page }) => {
   await startShift(page);
   const [miss] = await missesFor(await onDesk(page));
+  // From inside the page, so that the clicks cannot come after the print.
+  await page.evaluate(() => {
+    const watcher = new MutationObserver(() => {
+      if (!document.querySelector('.lanes[data-state=printing]')) return;
+      watcher.disconnect();
+      const buttons = document.querySelectorAll<HTMLButtonElement>('.bench button');
+      buttons.forEach((one) => one.click());
+      document.body.dataset.clicked = String(buttons.length);
+    });
+    watcher.observe(document.body, { subtree: true, attributeFilter: ['data-state'] });
+  });
   await probe(page, miss!);
-  await printing(page);
-  await button(page, 'Approve').dispatchEvent('click');
-  await button(page, 'Block, no proof').dispatchEvent('click');
-  await button(page, 'Run').dispatchEvent('click');
   await expectBalance(page, 248_000);
   await page.waitForTimeout(800);
   await expectBalance(page, 248_000);
   await expect(verdict(page)).toHaveCount(0);
+  await expect(page.locator('body')).toHaveAttribute('data-clicked', '3');
 });
+
+for (const input of ['click', 'Enter'] as const) {
+  test(`an early ${input} on Approve, made during the print, arrives late and decides nothing`, async ({
+    page,
+  }) => {
+    await startShift(page);
+    const puzzle = await onDesk(page);
+    // The example changes nothing on the bench, so only the print itself locks the buttons.
+    await probe(page, puzzle.exampleInput);
+    await printing(page);
+    const during = await now(page);
+    await expect(status(page)).toContainText('The copies match.');
+    await pressLate(page, button(page, 'Approve'), input, during);
+    await page.waitForTimeout(700);
+    await expect(verdict(page)).toHaveCount(0);
+    await button(page, 'Approve').click();
+    await expect(verdict(page)).toBeVisible();
+  });
+}
 
 test('a held Enter on Run runs once', async ({ page }) => {
   await startShift(page);

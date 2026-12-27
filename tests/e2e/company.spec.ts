@@ -11,6 +11,7 @@ import {
   startShift,
   test,
   title,
+  withoutWebGL,
 } from './helpers';
 
 // The CI runner has no graphics card, and Chrome no longer falls back to software by itself. The
@@ -33,14 +34,6 @@ const asCutOut = (page: Page) => expect(slot(page).locator('svg')).toBeVisible()
 const height = (page: Page) => slot(page).evaluate((node) => node.clientHeight);
 const barName = (page: Page) => page.locator('.company');
 const field = (page: Page) => page.getByLabel('Name your company');
-
-const withoutWebGL = (page: Page) =>
-  page.addInitScript(() => {
-    const { getContext } = HTMLCanvasElement.prototype;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
-      return kind.startsWith('webgl') ? null : getContext.call(this, kind);
-    } as typeof getContext;
-  });
 
 test('a visitor meets their company in 3D and starts with one press', async ({ page }) => {
   await page.goto('/');
