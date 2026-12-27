@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type CDPSession, type Locator, type Page } from '@playwright/test';
 import {
   advanceTo,
   button,
@@ -334,6 +334,22 @@ test('a kit file that never answers ends in a free run, and may still come', asy
   });
   await expectBalance(page, 250_000);
 
+  // The next run does not wait again.
+  await expect(button(page, 'Run')).toBeEnabled();
+  const spoken = await page.evaluate(async () => {
+    const status = document.querySelector('[role=status]')!;
+    const said: string[] = [];
+    const observer = new MutationObserver(() => said.push(status.textContent!));
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+    document.querySelector<HTMLElement>('.run')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    return said.filter(Boolean);
+  });
+  expect(spoken).toEqual([
+    'Running both versions…',
+    expect.stringContaining('The sandbox broke, not the code.'),
+  ]);
+
   // The file comes now. The run that ended stays ended.
   release();
   await expect(button(page, 'Sound off')).toBeVisible();
@@ -458,6 +474,42 @@ test('the first Tab leads to a link that skips to the input', async ({ page }) =
   await expect(field(page)).toBeFocused();
 });
 
+test('the link that skips to the input can be seen without the kit', async ({ page, problems }) => {
+  await page.route('**/kit-*.js', (route) => route.abort());
+  await startShift(page);
+  const link = page.getByRole('link', { name: 'Skip to the test bench' });
+  await link.focus();
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await link.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  // The browser reports the file that did not come. Nothing else may go wrong.
+  expect(problems.splice(0).filter((problem) => !/ERR_FAILED/.test(problem))).toEqual([]);
+});
+
+test('Back undoes the jump of the link', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await startShift(page);
+  await page.getByRole('link', { name: 'Skip to the test bench' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(field(page)).toBeFocused();
+  await page.evaluate(() => scrollTo(0, 174));
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(title(page)).toBeVisible();
+});
+
+test('a result does not wait for a picture that never comes', async ({ page }) => {
+  // A busy graphics card can keep the browser from starting the movement for seconds.
+  await page.addInitScript(() => {
+    document.startViewTransition = ((change: () => Promise<void>) => ({
+      ready: new Promise(() => {}),
+      skipTransition: () => void change(),
+    })) as unknown as typeof document.startViewTransition;
+  });
+  await startShift(page);
+  await button(page, 'Approve').click();
+  await expect(verdict(page)).toBeVisible({ timeout: 2_000 });
+});
+
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 360, height: 740 },
@@ -502,6 +554,94 @@ test.describe('on a phone', () => {
       visualViewport!.dispatchEvent(new Event('resize'));
     });
     await expect(button(page, 'Approve')).toBeVisible();
+  });
+
+  test('a zoomed screen that shows the code is not covered by the dock', async ({ page }) => {
+    await startShift(page);
+    await expect(button(page, 'Sound off')).toBeVisible();
+    const place = () => dock(page).evaluate((node) => getComputedStyle(node).position);
+    const devtools = await page.context().newCDPSession(page);
+    const zoom = (pageScaleFactor: number) =>
+      devtools.send('Emulation.setPageScaleFactor', { pageScaleFactor });
+    expect(await place()).toBe('fixed');
+    await zoom(2);
+    await expect.poll(place).not.toBe('fixed');
+    await zoom(1);
+    await expect.poll(place).toBe('fixed');
+    // Whoever types keeps the field where it is.
+    await field(page).focus();
+    await zoom(2);
+    await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBe(2);
+    await page.waitForTimeout(300);
+    expect(await place()).toBe('fixed');
+  });
+
+  /**
+   * Touches the middle of `target` where the zoomed screen shows it. `tap` of Playwright waits in vain
+   * while the page is zoomed.
+   */
+  async function touch(
+    devtools: CDPSession,
+    target: Locator,
+    end: 'touchEnd' | 'touchCancel' = 'touchEnd',
+  ) {
+    const place = await target.evaluate((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      const { offsetLeft, offsetTop } = visualViewport!;
+      return { x: x + width / 2 - offsetLeft, y: y + height / 2 - offsetTop };
+    });
+    await devtools.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [place] });
+    await devtools.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
+  }
+  const zoomTo = async (page: Page, devtools: CDPSession, pageScaleFactor: number) => {
+    await devtools.send('Emulation.setPageScaleFactor', { pageScaleFactor });
+    await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBe(pageScaleFactor);
+    // Long enough for the dock to hear of it.
+    await page.waitForTimeout(300);
+  };
+  const isDocked = (page: Page) =>
+    dock(page).evaluate((node) => getComputedStyle(node).position === 'fixed');
+
+  test('zooming in on the dock keeps it, and its buttons take a press', async ({ page }) => {
+    await startShift(page);
+    await expect(button(page, 'Sound off')).toBeVisible();
+    await expect(button(page, 'Approve')).toBeEnabled();
+    const devtools = await page.context().newCDPSession(page);
+    await touch(devtools, page.locator('.drawn-input'));
+    await zoomTo(page, devtools, 2.5);
+    expect(await isDocked(page)).toBe(true);
+    const approve = button(page, 'Approve');
+    await approve.evaluate((node) => node.scrollIntoView());
+    await page.waitForTimeout(300);
+    expect(await isDocked(page)).toBe(true);
+    await touch(devtools, approve);
+    await expect(verdict(page)).toBeVisible();
+  });
+
+  test('Run pressed with a finger does not hold the dock over the code', async ({ page }) => {
+    await startShift(page);
+    await probe(page, (await onDesk(page)).exampleInput);
+    await expect(status(page)).toContainText(/no charge/i);
+    const devtools = await page.context().newCDPSession(page);
+    await touch(devtools, button(page, 'Run'));
+    await expect(button(page, 'Run')).toBeFocused();
+    await expect(button(page, 'Run')).toBeEnabled();
+    // The start of a pinch or a pan. It is no press, so the focus stays on Run.
+    await touch(devtools, title(page), 'touchCancel');
+    await zoomTo(page, devtools, 2.5);
+    expect(await isDocked(page)).toBe(false);
+    await expect(button(page, 'Run')).toBeFocused();
+  });
+
+  test('the dock stays for the focus of a keyboard while zoomed', async ({ page }) => {
+    await startShift(page);
+    await expect(button(page, 'Sound off')).toBeVisible();
+    await field(page).focus();
+    await page.keyboard.press('Tab');
+    await expect(button(page, 'Run')).toBeFocused();
+    const devtools = await page.context().newCDPSession(page);
+    await zoomTo(page, devtools, 2.5);
+    expect(await isDocked(page)).toBe(true);
   });
 
   test('zooming with two fingers is not a keyboard', async ({ page }) => {

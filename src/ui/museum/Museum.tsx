@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { Drawing } from '../../drawings';
 import type { LogEntry } from '../../game/log';
 import type { Puzzle } from '../../puzzles/types';
-import type { LanesProps } from '../lanes';
+import type { LanesProps, Shield } from '../lanes';
 import { Bug } from './Bug';
 import { exhibitsOf } from './exhibits';
 import { useProofs } from './useProofs';
@@ -11,6 +11,7 @@ import { useProofs } from './useProofs';
 /** What the museum uses of `src/ui/lanes`, which loads on its own. */
 export interface Pictures {
   Lanes: ComponentType<LanesProps>;
+  Shield: typeof Shield;
   drawingOf?(puzzleId: string): Drawing | undefined;
 }
 
@@ -66,9 +67,10 @@ export function Museum(props: MuseumProps) {
               proof={proofs[exhibit.key] ?? undefined}
               pictures={pictures}
               prove={async () => {
-                // The exhibit goes away under the player's hand, so the focus needs a place.
+                // Not every browser gives the focus to a button that is clicked.
                 if ((await prove(exhibit)) === null) heading.current?.focus();
               }}
+              onFocusLost={() => heading.current?.focus()}
             />
           ))}
         </ul>

@@ -1,10 +1,9 @@
-import { useId, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { visible } from '../../drawings';
 import { compare } from '../../game/comparison';
 import type { Exhibit } from './exhibits';
 import type { Proof } from './lab';
 import type { Pictures } from './Museum';
-import { Shield } from './Shield';
 
 interface Props {
   exhibit: Exhibit;
@@ -12,18 +11,30 @@ interface Props {
   proof: Proof | undefined;
   pictures: Pictures | null | undefined;
   prove(): Promise<unknown>;
+  /** The exhibit goes away while the focus is in it, so the focus needs another place. */
+  onFocusLost(): void;
 }
 
 /**
  * One exhibit. Puzzles return, and a screen can be shared, so the input and what it did are not in
  * the page in any form until the player asks for them.
  */
-export function Bug({ exhibit, proof, pictures, prove }: Props) {
+export function Bug({ exhibit, proof, pictures, prove, onFocusLost }: Props) {
   const { puzzle, how, story } = exhibit;
   const id = useId();
   const [isOpen, setOpen] = useState(false);
   const [status, setStatus] = useState<'' | 'running' | 'done' | 'failed'>('');
   const shown = isOpen ? proof : undefined;
+
+  const card = useRef<HTMLLIElement>(null);
+  // This runs just before the card leaves the page. It can go during the check in the background.
+  useLayoutEffect(
+    () => () => {
+      if (card.current?.contains(document.activeElement)) onFocusLost();
+    },
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const press = async () => {
     if (status === 'running') return;
@@ -43,15 +54,16 @@ export function Bug({ exhibit, proof, pictures, prove }: Props) {
   };
 
   return (
-    <li className="exhibit">
+    <li className="exhibit" ref={card}>
       <div className={`frame ${how}`} aria-hidden="true">
         {pictures && (
-          <Shield>
+          // The label says the same in words.
+          <pictures.Shield onBreak={() => {}}>
             <pictures.Lanes
               result={shown?.result ?? null}
               drawing={shown && pictures.drawingOf?.(puzzle.id)}
             />
-          </Shield>
+          </pictures.Shield>
         )}
       </div>
       <h2 id={`${id}title`}>{puzzle.title}</h2>

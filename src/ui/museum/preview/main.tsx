@@ -8,7 +8,7 @@ import '../../styles/index.css';
 
 /**
  * Development only. `museum.html` shows the museum of the decision log in this browser.
- * `?pictures=no` leaves the lanes out, `?start` offers a shift, and `?fixed=shipping-fee` treats that
+ * `?pictures=no` leaves the lanes out, `?pictures=broken` makes them fail, `?start` offers a shift, and `?fixed=shipping-fee` treats that
  * bug as repaired, so that no input shows it any more.
  */
 const query = new URLSearchParams(location.search);
@@ -27,6 +27,16 @@ const shown = puzzles.map((puzzle) =>
   puzzle.id === query.get('fixed') ? { ...puzzle, after: puzzle.reference } : puzzle,
 );
 
+const pictures = {
+  no: null,
+  broken: {
+    ...lanes,
+    Lanes() {
+      throw new Error('A picture broke.');
+    },
+  },
+}[query.get('pictures') ?? ''];
+
 const entriesNow = () => loadLog()?.entries ?? [];
 
 function Page() {
@@ -40,7 +50,7 @@ function Page() {
     <museum.Museum
       entries={entries}
       puzzles={shown}
-      pictures={query.get('pictures') === 'no' ? null : lanes}
+      pictures={pictures === undefined ? lanes : pictures}
       leaveLabel="Back to the report"
       onLeave={() => events.push('leave')}
       onStart={query.has('start') ? () => events.push('start') : undefined}

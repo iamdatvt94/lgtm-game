@@ -6,12 +6,25 @@
 export function dock(bench: HTMLElement, setTyping: (isTyping: boolean) => void): () => void {
   const { style } = document.documentElement;
   const view = visualViewport;
+  /** Whether the last touch began on the dock. Whoever zooms or presses there wants to see it. */
+  let isTouched = false;
+  const onTouch = ({ target }: TouchEvent) => {
+    isTouched = bench.contains(target as Node);
+  };
   const measure = () => {
     style.setProperty('--dock', `${bench.offsetHeight}px`);
     // With very large text a dock would hide the code. The screen, and not the window, because the
-    // keyboard makes the window smaller.
-    const isRoomy = screen.height > 30 * parseFloat(getComputedStyle(document.body).fontSize);
-    bench.dataset.dock = String(isRoomy);
+    // keyboard makes the window smaller. Zooming with two fingers makes everything as large.
+    const zoom = view?.scale ?? 1;
+    const isRoomy =
+      screen.height / zoom > 30 * parseFloat(getComputedStyle(document.body).fontSize);
+    // A dock in use stays. A button that was pressed with a finger keeps the focus, but only the focus
+    // of the keyboard, or in the field, is `:focus-visible`.
+    const isInUse =
+      zoom > 1 &&
+      bench.dataset.dock !== 'false' &&
+      (isTouched || bench.querySelector(':focus-visible') !== null);
+    bench.dataset.dock = String(isRoomy || isInUse);
   };
   const follow = () => {
     // Zooming with two fingers makes the view smaller too, but it is not a keyboard.
@@ -25,14 +38,20 @@ export function dock(bench: HTMLElement, setTyping: (isTyping: boolean) => void)
         matchMedia('(pointer: coarse)').matches,
     );
   };
+  const onView = () => {
+    follow();
+    measure();
+  };
   const observer = new ResizeObserver(measure);
   observer.observe(bench);
-  view?.addEventListener('resize', follow);
-  view?.addEventListener('scroll', follow);
+  addEventListener('touchstart', onTouch, { passive: true });
+  view?.addEventListener('resize', onView);
+  view?.addEventListener('scroll', onView);
   return () => {
     observer.disconnect();
-    view?.removeEventListener('resize', follow);
-    view?.removeEventListener('scroll', follow);
+    removeEventListener('touchstart', onTouch);
+    view?.removeEventListener('resize', onView);
+    view?.removeEventListener('scroll', onView);
     style.removeProperty('--dock');
     style.removeProperty('--keyboard');
   };

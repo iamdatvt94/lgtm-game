@@ -9,6 +9,19 @@
   white-space: nowrap;
 }
 
+/* The link over the bar that skips to the input. Only the keyboard shows it. */
+a.sr:focus {
+  z-index: 3;
+  top: var(--space-4);
+  left: var(--space-4);
+  width: auto;
+  height: auto;
+  padding: var(--space-12);
+  background: var(--paper);
+  color: var(--ink);
+  clip-path: none;
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;

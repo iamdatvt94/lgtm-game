@@ -21,6 +21,11 @@
   height: 220px;
 }
 
+/* The canvas stays, so that the company is there at once when the player leaves the museum. */
+.at-museum {
+  display: none;
+}
+
 @media (max-width: 699px) {
   .at-intro,
   .at-end {
