@@ -30,8 +30,8 @@ interface Props {
 
 /** From the press on Approve to the result. The same for good and bad code. */
 const STAMP_MS = 520;
-/** The parted lanes stay for a moment, because the slip with the result does not show them yet. */
-const PARTED_MS = 300;
+/** The stamp on a proof lands a moment after the page has changed. See arrival.css. */
+const LANDED_MS = 180;
 const SLOW_MS = 200;
 
 const PRICE = formatMoney(-MISS);
@@ -128,16 +128,17 @@ export function Bench({ puzzle, tried, desk }: Props) {
   };
 
   const show = (name: SoundName) => {
-    if (kit) kit.smoothly(desk.reveal, () => cue(name));
-    else desk.reveal();
+    desk.reveal();
+    setTimeout(() => cue(name));
   };
 
   const onShown = () => {
     if (phase !== 'printing') return;
     send({ type: 'shown' });
     if (finding?.kind === 'broken') {
-      setTimeout(() => show('stamp'), pictures ? PARTED_MS : 0);
-      return;
+      // Only `kit` finds a proof, so it is there.
+      const wait = kit!.isStill() ? 0 : LANDED_MS;
+      return kit!.smoothly(desk.reveal, () => setTimeout(() => cue('stamp'), wait));
     }
     desk.reveal();
     if (finding?.kind === 'missed') cue('match');
@@ -153,11 +154,21 @@ export function Bench({ puzzle, tried, desk }: Props) {
     send({ type: 'decide' });
     desk.commit({ type, puzzleId: puzzle.id });
     if (type === 'block') return show('stamp');
-    const outcome = puzzle.verdict === 'bug' ? 'incident' : 'shipped';
+    const isBug = puzzle.verdict === 'bug';
+    // The outage shows what this input does, and has it ready while the stamp lands.
+    if (isBug) kit?.sandbox.prove(puzzle, puzzle.breakingInput!).catch(() => {});
+    const outcome = isBug ? 'incident' : 'shipped';
     if (kit?.isStill()) return show(outcome);
     desk.onStamp();
     cue('stamp');
-    setTimeout(() => show(outcome), STAMP_MS);
+    const land = () => {
+      clearTimeout(timer);
+      stop?.();
+      show(outcome);
+    };
+    const timer = setTimeout(land, STAMP_MS);
+    // A key or a press here ends the wait. It does nothing else, as during the print.
+    const stop = pictures?.onSkip(land, { current: bench.current!.closest('main') });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {

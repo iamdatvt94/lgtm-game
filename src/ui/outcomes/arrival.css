@@ -44,23 +44,39 @@
     }
   }
 
-  /* The bench becomes the slip with the result. Everything else changes at once. */
-  .bench,
-  .slip {
-    view-transition-name: bench;
+  .hero .stamp {
+    animation: land var(--time-stamp) 100ms var(--ease-land) both;
   }
 
-  ::view-transition-group(bench) {
-    overflow: clip;
+  .receipt {
+    animation: feed var(--time-receipt) var(--ease-land) both;
+  }
+
+  @keyframes feed {
+    from {
+      clip-path: inset(0 0 100%);
+      translate: 0 -24px;
+    }
+
+    to {
+      clip-path: inset(0);
+    }
+  }
+
+  /* The parted lanes of the bench become those of the proof. Everything else changes at once. */
+  .bench .lanes[data-state='split'],
+  .proof .lanes {
+    view-transition-name: lanes;
+  }
+
+  ::view-transition-group(lanes) {
     animation-duration: var(--time-morph);
   }
 
-  ::view-transition-old(bench),
-  ::view-transition-new(bench) {
+  ::view-transition-old(lanes),
+  ::view-transition-new(lanes) {
     height: 100%;
     animation-duration: var(--time-morph);
-    object-fit: none;
-    object-position: top;
   }
 
   ::view-transition-old(root) {
@@ -69,5 +85,21 @@
 
   ::view-transition-new(root) {
     animation: none;
+  }
+}
+
+/* The system chooses the colours of the paper, so the edges are lines. */
+@media (forced-colors: active) {
+  .hero,
+  .outage,
+  .receipt,
+  .report .sheet {
+    border: 1px solid CanvasText;
+  }
+
+  .outage,
+  .bad-news {
+    border-style: double;
+    border-width: 4px;
   }
 }

@@ -35,9 +35,9 @@ export function PlainSlip({ result, ...next }: NextProps & { result: Result }) {
   const { puzzle } = next;
   return (
     <section className="sheet slip" aria-label="Verdict">
-      <h2 ref={heading} tabIndex={-1}>
+      <h1 ref={heading} tabIndex={-1}>
         {describeVerdict(puzzle, result).heading}
-      </h2>
+      </h1>
       <p>
         <b>{formatChange(totalChange(puzzle, result))}</b> {puzzle.explanation}
       </p>

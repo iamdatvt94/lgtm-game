@@ -94,10 +94,10 @@ export function App() {
 
   const screen = screenOf(shift);
   const request = shift.status === 'intro' ? 0 : currentIndex(shift);
-  // A new request and the report start at the top, where the company is. In the same frame as the
-  // focus, which scrolls too.
+  // Every new screen starts at the top, where the company shows what a decision did. In the same frame
+  // as the focus, which scrolls too.
   useLayoutEffect(() => {
-    if (screen === 'review' || screen === 'end') scrollTo(0, 0);
+    if (screen !== 'intro') scrollTo(0, 0);
   }, [screen, request]);
 
   const company = chosenName ?? companyName(log.seed);
@@ -133,6 +133,7 @@ export function App() {
       ) : shift.status !== 'finished' ? (
         <ReviewDesk
           shift={shift}
+          company={company}
           results={results}
           dispatch={dispatch}
           commit={(action) => {
