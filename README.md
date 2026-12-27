@@ -63,7 +63,7 @@ The game starts in English. The list at the top of the start page changes the la
 
 - Tiếng Việt
 
-- 简体中文: in progress
+- 简体中文
 
 The translations are new. If a text is wrong or sounds unnatural, [suggest a better one](CONTRIBUTING.md#correct-a-translation).
 

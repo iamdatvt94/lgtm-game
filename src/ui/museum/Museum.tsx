@@ -4,6 +4,7 @@ import type { Drawing } from '../../drawings';
 import type { LogEntry } from '../../game/log';
 import type { Puzzle, PuzzleTexts } from '../../puzzles/types';
 import { useTexts } from '../language';
+import { sentences } from '../sentences';
 import type { LanesProps, Shield } from '../lanes';
 import { Bug } from './Bug';
 import { exhibitsOf } from './exhibits';
@@ -51,10 +52,7 @@ export function Museum(props: MuseumProps) {
           <h1 ref={heading} tabIndex={-1}>
             {t.title}
           </h1>
-          <p>
-            {hung.length > 0 && `${t.count(caught, hung.length - caught)} `}
-            {t.onlyHere}
-          </p>
+          <p>{sentences(hung.length > 0 && t.count(caught, hung.length - caught), t.onlyHere)}</p>
         </div>
         <button type="button" onClick={onLeave}>
           {leaveLabel}

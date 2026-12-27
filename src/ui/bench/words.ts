@@ -1,6 +1,7 @@
 import type { Outcome } from '../../engine/types';
 import { clip } from '../../game/comparison';
 import type { Texts } from '../languages/types';
+import { sentences } from '../sentences';
 import type { MatchKind } from './sandbox';
 
 type Bench = Texts['bench'];
@@ -36,5 +37,5 @@ export function spokenOf(
         : t.spokenThrew(short(outcome.message));
   const cost = kind === 'missed' ? t.charged(price) : t[kind];
   const tries = kind === 'missed' && left > 0 && t.spokenTriesLeft(left);
-  return [t.match, did, cost, tries].filter(Boolean).join(' ');
+  return sentences(t.match, did, cost, tries);
 }
