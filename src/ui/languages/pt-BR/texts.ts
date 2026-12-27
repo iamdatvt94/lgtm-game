@@ -12,6 +12,8 @@ export const texts: Texts = {
     label: 'Idioma',
     failed: (name) =>
       `${name} não carregou. O jogo continua sem esse idioma. Tente de novo mais tarde.`,
+    isNew: 'Esta tradução é nova.',
+    suggest: 'Sugerir um texto melhor',
   },
   intro: {
     title: 'Você é o último ser humano que ainda revisa código.',
