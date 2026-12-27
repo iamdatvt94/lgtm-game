@@ -1,0 +1,87 @@
+/* What the proof, the outage, the receipt and the report have in common. */
+
+:is(.told, .report) :is(h1, h2, button, summary, .change b) {
+  font-family: var(--display);
+}
+
+:is(.told, .report) button {
+  min-height: 3rem;
+  padding: var(--space-8) var(--space-24);
+  border-radius: var(--radius-button);
+  font-size: var(--text-20);
+  font-weight: 600;
+}
+
+/* The one action that matters */
+:is(.hero, .report) .primary {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: var(--ink);
+}
+
+:is(.hero, .report) .primary:hover {
+  background: #ffd670;
+}
+
+/* The stamp comes down large, and must not make a narrow page wider. */
+.told {
+  overflow-x: clip;
+}
+
+.told code {
+  font-size: var(--text-16);
+  /* Text in another direction must not change the order of the text around it. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: pre-wrap;
+}
+
+.told .diff code {
+  font-size: inherit;
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-12);
+}
+
+/* What the total is made of stands under it. */
+.told .change {
+  display: grid;
+}
+
+.change b {
+  font-size: var(--text-44);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stamp {
+  width: fit-content;
+  padding: 0.375rem var(--space-16) var(--space-4);
+  border: 4px double currentcolor;
+  border-radius: 3px;
+  color: var(--form);
+  /* One word that cannot wrap, so large text must still fit a narrow screen. */
+  font: 700 min(var(--text-28), 9vw) / 1.1 var(--display);
+  rotate: -6deg;
+}
+
+.told summary {
+  padding: 0.625rem 0;
+  color: var(--form);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 699.98px) {
+  .told button {
+    width: 100%;
+  }
+
+  .change b {
+    font-size: min(var(--text-28), 12vw);
+  }
+}

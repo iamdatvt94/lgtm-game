@@ -81,17 +81,28 @@ test('a decision that was not saved is never told', () => {
   expect(told).toEqual(['resize']);
 });
 
-test('the next review waits for the decision to play out, even after a quick press', () => {
+test('an outage never plays on beside the next request', () => {
+  const { told, director, state } = stage(at({}));
+  const decided = { decisions: decide('shipped-bug') };
+  director.show(at({ screen: 'outage' }, decided));
+  vi.advanceTimersByTime(HOLD + 500);
+  const next = at({ request: 1 }, decided);
+  director.show(next);
+  // The new event ends the old one, and the outage keeps its mark.
+  expect(told).toEqual(['resize', 'decision 1/0', 'resize', 'review-started']);
+  expect(same(state(), next.state)).toBe(true);
+  told.length = 0;
+  vi.advanceTimersByTime(ACT * 2);
+  expect(told).toEqual([]);
+});
+
+test('a press during the hold loses no decision', () => {
   const { told, director } = stage(at({}));
   const decided = { decisions: decide('caught') };
   director.show(at({ screen: 'proof' }, decided));
   vi.advanceTimersByTime(HOLD - 10);
   director.show(at({ request: 1 }, decided));
   vi.advanceTimersByTime(10);
-  expect(told).toEqual(['decision 1/0']);
-  vi.advanceTimersByTime(ACT - 1);
-  expect(told).toEqual(['decision 1/0']);
-  vi.advanceTimersByTime(1);
   expect(told).toEqual(['decision 1/0', 'review-started']);
 });
 
@@ -110,12 +121,11 @@ test('the robots look up at a run, but not while a decision plays', () => {
   director.show(at({ screen: 'proof' }, decided));
   director.probe();
   vi.advanceTimersByTime(HOLD);
+  director.probe();
+  expect(told.slice(1)).toEqual(['resize', 'decision 1/0']);
   director.show(at({ request: 1 }, decided));
   director.probe();
-  expect(told.slice(1)).toEqual(['resize', 'decision 1/0', 'resize']);
-  vi.advanceTimersByTime(ACT);
-  director.probe();
-  expect(told.slice(4)).toEqual(['review-started', 'probing']);
+  expect(told.slice(3)).toEqual(['resize', 'review-started', 'probing']);
 });
 
 test.each([
@@ -128,9 +138,9 @@ test.each([
   vi.advanceTimersByTime(HOLD);
   const end = at({ screen: 'end' }, { ...last, ended: true });
   director.show(end);
-  expect(told).toEqual(['resize', 'decision 1/0', 'resize']);
+  expect(told).toEqual(['resize', 'decision 1/0', 'resize', 'shift-ended']);
   vi.advanceTimersByTime(ACT);
-  expect(told.slice(3)).toEqual(['shift-ended']);
+  expect(told).toHaveLength(4);
   expect(same(state(), end.state)).toBe(true);
 });
 
@@ -159,14 +169,15 @@ test('with reduced motion nothing waits', () => {
   expect(told.slice(2)).toEqual(['resize', 'review-started']);
 });
 
-test('a miss made while the last decision still plays is told afterwards', () => {
+test('a miss made right after the last decision is told', () => {
   const { told, director } = stage(at({}));
   const decided = { decisions: decide('caught') };
   director.show(at({ screen: 'proof' }, decided));
   vi.advanceTimersByTime(HOLD);
   director.show(at({ request: 1 }, decided));
-  director.show(at({ request: 1, misses: 1 }, decided));
   told.length = 0;
+  director.show(at({ request: 1, misses: 1 }, decided));
+  expect(told).toEqual(['miss']);
   vi.advanceTimersByTime(ACT);
   expect(told).toEqual(['miss']);
 });
@@ -176,7 +187,8 @@ test('stop also forgets what waits for a decision to play out', () => {
   const decided = { decisions: decide('caught') };
   director.show(at({ screen: 'proof' }, decided));
   vi.advanceTimersByTime(HOLD);
-  director.show(at({ request: 1 }, decided));
+  // The log can change while the decision plays, for example in another tab.
+  director.show(at({ screen: 'proof' }, { ...decided, health: 0.1 }));
   told.length = 0;
   director.stop();
   vi.advanceTimersByTime(ACT * 2);

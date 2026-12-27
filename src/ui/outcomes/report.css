@@ -1,0 +1,149 @@
+.report {
+  display: grid;
+  gap: var(--space-32);
+  max-width: 71.75rem;
+  margin: 0 auto;
+  padding: var(--space-24);
+}
+
+.report .sheet {
+  align-self: start;
+  gap: var(--space-12);
+  padding: var(--space-24) var(--space-32) var(--space-32);
+  box-shadow:
+    4px 4px 0 var(--canary),
+    8px 8px 0 var(--mint),
+    12px 12px 0 var(--pink);
+}
+
+.form-name {
+  color: var(--form);
+  font: 600 var(--text-16) / 1.5 var(--display);
+}
+
+.report h1 {
+  font-size: var(--text-44);
+  line-height: 1.02;
+}
+
+.report table {
+  width: 100%;
+  margin-top: var(--space-12);
+  border-collapse: collapse;
+}
+
+.report :is(th, td) {
+  padding: 0.625rem var(--space-12) 0.625rem 0;
+  border-top: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.report thead th {
+  border: 0;
+  color: var(--form);
+  font-size: var(--text-14);
+}
+
+.report td {
+  font-family: var(--display);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.report tr > :last-child {
+  padding-right: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.share {
+  display: grid;
+  align-content: start;
+  gap: var(--space-12);
+  min-width: 0;
+  color: var(--on-desk);
+}
+
+.share pre {
+  padding: var(--space-16);
+  border: 1px dashed var(--quiet-on-desk);
+  background: var(--machine);
+  line-height: 1.7;
+}
+
+.share pre b {
+  font-size: 1.625rem;
+  line-height: 1.6;
+}
+
+.share button {
+  width: 100%;
+  border-color: var(--on-desk);
+  color: var(--on-desk);
+  font-size: var(--text-16);
+}
+
+.share button:hover {
+  background: #ffffff1a;
+}
+
+.share .primary {
+  font-size: var(--text-20);
+}
+
+.share p {
+  font-size: var(--text-14);
+}
+
+.share p:empty {
+  display: none;
+}
+
+.share :focus-visible {
+  outline-color: #fff;
+}
+
+@media (min-width: 1100px) {
+  .report {
+    grid-template-columns: minmax(0, 1fr) 21.25rem;
+  }
+}
+
+@media (max-width: 699.98px) {
+  .report {
+    gap: var(--space-24);
+    padding: var(--space-12) var(--space-24) var(--space-24) var(--space-12);
+  }
+
+  .report .sheet {
+    padding: var(--space-16);
+  }
+
+  .report h1 {
+    font-size: var(--text-28);
+  }
+
+  /* The title of a request gets a line of its own. */
+  .report thead {
+    display: none;
+  }
+
+  .report tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: var(--space-8) 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .report :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .report th {
+    flex: 1 1 100%;
+  }
+}

@@ -5,4 +5,5 @@ export { InputDrawing } from './InputDrawing';
 export { Lanes, type LanesProps } from './Lanes';
 export { describeResult, type LanesResult } from './model';
 export { Shield } from './Shield';
+export { onSkip } from './skip';
 export { Sketch, type SketchProps } from './Sketch';

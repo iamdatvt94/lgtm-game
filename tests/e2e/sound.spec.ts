@@ -23,7 +23,7 @@ const listen = (page: Page) =>
     for (const { prototype } of [OscillatorNode, AudioBufferSourceNode]) {
       const start = prototype.start;
       prototype.start = function (this: AudioScheduledSourceNode, ...args: []) {
-        const slip = document.querySelector('.slip') ? 'slip' : undefined;
+        const slip = document.querySelector('[aria-label=Verdict]') ? 'slip' : undefined;
         const lanes = document.querySelector<HTMLElement>('.lanes')?.dataset.state;
         heard.push(`${this instanceof OscillatorNode ? 'tone' : 'noise'} ${slip ?? lanes}`);
         return start.apply(this, args);

@@ -117,3 +117,23 @@ test('recall never fails, and never says that an input broke the code', async ()
   expect(await sandbox.recall(puzzle, '3')).toBeNull();
   expect(await sandbox.recall(puzzle, '4')).toBeNull();
 });
+
+describe('a proof', () => {
+  const differs = { kind: 'different', expected: returned('1'), actual: returned('2') } as const;
+
+  test('is there at once after the run that found it', async () => {
+    const { sandbox, examine } = fake({ ' 3': { ...differs, input: '3' } });
+    expect(sandbox.proofOf(puzzle, '3')).toBeUndefined();
+    await examine(' 3');
+    expect(sandbox.proofOf(puzzle, '3')).toMatchObject({ comparison: { input: '3', actual: '2' } });
+    expect(sandbox.proofOf({ ...puzzle, id: 'two' }, '3')).toBeUndefined();
+  });
+
+  test('can be run again, and is null for an input that no longer parts the lanes', async () => {
+    const { sandbox } = fake({ '3': { ...differs, input: '3' }, '4': new Error('gone') });
+    expect(await sandbox.prove(puzzle, '3')).toMatchObject({ comparison: { expected: '1' } });
+    expect(sandbox.proofOf(puzzle, '3')).toBeDefined();
+    expect(await sandbox.prove(puzzle, '2')).toBeNull();
+    await expect(sandbox.prove(puzzle, '4')).rejects.toThrow('gone');
+  });
+});
