@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Tra bảng trong dayOfYear thay vì lặp',
-  spec: `Trả về số thứ tự của ngày trong năm, thứ nhà máy in lên từng thùng hàng: 1 cho ngày 1 tháng 1, và 365 hoặc 366 cho ngày 31 tháng 12.
+  spec: `Trả về số thứ tự của ngày trong năm, con số mà nhà máy in lên từng thùng hàng: 1 cho ngày 1 tháng 1, và 365 hoặc 366 cho ngày 31 tháng 12.
 
 - year là số nguyên từ 2000 đến 2199. month là số nguyên từ 1 đến 12.
 - day là số nguyên từ 1 đến số ngày của tháng đó.

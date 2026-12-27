@@ -8,7 +8,7 @@ export default {
 - Một từ là một dãy chữ cái liền nhau. Các từ cách nhau bằng một hoặc nhiều dấu cách, và name cũng có thể bắt đầu hoặc kết thúc bằng dấu cách.
 - Nếu name không có từ nào, kết quả là chuỗi rỗng.`,
   message:
-    'Vòng lặp và cái cờ của nó đi rồi. Tên được trim rồi tách thành các từ, mỗi từ nộp ra chữ cái đầu của mình. Tên không có gì bên trong vẫn nhận một tấm thẻ trống.',
+    'Vòng lặp và cái cờ của nó không còn nữa. Tên được trim rồi tách thành các từ, mỗi từ nộp ra chữ cái đầu của mình. Tên không có gì bên trong vẫn nhận một tấm thẻ trống.',
   explanation:
     'split(" ") cắt ở từng dấu cách một, nên hai dấu cách liền nhau để lại một từ rỗng ở giữa. Từ rỗng không có chữ cái đầu, nên word[0] là undefined, và gọi toUpperCase trên đó thì ném lỗi. Với vòng lặp cũ, một dãy dấu cách dài bao nhiêu cũng chỉ là một chỗ ngắt.',
   incident:

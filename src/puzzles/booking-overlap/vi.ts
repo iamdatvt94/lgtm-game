@@ -5,7 +5,7 @@ export default {
   spec: `Cho biết hai lượt đặt của cùng một chỗ cắm trại có chồng lên nhau không. Trả về true hoặc false.
 
 - Một lượt đặt là một cặp số thứ tự ngày [arrival, departure]. Ngày là số nguyên từ 1 đến 365, và arrival đứng trước departure.
-- Một lượt đặt chiếm chỗ từ ngày đến cho tới ngày đi, nhưng không tính ngày đi.
+- Một lượt đặt chiếm chỗ từ ngày arrival cho tới ngày departure, nhưng không tính ngày departure.
 - Hai lượt đặt chồng nhau khi có ít nhất một ngày bị cả hai chiếm.
 - Hai lượt đặt chỉ chạm nhau thì không chồng nhau: khách này được phép đến đúng ngày khách kia đi.`,
   message:
