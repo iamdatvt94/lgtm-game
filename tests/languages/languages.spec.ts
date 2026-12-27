@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test as anyErrors } from '@playwright/test';
+import type { Result } from '../../src/game/shift';
 import { puzzles } from '../../src/puzzles';
 import { en } from '../../src/ui/languages/en';
 import { button, missesFor, openAt, probe, proofOf, test, title } from '../e2e/helpers';
@@ -199,13 +200,22 @@ for (const size of [phone, { width: 1280, height: 800 }]) {
       await check(page);
     });
 
+    // One test for each puzzle, because every page takes about a second, and more on a busy computer.
+    for (const puzzle of puzzles) {
+      test(`on the bench and on every result of ${puzzle.id}`, async ({ page }) => {
+        const results: (Result | undefined)[] = [undefined];
+        if (puzzle.verdict === 'bug') results.push(await proofOf(puzzle, 1));
+        results.push({ decision: 'approved', misses: puzzle.verdict === 'bug' ? 2 : 1 });
+        results.push({ decision: 'blocked', misses: 0 });
+        for (const result of results) {
+          await openAt(page, puzzle, result);
+          await speak(page, 'qaa');
+          await check(page);
+        }
+      });
+    }
+
     test('on the bench, with a refused input and with misses', async ({ page }) => {
-      test.slow();
-      for (const puzzle of puzzles) {
-        await openAt(page, puzzle);
-        await speak(page, 'qaa');
-        await check(page);
-      }
       const puzzle = puzzles.find(({ id }) => id === 'rate-limit')!;
       await openAt(page, puzzle);
       await speak(page, 'qaa');
@@ -218,22 +228,6 @@ for (const size of [phone, { width: 1280, height: 800 }]) {
         if (index < 2) await expect(page.locator('.clues button')).toHaveCount(index + 1);
         else await expect(page.getByText(longer(en.bench.spent)).first()).toBeVisible();
         await check(page);
-      }
-    });
-
-    test('on every result', async ({ page }) => {
-      test.slow();
-      for (const puzzle of puzzles) {
-        const shown = [];
-        if (puzzle.verdict === 'bug') {
-          shown.push(await proofOf(puzzle, 1), { decision: 'approved', misses: 2 } as const);
-        } else shown.push({ decision: 'approved', misses: 1 } as const);
-        shown.push({ decision: 'blocked', misses: 0 } as const);
-        for (const result of shown) {
-          await openAt(page, puzzle, result);
-          await speak(page, 'qaa');
-          await check(page);
-        }
       }
     });
 

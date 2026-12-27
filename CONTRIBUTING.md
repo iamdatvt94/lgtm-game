@@ -204,7 +204,7 @@ Write `about.ts` on your own computer first, though. With it there, `pnpm exec v
 
 A text must differ from the English one. If your language uses the same word, such as "bug", add it to `SHARED_WORDS` in `src/ui/languages/test-support/problems.ts`.
 
-Never translate code, names of functions and parameters, inputs, results, names of agents, LGTM or amounts of money. A spec must settle the same inputs as the English one, with one line for each English line. `pnpm test` checks what a program can check, so someone who speaks the language must read the rest.
+Never translate code, names of functions and parameters, inputs, results, names of agents, LGTM or amounts of money. A value in quotation marks stays as it is, but translate what somebody says, such as "ship it for free". A spec must settle the same inputs as the English one, with one line for each English line. `pnpm test` checks what a program can check, so someone who speaks the language must read the rest.
 
 ## Review
 

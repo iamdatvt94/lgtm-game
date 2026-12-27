@@ -3,6 +3,7 @@ import {
   advanceTo,
   button,
   expectBalance,
+  languages,
   missesFor,
   nextButton,
   now,
@@ -10,6 +11,7 @@ import {
   pressLate,
   probe,
   startShift,
+  status,
   test,
   title,
   verdict,
@@ -18,7 +20,6 @@ import {
 
 const lanes = (page: Page) => page.locator('.lanes');
 const field = (page: Page) => page.getByLabel('Try to break it');
-const status = (page: Page) => page.getByRole('status');
 const middle = async (target: Locator): Promise<[number, number]> => {
   const { x, y, width, height } = (await target.boundingBox())!;
   return [x + width / 2, y + height / 2];
@@ -337,7 +338,7 @@ test('a kit file that never answers ends in a free run, and may still come', asy
   // The next run does not wait again.
   await expect(button(page, 'Run')).toBeEnabled();
   const spoken = await page.evaluate(async () => {
-    const status = document.querySelector('[role=status]')!;
+    const status = document.querySelector(':not(.language) > [role=status]')!;
     const said: string[] = [];
     const observer = new MutationObserver(() => said.push(status.textContent!));
     observer.observe(status, { childList: true, characterData: true, subtree: true });
@@ -467,6 +468,8 @@ test('the first Tab leads to a link that skips to the input', async ({ page }) =
   const link = page.getByRole('link', { name: 'Skip to the test bench' });
   await page.keyboard.press('Shift+Tab');
   await expect(button(page, 'Sound off')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(languages(page)).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(link).toBeFocused();
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
