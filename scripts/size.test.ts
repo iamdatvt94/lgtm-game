@@ -103,6 +103,7 @@ describe('grouping', () => {
       false,
       false,
       false,
+      false,
     ]);
     expect(format(report)).toContain('ok, not in the build yet');
   });
@@ -382,6 +383,7 @@ describe('limits', () => {
     expect(passes(report)).toBe(false);
     expect(report.rows.map((row) => row.over)).toEqual([
       true,
+      false,
       false,
       false,
       false,

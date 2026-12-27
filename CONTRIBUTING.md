@@ -13,17 +13,19 @@ pnpm dev
 
 ## Check your work
 
-| Command              | What it does                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `pnpm check`         | Type check, lint, formatting check, unit tests and import rules                             |
-| `pnpm check:imports` | Fails when a folder imports what `scripts/import-rules.json` does not allow                 |
-| `pnpm check:size`    | Fails when the build is over a limit in `scripts/size-budgets.json`; run `pnpm build` first |
-| `pnpm format`        | Fixes formatting                                                                            |
-| `pnpm build`         | Builds the static site into `dist/`                                                         |
-| `pnpm test:e2e`      | Plays the game in a browser; run `pnpm build` first                                         |
-| `pnpm test:lanes`    | Tests the two lanes in a browser; run it after a change to `src/ui/lanes`                   |
-| `pnpm test:museum`   | Tests the museum in a browser; run it after a change to `src/ui/museum`                     |
-| `pnpm test:engine`   | Tests the sandbox in a browser; run it after a change to `src/engine`                       |
+| Command               | What it does                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `pnpm check`          | Type check, lint, formatting check, unit tests, import rules and texts                      |
+| `pnpm check:imports`  | Fails when a folder imports what `scripts/import-rules.json` does not allow                 |
+| `pnpm check:size`     | Fails when the build is over a limit in `scripts/size-budgets.json`; run `pnpm build` first |
+| `pnpm format`         | Fixes formatting                                                                            |
+| `pnpm build`          | Builds the static site into `dist/`                                                         |
+| `pnpm test:e2e`       | Plays the game in a browser; run `pnpm build` first                                         |
+| `pnpm test:lanes`     | Tests the two lanes in a browser; run it after a change to `src/ui/lanes`                   |
+| `pnpm test:museum`    | Tests the museum in a browser; run it after a change to `src/ui/museum`                     |
+| `pnpm check:texts`    | Fails when text for players is written in a component                                       |
+| `pnpm test:languages` | Tests the game with a made-up long language; run it after a change to the interface         |
+| `pnpm test:engine`    | Tests the sandbox in a browser; run it after a change to `src/engine`                       |
 
 The browser tests use your installed Google Chrome by default.
 
@@ -144,6 +146,58 @@ Run `pnpm test`.
 - For a `clean` puzzle, add a [fast-check](https://fast-check.dev/) generator that produces valid arguments to `fuzzCases` in `src/puzzles/test-support/cases.ts`. The tests use it to compare `after` with `reference`, and tell you if the generator is missing. Make it reach the edge cases a player would try, such as empty arrays, duplicates and limits.
 
 Then play your puzzle with `pnpm dev`, and ask someone who has not seen the answer to try it.
+
+### 6. Translations
+
+A new puzzle does not need translations. Add its id to `src/puzzles/test-support/untranslated.ts`, and the game shows it in English in every language. If you change the text of a puzzle that has translations, change them too, or say in the pull request which ones are now wrong.
+
+## Add a language
+
+One pull request adds one language, and it changes no file that another language uses. `<code>` is the language tag, such as `vi`, `pt-BR` or `zh-Hans`.
+
+1. `src/ui/languages/<code>/texts.ts` exports `texts: Texts`, with the shape of `src/ui/languages/en.ts`. TypeScript names every text that is missing.
+2. `src/puzzles/<id>/<code>.ts`, one for each puzzle, exports a translation as `default`:
+
+   ```ts
+   import type { PuzzleTexts } from '../types';
+
+   export default {
+     title: '…',
+     spec: '…',
+     message: '…',
+     explanation: '…',
+     incident: '…', // Only for a puzzle with a bug.
+     refusals: {
+       // Each sentence of `accepts`, by its English text. `#` stands for any number.
+       'month must be a whole number from 1 to 12.': '…',
+       'day must be a whole number from # to # in that month.': '…',
+     },
+     // `words` too, if the puzzle has a drawing.ts with `words`.
+   } satisfies PuzzleTexts;
+   ```
+
+3. `src/ui/languages/<code>/index.ts` puts them together:
+
+   ```ts
+   import type { PuzzleTexts } from '../../../puzzles/types';
+   import type { LanguageFile } from '../types';
+
+   export { texts } from './texts';
+
+   export const refusals: LanguageFile['refusals'] = {
+     // The sentences of REFUSALS in src/engine/types.ts, written out. Do not import them.
+     'That input is too large.': '…',
+   };
+
+   export const puzzles = import.meta.glob<PuzzleTexts>('../../../puzzles/*/<code>.ts', {
+     eager: true,
+     import: 'default',
+   });
+   ```
+
+4. `src/ui/languages/<code>/about.ts` exports `about: About`: the name of the language in the language, and a sentence such as "Chơi bằng tiếng Việt". Add it last, because it offers the language to every player.
+
+Never translate code, names of functions and parameters, inputs, results, names of agents, LGTM or amounts of money. A spec must settle the same inputs as the English one, with one line for each English line. `pnpm test` checks what a program can check, so someone who speaks the language must read the rest.
 
 ## Review
 
