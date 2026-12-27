@@ -231,8 +231,9 @@ test('the focus stays when the check takes another exhibit', async ({ page }) =>
 
 test('one failure of the sandbox does not end the check', async ({ page }) => {
   // The first exhibit to be checked is the latest one. Its sandbox breaks, and the next one works.
+  // A sandbox asks for its file a second time before it gives up.
   let requests = 0;
-  await page.route('**/*.wasm', (route) => (requests++ ? route.continue() : route.abort()));
+  await page.route('**/*.wasm', (route) => (requests++ < 2 ? route.abort() : route.continue()));
   await visit(page, SOME, '?fixed=shipping-fee');
   await expect(page.getByRole('listitem')).toHaveCount(2);
   await expect(exhibit(page, 'rate-limit')).toBeVisible();
