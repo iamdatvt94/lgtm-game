@@ -10,6 +10,7 @@ import { puzzles } from '../puzzles';
 import { companyName } from '../world/name';
 import { Intro } from './Intro';
 import { kit, outcomes, pictures } from './later';
+import { MuseumRoom } from './MuseumRoom';
 import { PlainReport } from './Plain';
 import { ReviewDesk } from './ReviewDesk';
 import { Bar } from './shell/Bar';
@@ -92,12 +93,24 @@ export function App() {
   const shift = practising ? shown.practice : shown.daily;
   const dispatch = practising ? dispatchPractice : dispatchDaily;
 
-  const screen = screenOf(shift);
+  const isBetween = shift.status === 'intro' || shift.status === 'finished';
+  const [isVisiting, setVisiting] = useState(false);
+  // Another tab can start the shift. The museum tells which requests had a bug, so it closes then.
+  useLayoutEffect(() => {
+    if (!isBetween) setVisiting(false);
+  }, [isBetween]);
+  const visit = () => setVisiting(true);
+  const wasVisiting = useRef(false);
+
+  const screen = isVisiting && isBetween ? 'museum' : screenOf(shift);
   const request = shift.status === 'intro' ? 0 : currentIndex(shift);
   // A new request and the report start at the top, where the company is. In the same frame as the
   // focus, which scrolls too.
   useLayoutEffect(() => {
-    if (screen === 'review' || screen === 'end') scrollTo(0, 0);
+    if (screen === 'review' || screen === 'end' || screen === 'museum') scrollTo(0, 0);
+    // Whoever leaves the museum is back at the button that opened it.
+    if (wasVisiting.current) document.getElementById('visit')?.focus();
+    wasVisiting.current = screen === 'museum';
   }, [screen, request]);
 
   const company = chosenName ?? companyName(log.seed);
@@ -118,7 +131,7 @@ export function App() {
         </a>
       )}
       <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift}>
-        {tools && <tools.SoundSwitch isOver={screen === 'end'} />}
+        {tools && <tools.SoundSwitch isOver={shift.status === 'finished'} />}
       </Bar>
       <WorldSlot
         screen={screen}
@@ -128,8 +141,16 @@ export function App() {
         daily={shown.daily}
         probes={probes}
       />
-      {shift.status === 'intro' ? (
-        <Intro company={company} onRename={rename} onStart={startDaily} />
+      {screen === 'museum' ? (
+        <MuseumRoom
+          log={shown.log}
+          daily={shown.daily}
+          leaveLabel={shift.status === 'intro' ? 'Back to the start' : 'Back to the report'}
+          onLeave={() => setVisiting(false)}
+          onStart={shift.status === 'intro' ? startDaily : undefined}
+        />
+      ) : shift.status === 'intro' ? (
+        <Intro company={company} onRename={rename} onStart={startDaily} onMuseum={visit} />
       ) : shift.status !== 'finished' ? (
         <ReviewDesk
           shift={shift}
@@ -149,6 +170,7 @@ export function App() {
           poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
           onPractice={startPractice}
           onLeavePractice={() => dispatchPractice({ type: 'leave' })}
+          onMuseum={visit}
         />
       ) : (
         results === null && <PlainReport />

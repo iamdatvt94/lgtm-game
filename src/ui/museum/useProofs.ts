@@ -27,13 +27,18 @@ export function useProofs(exhibits: readonly Exhibit[]) {
   useEffect(() => {
     let isOver = false;
     const checkAll = async () => {
+      let failures = 0;
       for (const exhibit of exhibits) {
-        if (isOver) return;
-        await prove(exhibit);
+        // One failure can be about that exhibit. After two in a row there is no sandbox: the rest
+        // hangs, and a press on an exhibit tries again.
+        if (isOver || failures === 2) return;
+        await prove(exhibit).then(
+          () => (failures = 0),
+          () => failures++,
+        );
       }
     };
-    // Without a sandbox everything hangs, and a press on an exhibit tries again.
-    checkAll().catch(() => {});
+    void checkAll();
     return () => {
       isOver = true;
     };

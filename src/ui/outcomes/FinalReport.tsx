@@ -12,9 +12,10 @@ interface Props {
   poolIsLarger: boolean;
   onPractice(): void;
   onLeavePractice(): void;
+  onMuseum(): void;
 }
 
-export function FinalReport({ shift, poolIsLarger, onPractice, onLeavePractice }: Props) {
+export function FinalReport({ shift, poolIsLarger, onPractice, onLeavePractice, onMuseum }: Props) {
   const heading = useFocusOnMount<HTMLHeadingElement>();
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const total = balance(shift);
@@ -85,6 +86,9 @@ export function FinalReport({ shift, poolIsLarger, onPractice, onLeavePractice }
               Back to today’s result
             </button>
           )}
+          <button type="button" id="visit" onClick={onMuseum}>
+            Visit your bug museum
+          </button>
           <p>
             {poolIsLarger
               ? 'Practice draws from every request on file.'

@@ -3,7 +3,7 @@ import { STARTING_BALANCE } from '../../game/rules';
 import { balance, type GameState } from '../../game/shift';
 import type { WorldState } from '../../world';
 
-export type Screen = 'intro' | 'review' | 'proof' | 'receipt' | 'outage' | 'end';
+export type Screen = 'intro' | 'review' | 'proof' | 'receipt' | 'outage' | 'end' | 'museum';
 type Ending = 'survived' | 'bankrupt' | null;
 export type Facts = WorldState & { name: string };
 

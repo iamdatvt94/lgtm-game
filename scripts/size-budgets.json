@@ -38,18 +38,27 @@
       "name": "Interface, loaded afterwards",
       "target": 25,
       "limit": 25,
-      "note": "From docs/design/SPEC.md: the lanes, drawings, sound, outcomes and museum. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
+      "note": "From docs/design/SPEC.md: the lanes, drawings, sound and outcomes. The museum has a group of its own. They count here only when the first screen loads them with import() or a lazy import.meta.glob(). The documents do not place src/ui/bench, so it stays in the first screen. Of the shell, only the strip with the company waits: the bar and the intro are in the first screen.",
       "files": [],
       "sources": [
         "src/ui/shell/Company.tsx",
         "src/ui/bench/kit.ts",
         "src/ui/lanes/",
         "src/ui/outcomes/",
-        "src/ui/museum/",
         "src/drawings/",
         "src/sound/",
         "src/puzzles/*/drawing.ts"
       ],
+      "chunks": []
+    },
+    {
+      "id": "museum",
+      "name": "Museum, loaded when opened",
+      "target": 4,
+      "limit": 4,
+      "note": "Measured 3.02 kB when App got the museum. Only a player who opens the museum loads it, so it is not part of what follows every first screen. The group is under its target, so the limit is the target.",
+      "files": [],
+      "sources": ["src/ui/museum/"],
       "chunks": []
     },
     {

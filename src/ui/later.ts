@@ -11,6 +11,8 @@ const GIVE_UP_MS = 10_000;
  */
 export function later<Part extends { css: string }>(load: () => Promise<Part>) {
   let loading: Promise<Part> | undefined;
+  /** Once it was not there in time, nobody waits for it again until it is. */
+  let isLate = false;
   const start = () =>
     (loading ??= load().then(
       (part) => {
@@ -22,13 +24,23 @@ export function later<Part extends { css: string }>(load: () => Promise<Part>) {
       (error) => {
         // The next screen that needs it tries again.
         loading = undefined;
+        isLate = false;
         throw error;
       },
     ));
   return {
     /** Rejects when the part does not come in time. A part that comes later is there for the next call. */
-    get: () =>
-      Promise.race([start(), new Promise<never>((_, reject) => setTimeout(reject, GIVE_UP_MS))]),
+    get() {
+      let timer = 0;
+      const giveUp = new Promise<never>((_, reject) => {
+        const stop = () => {
+          isLate = true;
+          reject(new Error('The file did not come in time.'));
+        };
+        timer = window.setTimeout(stop, isLate ? 0 : GIVE_UP_MS);
+      });
+      return Promise.race([start(), giveUp]).finally(() => clearTimeout(timer));
+    },
     use() {
       const [part, setPart] = useState<Part | null>();
       useEffect(() => {
@@ -48,3 +60,5 @@ export const pictures = later(() => import('./lanes'));
 export const kit = later(() => import('./bench/kit'));
 /** The slip with the result and the report. Without them, `Plain` says the most important part. */
 export const outcomes = later(() => import('./outcomes'));
+/** The caught bugs. It loads when the player opens it. */
+export const museum = later(() => import('./museum'));

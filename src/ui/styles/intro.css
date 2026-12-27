@@ -40,6 +40,21 @@
   background: #ffd670;
 }
 
+.start .visit {
+  min-height: 44px;
+  padding: var(--space-8) 0;
+  border: 0;
+  background: none;
+  color: var(--on-desk);
+  font-size: var(--text-16);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.start .visit:hover {
+  text-decoration-thickness: 3px;
+}
+
 .start :focus-visible {
   outline-color: #fff;
 }

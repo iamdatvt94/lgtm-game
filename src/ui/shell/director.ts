@@ -18,7 +18,8 @@ export const HOLD = 40;
 /** Longer than any act of the world. */
 export const ACT = 2900;
 
-const isDecided = (screen: Screen) => screen !== 'intro' && screen !== 'review' && screen !== 'end';
+const isDecided = (screen: Screen) =>
+  screen === 'proof' || screen === 'receipt' || screen === 'outage';
 
 /**
  * Tells the world what happened, and when. The rules it keeps:
