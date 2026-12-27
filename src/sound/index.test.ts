@@ -164,13 +164,17 @@ interface Heard {
   /** Hz at the start and at the end. */
   from: number;
   to: number;
-  /** Seconds after the call. */
+  /** Seconds after the call, with the lead time taken off. */
   at: number;
   length: number;
   level: number;
 }
 
-const round = (seconds: number) => Math.round(seconds * 1e6) / 1e6;
+/** To the microsecond. Adding zero turns −0 into 0. */
+const round = (seconds: number) => Math.round(seconds * 1e6) / 1e6 + 0;
+
+/** Seconds between a call and the start of its sound. Typed again here, not read from the code. */
+const LEAD = 0.025;
 
 /**
  * What one source will sound like at the speakers, or `null` when it cannot reach them. It fails
@@ -215,6 +219,8 @@ function hear(context: Context, source: Source, calledAt: number): Heard | null 
   expect(source.stops).toHaveLength(1);
   const [start] = source.starts[0] as [number];
   const [end] = source.stops[0] as [number];
+  // The browser has often made more sound than `currentTime` says. Nothing may start in that past.
+  expect(start).toBeGreaterThanOrEqual(calledAt + LEAD);
   expect(source.starts[0]).toEqual([start]);
   expect(source.stops[0]).toEqual([end]);
 
@@ -223,19 +229,22 @@ function hear(context: Context, source: Source, calledAt: number): Heard | null 
     ['set', from, start],
     ['ramp', to, end],
   ]);
+  // The pitch and the level are right before the start too. See `slide` in the code.
+  expect(pitch.value).toBe(from);
   // Every envelope falls exponentially to 0.0001.
   const [[, loudness]] = level.gain.steps as [Step];
   expect(level.gain.steps).toEqual([
     ['set', loudness, start],
     ['ramp', 0.0001, end],
   ]);
+  expect(level.gain.value).toBe(loudness);
 
   return {
     kind: isTone ? 'tone' : 'noise',
     shape,
     from,
     to,
-    at: round(start - calledAt),
+    at: round(start - calledAt - LEAD),
     length: round(end - start),
     level: loudness,
   };
@@ -290,6 +299,14 @@ const SPEC: Record<SoundName, Heard[]> = {
 };
 
 const NAMES = Object.keys(SPEC) as SoundName[];
+
+/** The sounds that cannot be made without each method of the context. */
+const RECIPE_NEEDS = {
+  createGain: NAMES,
+  createOscillator: NAMES.filter((name) => SPEC[name].some((part) => part.kind === 'tone')),
+  createBufferSource: NAMES.filter((name) => SPEC[name].some((part) => part.kind === 'noise')),
+  createBiquadFilter: NAMES.filter((name) => SPEC[name].some((part) => part.kind === 'noise')),
+};
 
 /** Lets the promises that are already settled run their callbacks. */
 const settle = () => new Promise((done) => setTimeout(done));
@@ -468,7 +485,14 @@ describe('each sound of section 6', () => {
     const context = made[0] as Context;
     context.currentTime = 100;
     sound.play('dawn');
-    expect(context.sources.map((source) => source.starts[0])).toEqual([[100], [100.12], [100.24]]);
+    // 25 ms after the clock, then 120 ms apart.
+    const first = 100 + 0.025;
+    expect(context.sources.map((source) => source.starts[0])).toEqual([
+      [first],
+      [first + 0.12],
+      [first + 0.24],
+    ]);
+    expect(first).toBe(100.025);
   });
 
   it('does nothing for a name that is not a sound', () => {
@@ -477,6 +501,150 @@ describe('each sound of section 6', () => {
     expect(() => sound.play('boom' as SoundName)).not.toThrow();
     expect(() => sound.play('constructor' as SoundName)).not.toThrow();
     expect((made[0] as Context).sources).toEqual([]);
+  });
+});
+
+describe('the lead time', () => {
+  /** Every time that one sound gives to the browser: its starts, its stops and its ramps. */
+  const times = (source: Source) => {
+    const wires: Wire[] = [];
+    for (let wire: Wire | undefined = source; wire; wire = wire.to[0]) wires.push(wire);
+    const params = wires.flatMap((wire) => [
+      ...(wire instanceof Oscillator || wire instanceof Filter ? [wire.frequency] : []),
+      ...(wire instanceof Gain ? [wire.gain] : []),
+    ]);
+    return params.flatMap((param) => param.steps.map(([, , time]) => time));
+  };
+
+  it.each(NAMES)('%s starts 25 ms after the clock, and no part before that', async (name) => {
+    await fc.assert(
+      fc.asyncProperty(fc.double({ min: 0, max: 86_400, noNaN: true }), async (clock) => {
+        const { made, sound } = studio();
+        sound.toggle();
+        const context = made[0] as Context;
+        context.currentTime = clock;
+        sound.play(name);
+        expect(context.sources).toHaveLength(SPEC[name].length);
+        const starts = context.sources.map((source) => (source.starts[0] as [number])[0]);
+        expect(Math.min(...starts)).toBe(clock + 0.025);
+        for (const source of context.sources) {
+          const [start] = source.starts[0] as [number];
+          const [end] = source.stops[0] as [number];
+          expect(start).toBeGreaterThanOrEqual(clock + 0.025);
+          expect(end).toBeGreaterThan(start);
+          // The envelope and the pitch move only while the part sounds.
+          const moves = times(source);
+          expect(moves).toHaveLength(4);
+          for (const time of moves) {
+            expect(time).toBeGreaterThanOrEqual(start);
+            expect(time).toBeLessThanOrEqual(end);
+          }
+        }
+      }),
+    );
+  });
+
+  it('gives a waiting sound its lead from the moment the context runs', async () => {
+    const begin: (() => void)[] = [];
+    const { made, sound } = studio({
+      state: 'suspended',
+      resume: (context) =>
+        new Promise<void>((done) => {
+          begin.push(() => {
+            context.state = 'running';
+            done();
+          });
+        }),
+    });
+    sound.toggle();
+    sound.play('print');
+    const context = made[0] as Context;
+    context.currentTime = 7;
+    for (const start of begin) start();
+    await settle();
+    expect(context.sources.map((source) => source.starts[0])).toEqual([[7.025]]);
+  });
+});
+
+describe('the same sound twice at one moment', () => {
+  const playing = () => {
+    const { made, sound } = studio();
+    sound.toggle();
+    const context = made[0] as Context;
+    context.currentTime = 40;
+    return { context, sound };
+  };
+
+  it.each(NAMES)('plays %s once, however often it is asked for', (name) => {
+    const { context, sound } = playing();
+    for (let index = 0; index < 30; index++) sound.play(name);
+    expect(heard(context)).toEqual(SPEC[name]);
+  });
+
+  it('still plays different sounds at one moment', () => {
+    const { context, sound } = playing();
+    for (const name of [...NAMES, ...NAMES]) sound.play(name);
+    expect(heard(context)).toEqual(NAMES.flatMap((name) => SPEC[name]));
+  });
+
+  it('drops a sound that comes less than 3 ms of the audio clock after its last start', () => {
+    const { context, sound } = playing();
+    sound.play('stamp');
+    // One block of 128 frames at 44.1 kHz.
+    context.currentTime = 40 + 128 / 44_100;
+    sound.play('stamp');
+    expect(context.sources).toHaveLength(2);
+
+    // The window counts from the last sound that started, not from the last one asked for.
+    context.currentTime = 40 + 256 / 44_100;
+    sound.play('stamp');
+    expect(context.sources).toHaveLength(4);
+    expect(heard(context, 2)).toEqual(SPEC.stamp);
+  });
+
+  it('plays a sound again 4 ms later, and at the pace of the lanes', () => {
+    const { context, sound } = playing();
+    sound.play('print');
+    context.currentTime = 40.004;
+    sound.play('print');
+    expect(context.sources).toHaveLength(2);
+    // The lanes print at most once in 16 ms.
+    for (let item = 1; item <= 26; item++) {
+      context.currentTime = 41 + item * 0.016;
+      sound.play('print');
+      expect(heard(context, 1 + item)).toEqual(SPEC.print);
+    }
+    expect(context.sources).toHaveLength(28);
+  });
+
+  it('does not hold a sound back after the clock went backwards', () => {
+    const { context, sound } = playing();
+    sound.play('press');
+    context.currentTime = 1;
+    sound.play('press');
+    expect(heard(context, 2)).toEqual(SPEC.press);
+  });
+
+  it('plays a sound again at once after sound was turned off and on', () => {
+    // The first one was cut off, so the two cannot add up.
+    const { context, sound } = playing();
+    sound.play('stamp');
+    sound.toggle();
+    sound.toggle();
+    sound.play('stamp');
+    expect(heard(context)).toEqual([null, null, ...SPEC.stamp]);
+  });
+
+  it('does not count a sound that failed', () => {
+    const { made, sound, faults } = studio();
+    sound.toggle();
+    const context = made[0] as Context;
+    faults.broken = ['createBiquadFilter'];
+    sound.play('stamp');
+    faults.broken = [];
+    sound.play('stamp');
+    expect(heard(context, context.sources.length - 2)).toEqual(SPEC.stamp);
+    expect(context.sources.flatMap((source) => source.starts)).toHaveLength(2);
   });
 });
 
@@ -598,13 +766,50 @@ describe('a browser that cannot make sound', () => {
     await settle();
   });
 
-  it('stays off when the master gain cannot be made, with the same context next time', () => {
+  it('closes the context when the master gain cannot be made, and makes a new one next time', async () => {
     const { made, sound, faults } = studio({ broken: ['createGain'] });
     expect(sound.toggle()).toBe(false);
     expect(sound.isOn).toBe(false);
+    // Nothing keeps running.
+    expect(made.map((context) => context.state)).toEqual(['closed']);
+    expect(() => sound.play('press')).not.toThrow();
+
     faults.broken = [];
     expect(sound.toggle()).toBe(true);
-    expect(made).toHaveLength(1);
+    expect(made.map((context) => context.state)).toEqual(['closed', 'running']);
+    sound.play('press');
+    expect(heard(made[1] as Context)).toEqual(SPEC.press);
+    await settle();
+  });
+
+  it('makes a new context even when the broken one cannot be closed', async () => {
+    const { made, sound, faults } = studio({ broken: ['createGain', 'close'] });
+    expect(sound.toggle()).toBe(false);
+    expect(sound.isOn).toBe(false);
+    expect((made[0] as Context).calls).toContain('close');
+
+    faults.broken = [];
+    expect(sound.toggle()).toBe(true);
+    expect(made).toHaveLength(2);
+    sound.play('split');
+    expect((made[0] as Context).sources).toEqual([]);
+    expect(heard(made[1] as Context)).toEqual(SPEC.split);
+    await settle();
+  });
+
+  it('closes the context when sound cannot be turned on again', async () => {
+    const { made, sound, faults } = studio();
+    sound.toggle();
+    sound.toggle();
+    faults.broken = ['createGain'];
+    expect(sound.toggle()).toBe(false);
+    expect(sound.isOn).toBe(false);
+    expect(made.map((context) => context.state)).toEqual(['closed']);
+
+    faults.broken = [];
+    expect(sound.toggle()).toBe(true);
+    expect(made.map((context) => context.state)).toEqual(['closed', 'running']);
+    await settle();
   });
 
   it.each(['createGain', 'createOscillator', 'createBufferSource', 'createBiquadFilter'])(
@@ -620,6 +825,16 @@ describe('a browser that cannot make sound', () => {
       faults.broken = [];
       const context = made[0] as Context;
       const count = context.sources.length;
+      // A sound is never only a piece of itself: no part of a sound that failed has started, and
+      // the sounds that do not need the broken method are whole.
+      const failed = RECIPE_NEEDS[method as keyof typeof RECIPE_NEEDS];
+      const whole = NAMES.filter((name) => !failed.includes(name));
+      const started = context.sources.filter((source) => source.starts.length > 0);
+      expect(started.map((source) => hear(context, source, context.currentTime))).toEqual(
+        whole.flatMap((name) => SPEC[name]),
+      );
+      // A sound that did play is not played again at the same moment.
+      context.currentTime += 1;
       sound.play('shipped');
       expect(heard(context, count)).toEqual(SPEC.shipped);
     },
@@ -682,15 +897,203 @@ describe('a context that is not running', () => {
     return { ...all, start };
   };
 
-  it('schedules nothing on a clock that stands still, and asks the context to start', async () => {
+  const asked = (context: Context) => context.calls.filter((call) => call === 'resume').length;
+
+  it('schedules nothing on a clock that stands still, and has asked the context to start', async () => {
     const { made, sound } = stuck();
     sound.toggle();
     const context = made[0] as Context;
-    const asked = context.calls.filter((call) => call === 'resume').length;
+    // The switch has asked, and that call has no answer yet. `play` does not ask a second time.
+    expect(asked(context)).toBe(1);
     sound.play('press');
     await settle();
     expect(context.sources).toEqual([]);
-    expect(context.calls.filter((call) => call === 'resume')).toHaveLength(asked + 1);
+    expect(asked(context)).toBe(1);
+  });
+
+  it('asks once, however many sounds are asked for while the context starts', async () => {
+    const { made, sound, start } = stuck();
+    sound.toggle();
+    const context = made[0] as Context;
+    for (let index = 0; index < 10_000; index++) sound.play(NAMES[index % 8] as SoundName);
+    await settle();
+    expect(asked(context)).toBe(1);
+    expect(context.sources).toEqual([]);
+    await start();
+    // 9,999 is `dawn`.
+    expect(heard(context)).toEqual(SPEC.dawn);
+    expect(asked(context)).toBe(1);
+  });
+
+  it('keeps a waiting sound when a name that is no sound comes after it', async () => {
+    const { made, sound, start } = stuck();
+    sound.toggle();
+    sound.play('stamp');
+    sound.play('nope' as SoundName);
+    sound.play('constructor' as SoundName);
+    sound.play(undefined as unknown as SoundName);
+    await start();
+    expect(heard(made[0] as Context)).toEqual(SPEC.stamp);
+  });
+
+  it('drops a sound asked for while the browser has stopped a context that ran', async () => {
+    const { made, sound, start } = stuck();
+    sound.toggle();
+    await start();
+    const context = made[0] as Context;
+    sound.play('press');
+    expect(heard(context)).toEqual(SPEC.press);
+    expect(asked(context)).toBe(1);
+
+    // A telephone call on a phone, for example.
+    context.state = 'interrupted';
+    context.currentTime = 5;
+    for (let index = 0; index < 10_000; index++) sound.play('incident');
+    await settle();
+    expect(context.sources).toHaveLength(2);
+    // One call asks the context to run again. The others see that it has no answer yet.
+    expect(asked(context)).toBe(2);
+
+    // Much later the context runs again. The old sound does not play then.
+    context.currentTime = 600;
+    await start();
+    expect(context.state).toBe('running');
+    expect(context.sources).toHaveLength(2);
+
+    sound.play('shipped');
+    expect(heard(context, 2)).toEqual(SPEC.shipped);
+    expect(asked(context)).toBe(2);
+  });
+
+  it('drops a sound for a stopped context that has run, even when no sound played before', async () => {
+    const { made, sound, start } = stuck();
+    sound.toggle();
+    await start();
+    const context = made[0] as Context;
+    context.state = 'suspended';
+    sound.play('incident');
+    await start();
+    expect(context.sources).toEqual([]);
+  });
+
+  it('drops it too when the browser had not answered the switch yet', async () => {
+    const answers: (() => void)[] = [];
+    const { made, sound } = studio({
+      resume: (context) =>
+        new Promise<void>((done) => {
+          answers.push(() => {
+            context.state = 'running';
+            done();
+          });
+        }),
+    });
+    sound.toggle();
+    const context = made[0] as Context;
+    // The context runs already, as in Chrome, so this sound plays at once.
+    sound.play('press');
+    expect(heard(context)).toEqual(SPEC.press);
+
+    context.state = 'interrupted';
+    sound.play('incident');
+    for (const answer of answers.splice(0)) answer();
+    await settle();
+    expect(context.sources).toHaveLength(2);
+  });
+
+  it('lets a sound wait again after sound was turned off and on', async () => {
+    const { made, sound, start } = stuck();
+    sound.toggle();
+    await start();
+    sound.toggle();
+    const context = made[0] as Context;
+    expect(context.state).toBe('suspended');
+
+    sound.toggle();
+    sound.play('match');
+    expect(context.sources).toEqual([]);
+    await start();
+    expect(heard(context)).toEqual(SPEC.match);
+  });
+
+  it('forgets the waiting sound when the browser refuses to start', async () => {
+    const answers: { run(): void; refuse(): void }[] = [];
+    const { made, sound } = studio({
+      state: 'suspended',
+      resume: (context) =>
+        new Promise<void>((run, refuse) => {
+          answers.push({
+            run() {
+              context.state = 'running';
+              run();
+            },
+            refuse: () => refuse(new Error('not allowed')),
+          });
+        }),
+    });
+    sound.toggle();
+    const context = made[0] as Context;
+    sound.play('incident');
+    answers.shift()?.refuse();
+    await settle();
+
+    // Later the browser starts the context by itself, stops it, and starts it when asked.
+    context.state = 'running';
+    sound.play('print');
+    expect(heard(context)).toEqual(SPEC.print);
+    context.state = 'interrupted';
+    sound.play('stamp');
+    answers.shift()?.run();
+    await settle();
+    expect(context.sources).toHaveLength(1);
+  });
+
+  it('keeps the sound waiting when the browser says yes but the context does not run', async () => {
+    const answers: ((state: string) => void)[] = [];
+    const { made, sound } = studio({
+      state: 'suspended',
+      resume: (context) =>
+        new Promise<void>((done) => {
+          answers.push((state) => {
+            context.state = state;
+            done();
+          });
+        }),
+    });
+    sound.toggle();
+    const context = made[0] as Context;
+    sound.play('press');
+    answers.shift()?.('suspended');
+    await settle();
+    expect(context.sources).toEqual([]);
+
+    // The next sound asks again, and plays when the context runs.
+    sound.play('match');
+    expect(answers).toHaveLength(1);
+    answers.shift()?.('running');
+    await settle();
+    expect(heard(context)).toEqual(SPEC.match);
+  });
+
+  it('asks again after the browser refused, one call at a time', async () => {
+    const refusals: (() => void)[] = [];
+    const { made, sound } = studio({
+      state: 'suspended',
+      resume: () => new Promise<void>((_, refuse) => refusals.push(() => refuse(new Error('no')))),
+    });
+    sound.toggle();
+    const context = made[0] as Context;
+    sound.play('press');
+    sound.play('press');
+    expect(asked(context)).toBe(1);
+
+    for (const refuse of refusals.splice(0)) refuse();
+    await settle();
+    sound.play('press');
+    sound.play('stamp');
+    expect(asked(context)).toBe(2);
+    for (const refuse of refusals.splice(0)) refuse();
+    await settle();
+    expect(context.sources).toEqual([]);
   });
 
   it('plays the last sound once the context runs, and not a pile of old ones', async () => {
@@ -753,5 +1156,36 @@ describe('a context that is not running', () => {
     sound.play('dawn');
     await settle();
     expect((made[0] as Context).sources).toEqual([]);
+  });
+
+  it('counts sound as off when the context is closed, and makes a new one at the next press', async () => {
+    const { made, sound } = studio();
+    sound.toggle();
+    const old = made[0] as Context;
+    sound.play('press');
+    expect(sound.isOn).toBe(true);
+
+    old.state = 'closed';
+    expect(sound.isOn).toBe(false);
+    sound.play('stamp');
+    await settle();
+    expect(old.sources).toHaveLength(2);
+    const calls = old.calls.length;
+
+    // The press asks for sound, because sound is off.
+    expect(sound.toggle()).toBe(true);
+    expect(sound.isOn).toBe(true);
+    expect(made).toHaveLength(2);
+    const fresh = made[1] as Context;
+    expect(fresh.state).toBe('running');
+    expect((fresh.gains[0] as Gain).gain.value).toBe(0.5);
+    // The old context is left alone, and the old clock does not hold a sound back.
+    expect(old.calls).toHaveLength(calls);
+    sound.play('press');
+    expect(heard(fresh)).toEqual(SPEC.press);
+
+    expect(sound.toggle()).toBe(false);
+    expect(fresh.state).toBe('suspended');
+    await settle();
   });
 });
