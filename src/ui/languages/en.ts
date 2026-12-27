@@ -8,6 +8,8 @@
  */
 type Pieces<Part> = (string | Part)[];
 
+export const name = 'English';
+
 export const en = {
   page: {
     title: 'LGTM: the last human code reviewer',

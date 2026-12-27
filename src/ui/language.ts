@@ -1,7 +1,7 @@
 import { createContext } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Puzzle, PuzzleTexts } from '../puzzles/types';
-import { en } from './languages/en';
+import { en, name } from './languages/en';
 import { abouts, files } from './languages/files';
 import { lookUp } from './languages/lookUp';
 import type { LanguageFile, Texts } from './languages/types';
@@ -21,7 +21,7 @@ export const ENGLISH: Language = { code: 'en', texts: en, refusals: {}, puzzles:
 
 /** English first, then the others by their code. */
 export const LANGUAGES = [
-  { code: 'en', name: 'English', offer: '' },
+  { code: 'en', name, offer: '' },
   ...Object.entries(abouts).map(([path, about]) => ({ code: path.split('/')[1]!, ...about })),
 ];
 
