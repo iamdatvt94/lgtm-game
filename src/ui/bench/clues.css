@@ -76,8 +76,8 @@
   }
 }
 
-/* One row that scrolls sideways, so that the clues do not push the code away. */
-@media (max-width: 699.98px) {
+/* One row that scrolls sideways, so that the clues push neither the code nor the decision away. */
+@media (max-width: 699.98px), (min-width: 1100px) and (max-height: 900px) {
   .clues {
     display: flex;
     overflow-x: auto;
@@ -87,7 +87,9 @@
     flex: none;
     max-width: 72%;
   }
+}
 
+@media (max-width: 699.98px) {
   .bench .clues :is(button, p) {
     display: block;
     min-height: 2.75rem;
