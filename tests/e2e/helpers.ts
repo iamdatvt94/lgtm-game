@@ -36,6 +36,10 @@ export const test = base.extend<{ problems: string[] }>({
 });
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** What the page announces, without the line of the language switch. */
+export const status = (page: Page) =>
+  page.getByRole('status').and(page.locator(':not(.language) > *'));
+export const languages = (page: Page) => page.getByRole('combobox', { name: 'Language' });
 export const title = (page: Page) => page.getByRole('heading', { level: 1 });
 export const verdict = (page: Page) => page.getByRole('region', { name: 'Verdict' });
 export const nextButton = (page: Page) =>

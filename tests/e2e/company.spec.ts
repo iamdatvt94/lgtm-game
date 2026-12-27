@@ -5,6 +5,7 @@ import {
   button,
   decideCorrectly,
   finishShift,
+  languages,
   nextButton,
   onDesk,
   queueLength,
@@ -398,6 +399,8 @@ test('a full shift needs only the keyboard', async ({ page }) => {
   await in3D(page);
   // The sound switch arrives after the first screen.
   await expect(button(page, 'Sound off')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(languages(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Sound off')).toBeFocused();
   await page.keyboard.press('Tab');
