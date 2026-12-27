@@ -12,7 +12,7 @@
   text-wrap: balance;
 }
 
-p:lang(zh-Hans) {
+:is(p, li):lang(zh-Hans) {
   text-wrap: pretty;
 }
 
