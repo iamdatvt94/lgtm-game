@@ -1074,6 +1074,174 @@ describe('a context that is not running', () => {
     expect(heard(context)).toEqual(SPEC.match);
   });
 
+  /** A context whose every call of `resume` waits until the test answers that one call. */
+  const patient = (state: string) => {
+    const answers: { run(): void; refuse(): void }[] = [];
+    const all = studio({
+      state,
+      resume: (context) =>
+        new Promise<void>((run, refuse) => {
+          answers.push({
+            run() {
+              context.state = 'running';
+              run();
+            },
+            refuse: () => refuse(new Error('not allowed')),
+          });
+        }),
+    });
+    return { ...all, answers };
+  };
+
+  it('asks again at each later press when the browser never answered, and then is heard', async () => {
+    const { made, sound, answers } = patient('running');
+    sound.toggle();
+    const context = made[0] as Context;
+    answers[0]?.run();
+    await settle();
+    sound.play('press');
+    expect(heard(context)).toEqual(SPEC.press);
+
+    // The browser stops the context. A sound from a timer asks first, outside a press, and the
+    // browser never answers that call.
+    context.state = 'interrupted';
+    sound.play('print');
+    await settle();
+    expect(asked(context)).toBe(2);
+
+    // Five presses, each in its own task. Each one asks once, whatever it plays.
+    for (let press = 1; press <= 5; press++) {
+      sound.play('press');
+      sound.play('print');
+      sound.play('print');
+      expect(asked(context)).toBe(2 + press);
+      await settle();
+    }
+    expect(sound.isOn).toBe(true);
+    expect(context.sources).toHaveLength(2);
+
+    // The browser answers the call of the last press, and no other. Nothing old plays.
+    answers[6]?.run();
+    await settle();
+    expect(context.sources).toHaveLength(2);
+
+    context.currentTime = 9;
+    sound.play('press');
+    expect(heard(context, 2)).toEqual(SPEC.press);
+    expect(asked(context)).toBe(7);
+  });
+
+  it('starts at a later press when the switch was turned on outside a press', async () => {
+    const { made, sound, answers } = patient('suspended');
+    // The browser does not answer a call made outside a press.
+    sound.toggle();
+    sound.play('shipped');
+    const context = made[0] as Context;
+    await settle();
+    expect(asked(context)).toBe(1);
+    expect(context.sources).toEqual([]);
+
+    // A press on Run: this call is answered. The last sound asked for plays, and only that one.
+    sound.play('press');
+    expect(asked(context)).toBe(2);
+    answers[1]?.run();
+    await settle();
+    expect(context.state).toBe('running');
+    expect(heard(context)).toEqual(SPEC.press);
+  });
+
+  it('asks at most once in a task, however many sounds are asked for', async () => {
+    const { made, sound } = patient('suspended');
+    sound.toggle();
+    const context = made[0] as Context;
+    // The call of the switch is in this task too.
+    for (let index = 0; index < 10_000; index++) sound.play(NAMES[index % 8] as SoundName);
+    expect(asked(context)).toBe(1);
+
+    for (let task = 2; task <= 4; task++) {
+      await settle();
+      for (let index = 0; index < 10_000; index++) sound.play(NAMES[index % 8] as SoundName);
+      expect(asked(context)).toBe(task);
+    }
+    // A task ends when the promise jobs after it run, not only at a timer.
+    await Promise.resolve();
+    sound.play('print');
+    expect(asked(context)).toBe(5);
+    expect(context.sources).toEqual([]);
+  });
+
+  it('keeps the waiting sound when one call is refused and another has no answer yet', async () => {
+    const { made, sound, answers } = patient('suspended');
+    sound.toggle();
+    sound.play('match');
+    await settle();
+    sound.play('stamp');
+    expect(answers).toHaveLength(2);
+
+    answers[0]?.refuse();
+    await settle();
+    const context = made[0] as Context;
+    expect(context.sources).toEqual([]);
+
+    answers[1]?.run();
+    await settle();
+    expect(heard(context)).toEqual(SPEC.stamp);
+  });
+
+  it('forgets the waiting sound when every call is refused', async () => {
+    const { made, sound, answers } = patient('suspended');
+    sound.toggle();
+    sound.play('match');
+    await settle();
+    sound.play('stamp');
+    answers[1]?.refuse();
+    answers[0]?.refuse();
+    await settle();
+
+    // The browser starts the context by itself. The old sound does not play then, or later.
+    const context = made[0] as Context;
+    context.state = 'running';
+    sound.play('print');
+    expect(heard(context)).toEqual(SPEC.print);
+    context.state = 'interrupted';
+    sound.play('split');
+    answers[2]?.run();
+    await settle();
+    expect(context.sources).toHaveLength(1);
+  });
+
+  /** Values that typed code cannot pass. Making a property key of them throws. */
+  const noNames = () =>
+    [
+      Object.create(null),
+      {
+        toString() {
+          throw new Error('boom');
+        },
+      },
+    ] as SoundName[];
+
+  it('does not throw for a value that cannot be a name', () => {
+    const off = studio().sound;
+    for (const value of noNames()) expect(() => off.play(value)).not.toThrow();
+
+    const { made, sound } = studio();
+    sound.toggle();
+    for (const value of noNames()) expect(() => sound.play(value)).not.toThrow();
+    expect((made[0] as Context).sources).toEqual([]);
+    sound.play('print');
+    expect(heard(made[0] as Context)).toEqual(SPEC.print);
+  });
+
+  it('keeps the waiting sound when a value that cannot be a name comes after it', async () => {
+    const { made, sound, start } = stuck();
+    sound.toggle();
+    sound.play('stamp');
+    for (const value of noNames()) expect(() => sound.play(value)).not.toThrow();
+    await start();
+    expect(heard(made[0] as Context)).toEqual(SPEC.stamp);
+  });
+
   it('asks again after the browser refused, one call at a time', async () => {
     const refusals: (() => void)[] = [];
     const { made, sound } = studio({
