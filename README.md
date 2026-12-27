@@ -2,6 +2,8 @@
 
 **You are the last human code reviewer.** Everyone else at the company is an AI agent, and tonight they want you to approve eight pull requests. Some of them have a bug. Find an input that breaks the code, or let it ship and read about it in the morning.
 
+**[Play it in your browser](https://iamdatvt94.github.io/lgtm-game/)**
+
 ![The start of a shift: a small 3D office building at night, with robots at their desks, between a coffee mug and a rubber stamp](docs/images/company.png)
 
 LGTM is a free browser game. The code you review really runs, on your input, in your browser. There is no account, no server and no tracking.
