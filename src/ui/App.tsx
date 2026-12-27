@@ -102,7 +102,7 @@ export function App() {
   useLayoutEffect(() => {
     if (canVisit) return;
     setVisiting(false);
-    if (wasOnButton) document.querySelector('h1')?.focus({ preventScroll: true });
+    if (wasOnButton) document.querySelector('h1')?.focus();
   }, [canVisit]);
   const wasVisiting = useRef(false);
 

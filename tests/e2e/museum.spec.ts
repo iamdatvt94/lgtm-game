@@ -143,12 +143,14 @@ test('the focus goes to the heading when another tab takes the button away', asy
   await approveAll();
   await button(page, 'Practice in random order').click();
   await approveAll();
+  await page.setViewportSize({ width: 360, height: 740 });
   await button(page, VISIT).focus();
 
   await context.clock.setSystemTime('2027-01-06T00:10:00Z');
   await startShift(await context.newPage());
   await expect(button(page, VISIT)).toHaveCount(0);
   await expect(title(page)).toBeFocused();
+  await expect(title(page)).toBeInViewport({ ratio: 1 });
 });
 
 test('leaving stops the sandbox of the museum', async ({ page }) => {
