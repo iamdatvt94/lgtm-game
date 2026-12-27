@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: '给 shippingFee 里的魔法数字起名',
+  title: 'shippingFee：给魔法数字起名',
   spec: `返回一张订单的运费。所有金额都是整数美分。
 
 - override 是客服团队设定的运费，从 0 到 10000；如果他们没有设定，就是 null。一旦设定，它就是运费，不管 subtotal 是多少。

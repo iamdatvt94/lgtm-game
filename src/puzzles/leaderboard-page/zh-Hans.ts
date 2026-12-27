@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: '排行榜分页：用一个 slice 代替循环',
+  title: '排行榜分页：用一个 slice 代替循环',
   spec: `返回排行榜的一页。排行榜把分数从高到低排列，再切成一页一页。
 
 - scores 含 0 到 30 个整数，每个从 0 到 9999，顺序不限。分数可以相同，每个分数各占一行。

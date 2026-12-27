@@ -64,7 +64,7 @@ export const texts: Texts = {
     decide: '或者现在就决定',
     spent: '机会用完了。批准还是拦下，选一个。',
     approve: '批准',
-    approvePays: (amount) => `${amount}，或出故障`,
+    approvePays: (amount) => `${amount}，也可能出故障`,
     block: '没证据也拦下',
     blockCosts: (amount) => `横竖都是 ${amount}`,
     refused: '这个输入不符合要求，不扣钱。',
@@ -92,7 +92,7 @@ export const texts: Texts = {
   },
   lanes: {
     empty: '你敲什么，这里就画什么。',
-    typing: '还没敲完？等它是一个完整的值，就会画出来。',
+    typing: '还没敲完？等输入完整了，就会画出来。',
     oldCode: '旧代码',
     newCode: '新代码',
     throws: (message) => `抛出 ${message}`,
@@ -152,7 +152,7 @@ export const texts: Texts = {
       remark: 'agent 全被裁了。它们正在为这事写一个 PR。',
     },
     survived: {
-      title: '公司撑过了这一夜，很勉强。',
+      title: '公司勉强熬过了这一夜。',
       remark: '你要是没来上班，公司的钱还能多一点。管理层已经注意到了。',
     },
     thriving: {
@@ -185,7 +185,7 @@ export const texts: Texts = {
     emptyLead: '你抓到的和放跑的每个 bug 都会挂在这里，旁边附上让它现形的输入。',
     start: '开始值班',
     caught: (shift, attempt) => `第 ${shift} 班抓到，用了 ${attempt} 次机会。`,
-    escaped: (shift) => `第 ${shift} 班跑掉。`,
+    escaped: (shift) => `从第 ${shift} 班跑掉了。`,
     cost: (amount) => `损失 ${amount}。`,
     costWithMisses: (amount) => `损失 ${amount}，含落空扣的钱。`,
     show: '看看它是怎么坏的',
