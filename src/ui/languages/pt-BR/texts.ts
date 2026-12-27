@@ -134,7 +134,7 @@ export const texts: Texts = {
     wouldHaveProved: 'Este input teria sido a prova',
   },
   outage: {
-    status: (company) => ['Página de status: ', company],
+    status: (company) => ['Status: ', company],
     major: 'Incidente grave',
     approved: 'Você aprovou a mudança.',
     found: 'Um cliente encontrou o bug.',
