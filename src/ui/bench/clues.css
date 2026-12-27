@@ -77,7 +77,7 @@
 }
 
 /* One row that scrolls sideways, so that the clues push neither the code nor the decision away. */
-@media (max-width: 699.98px), (min-width: 1100px) and (max-height: 900px) {
+@media (max-width: 699.98px), (min-width: 1100px) and (min-height: 37em) and (max-height: 56.25em) {
   .clues {
     display: flex;
     overflow-x: auto;

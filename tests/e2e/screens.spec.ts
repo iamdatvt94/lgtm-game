@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { Result } from '../../src/game/shift';
 import { puzzles } from '../../src/puzzles';
 import { measureContrast } from './contrast';
@@ -62,6 +62,18 @@ for (const [width, height] of [
   });
 }
 
+/** `ratio` of it is on the screen, and nothing lies over it. Large text leaves parts of a pixel. */
+const expectUncovered = async (target: Locator, ratio = 0.99) => {
+  await expect(target).toBeInViewport({ ratio });
+  const isCovered = await target.evaluate((node) => {
+    const { x, y, height } = node.getBoundingClientRect();
+    return [y + 4, y + height - 4].some(
+      (line) => !node.contains(document.elementFromPoint(x + 8, line)),
+    );
+  });
+  expect(isCovered).toBe(false);
+};
+
 for (const [width, height] of [
   [1366, 650],
   [1280, 600],
@@ -94,12 +106,39 @@ for (const [width, height] of [
       // The decision stays at the end of the bench, and nothing with the focus is under it.
       for (const clue of await page.locator('.clues button').all()) {
         await clue.focus();
-        const isCovered = await clue.evaluate((node) => {
-          const { x, y, height: high } = node.getBoundingClientRect();
-          return !node.contains(document.elementFromPoint(x + 8, y + high - 4));
-        });
-        expect(isCovered).toBe(false);
+        // The row scrolls sideways, so a part of a clue can be beside it.
+        await expectUncovered(clue, 0.2);
       }
+    }
+  });
+}
+
+// The setting of the browser, which moves the limits of the layout too. A font size on the page does not.
+for (const [font, width, height] of [
+  [24, 1440, 900],
+  [32, 1280, 600],
+  [32, 1366, 650],
+  [32, 1280, 720],
+  [32, 1440, 900],
+] as const) {
+  test(`a browser font of ${font}px hides no control at ${width}x${height}`, async ({ page }) => {
+    const devtools = await page.context().newCDPSession(page);
+    const fontSizes = { standard: font, fixed: font };
+    await devtools.send('Page.setFontSizes', { fontSizes });
+    await page.setViewportSize({ width, height });
+    await openAt(page, bug);
+    const field = page.getByLabel('Try to break it');
+    expect(
+      await page.evaluate((em) => matchMedia(`(max-height: ${em}em)`).matches, height / font),
+    ).toBe(true);
+    await expect(page.locator('.drawn-input svg')).toBeVisible();
+    // The player sees where to type, and at 24px also what to press.
+    await expectUncovered(field);
+    const controls = ['Run', 'Approve', 'Block, no proof'].map((name) => button(page, name));
+    if (font === 24) for (const control of controls) await expectUncovered(control);
+    for (const control of [field, ...controls]) {
+      await control.focus();
+      await expectUncovered(control);
     }
   });
 }
