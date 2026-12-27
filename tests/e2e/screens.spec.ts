@@ -12,6 +12,7 @@ import {
   proofOf,
   startShift,
   test,
+  title,
   verdict,
   withoutWebGL,
 } from './helpers';
@@ -100,6 +101,8 @@ test.describe('at 200% zoom', () => {
       const wanted = button(page, name);
       // Until the print has ended, the lanes above still take more room.
       await expect(wanted).toBeEnabled();
+      // A button that was pressed has the focus already, and would not come into view again.
+      await title(page).focus();
       await wanted.focus();
       await expect(wanted).toBeInViewport({ ratio: 1 });
     };
