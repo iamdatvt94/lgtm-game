@@ -83,3 +83,23 @@ test.describe('midnight UTC', () => {
     await expect(page.getByText('Shift 10 report')).toBeVisible();
   });
 });
+
+test.describe('a clock that was wrong', () => {
+  // The clock is five months ahead, so the shift has number 157. Set right, the clock gives 11.
+  test.beforeEach(({ page }) => page.clock.install({ time: '2027-06-01T12:00:00Z' }));
+
+  test("a report from the future makes way for today's shift", async ({ page }) => {
+    await startShift(page);
+    await finishShift(page);
+    await expect(page.getByText('Shift 157 report')).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Shift 157 report')).toBeVisible();
+
+    await page.clock.setSystemTime('2027-01-06T12:00:00Z');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.getByText('Night shift 11')).toBeVisible();
+    await page.reload();
+    await button(page, 'Start the shift').click();
+    await expect(page.getByText('Shift 11', { exact: true })).toBeVisible();
+  });
+});
