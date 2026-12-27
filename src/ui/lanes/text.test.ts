@@ -23,6 +23,14 @@ describe('fitPair', () => {
     expect(b).toMatch(/^…x+new$/);
   });
 
+  it('fits the longest code with a mark on both sides', () => {
+    expect(texts('l\u{10000}\0', 'l', 8)).toEqual(['l\\u{10000}…', 'l']);
+    const [a, b] = texts(`${'x'.repeat(20)}\u{10ffff}${'y'.repeat(20)}`, 'x'.repeat(20), 8);
+    expect(a).toMatch(/^…x*\\u\{10ffff\}y*…$/);
+    expect(b).toMatch(/^…/);
+    expect(textWidth(a!)).toBeLessThanOrEqual(8);
+  });
+
   it('shows what cannot be seen', () => {
     expect(texts('a b', 'a\u00a0b')).toEqual(['a␣b', 'a\\u00a0b']);
     expect(texts('ada', '\u0430da')).toEqual(['ada', '\\u0430da']);
