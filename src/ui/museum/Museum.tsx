@@ -1,0 +1,85 @@
+import { useMemo, type ComponentType } from 'react';
+import type { Drawing } from '../../drawings';
+import type { LogEntry } from '../../game/log';
+import type { Puzzle } from '../../puzzles/types';
+import type { LanesProps } from '../lanes';
+import { useFocusOnMount } from '../useFocusOnMount';
+import { Bug } from './Bug';
+import { exhibitsOf } from './exhibits';
+import { useProofs } from './useProofs';
+
+/** What the museum uses of `src/ui/lanes`, which loads on its own. */
+export interface Pictures {
+  Lanes: ComponentType<LanesProps>;
+  drawingOf?(puzzleId: string): Drawing | undefined;
+}
+
+export interface MuseumProps {
+  /** The entries of the decision log. The museum only reads them, and stores nothing. */
+  entries: readonly LogEntry[];
+  /** Every puzzle of this build, retired ones too. */
+  puzzles: readonly Puzzle[];
+  /** Without it the frames stay empty, and the result is still there in words. */
+  pictures: Pictures | null | undefined;
+  /** For example `Back to the report`. */
+  leaveLabel: string;
+  onLeave(): void;
+  /** Only when a shift can start now. The empty museum then offers it. */
+  onStart?: (() => void) | undefined;
+}
+
+/** Every bug that the player caught or let through. */
+export function Museum(props: MuseumProps) {
+  const { entries, puzzles, pictures, leaveLabel, onLeave, onStart } = props;
+  const heading = useFocusOnMount<HTMLHeadingElement>();
+  const exhibits = useMemo(() => exhibitsOf(entries, puzzles), [entries, puzzles]);
+  const { proofs, prove } = useProofs(exhibits);
+
+  const hung = exhibits.filter(({ key }) => proofs[key] !== null);
+  const caught = hung.filter(({ how }) => how === 'caught').length;
+
+  return (
+    <main className="museum">
+      <header>
+        <div>
+          <h1 ref={heading} tabIndex={-1}>
+            Your bug museum
+          </h1>
+          <p>
+            {hung.length > 0 && `${caught} caught, ${hung.length - caught} escaped. `}
+            Kept in this browser only.
+          </p>
+        </div>
+        <button type="button" onClick={onLeave}>
+          {leaveLabel}
+        </button>
+      </header>
+      {hung.length > 0 ? (
+        <ul className="wall">
+          {hung.map((exhibit) => (
+            <Bug
+              key={exhibit.key}
+              exhibit={exhibit}
+              proof={proofs[exhibit.key] ?? undefined}
+              pictures={pictures}
+              prove={async () => {
+                // The exhibit goes away under the player's hand, so the focus needs a place.
+                if ((await prove(exhibit)) === null) heading.current?.focus();
+              }}
+            />
+          ))}
+        </ul>
+      ) : (
+        <section className="bare">
+          <h2>Nothing on the walls yet</h2>
+          <p>Every bug you catch, or let through, is hung here with the input that exposed it.</p>
+          {onStart && (
+            <button type="button" className="primary" onClick={onStart}>
+              Start a shift
+            </button>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}
