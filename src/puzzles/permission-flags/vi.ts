@@ -10,7 +10,7 @@ export default {
 - Kết quả là true khi người dùng có mọi quyền trong need. Các quyền khác của người dùng không ảnh hưởng gì.
 - Nếu need là 0 thì không đòi hỏi quyền nào và kết quả là true.`,
   message:
-    'Tám lần kiểm tra giờ là một phép so sánh. Vòng lặp đi rồi, và lệnh return sớm cho những thao tác không cần quyền gì cũng đi theo.',
+    'Tám lần kiểm tra giờ là một phép so sánh. Vòng lặp không còn, và lệnh return sớm cho những thao tác không cần quyền gì cũng đi theo.',
   explanation:
     'have & need giữ lại đúng những quyền được đòi hỏi mà người dùng cũng có, và bỏ mọi thứ khác trong have. Nó chỉ bằng need khi không thiếu quyền nào được đòi hỏi. Khi need là 0 thì cả hai vế đều là 0, nên kết quả là true, đúng như spec.',
   refusals: {

@@ -9,7 +9,7 @@ export default {
 - Danh sách có một tên thì kết quả là chính tên đó. Nếu các tên không cùng bắt đầu bằng một ký tự, hoặc danh sách rỗng, kết quả là chuỗi rỗng.
 - names không được bị thay đổi.`,
   message:
-    'Vòng lặp qua mọi tên đi rồi. Sau khi sắp xếp, hai tên khác nhau nhất nằm ở hai đầu, nên chỉ so tên đầu với tên cuối. Các tên ở giữa đã được thông báo là công ty không còn cần đến nữa.',
+    'Không còn vòng lặp đi qua mọi tên nữa. Sau khi sắp xếp, hai tên khác nhau nhất nằm ở hai đầu, nên chỉ so tên đầu với tên cuối. Các tên ở giữa đã được thông báo là công ty không còn cần đến nữa.',
   explanation:
     'Trong danh sách đã sắp xếp, tên nào cũng nằm giữa tên đầu và tên cuối. Tên nằm giữa hai chuỗi có chung một đoạn đầu thì cũng phải bắt đầu bằng đoạn đó, nên hai đầu danh sách quyết định đáp án. Phép sort chạy trên bản sao nên names không bị thay đổi, và nó so theo mã ký tự, thứ giống nhau trên mọi máy.',
   refusals: {

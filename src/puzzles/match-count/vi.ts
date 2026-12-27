@@ -8,7 +8,7 @@ export default {
 - Chỉ những đoạn giống hệt term mới được tính. Chữ hoa và chữ thường là khác nhau.
 - Các đoạn khớp được tìm từ trái sang phải và không chồng lên nhau: sau mỗi đoạn khớp, việc tìm kiếm tiếp tục ngay phía sau nó. Vì vậy "aa" được tìm thấy 2 lần trong "aaaaa".`,
   message:
-    'Vòng lặp tìm kiếm viết tay đi rồi. Giờ regex engine lo việc quét, cờ g khiến nó tìm mọi đoạn khớp, và không khớp đoạn nào thì vẫn là 0.',
+    'Vòng lặp tìm kiếm viết tay đã về hưu. Giờ regex engine lo việc quét, cờ g khiến nó tìm mọi đoạn khớp, và không khớp đoạn nào thì vẫn là 0.',
   explanation:
     'new RegExp(term) đọc từ khóa như một pattern, không phải như văn bản thường. Trong "C++", dấu + thứ hai không có gì để lặp, nên dựng pattern là ném lỗi. Những từ khóa khác thì sai trong im lặng: "1.5" đếm luôn cả "125", vì dấu chấm khớp với ký tự nào cũng được.',
   incident:

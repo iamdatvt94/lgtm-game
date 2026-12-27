@@ -9,7 +9,7 @@ export default {
 - Request bị từ chối không tính vào giới hạn.
 - limit là số nguyên từ 1 đến 10.`,
   message:
-    'Trước giờ ta giữ nguyên một danh sách mọi request đã cho qua chỉ để đếm. Giờ chỉ còn một bộ đếm và một mốc thời gian, và bộ nhớ không còn phụ thuộc vào chuyện ta nổi tiếng cỡ nào.',
+    'Trước giờ ta lưu cả danh sách request đã cho qua chỉ để đếm. Giờ chỉ còn một bộ đếm và một mốc thời gian, và bộ nhớ không còn phụ thuộc vào chuyện ta nổi tiếng cỡ nào.',
   explanation:
     'Spec nhìn lại 60 giây tính từ từng request. Code mới đặt lại bộ đếm khi cửa sổ mở được 60 giây, và quên luôn những request đến muộn trong cửa sổ đó. Với limit là 2, các request ở giây 0, 50, 60 và 70 đều được cho qua, dù 50, 60 và 70 nằm gọn trong vòng 20 giây.',
   incident: 'Rate limiter chịu thua một client biết canh giờ',

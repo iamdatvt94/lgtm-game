@@ -10,7 +10,7 @@ export default {
   message:
     'Vòng lặp và cái cờ của nó đi rồi. Tên được trim rồi tách thành các từ, mỗi từ nộp ra chữ cái đầu của mình. Tên không có gì bên trong vẫn nhận một tấm thẻ trống.',
   explanation:
-    'split(" ") cắt ở từng dấu cách một, nên hai dấu cách liền nhau để lại một từ rỗng ở giữa. Từ rỗng không có chữ cái đầu, nên word[0] là undefined, và gọi toUpperCase trên đó thì ném lỗi. Vòng lặp cũ coi cả dãy dấu cách, dài bao nhiêu cũng vậy, là một chỗ ngắt.',
+    'split(" ") cắt ở từng dấu cách một, nên hai dấu cách liền nhau để lại một từ rỗng ở giữa. Từ rỗng không có chữ cái đầu, nên word[0] là undefined, và gọi toUpperCase trên đó thì ném lỗi. Với vòng lặp cũ, một dãy dấu cách dài bao nhiêu cũng chỉ là một chỗ ngắt.',
   incident:
     'Quầy check-in hội nghị đứng hình vì một vị khách có hai dấu cách trong tên, người xếp hàng ra tận bãi xe',
   refusals: {

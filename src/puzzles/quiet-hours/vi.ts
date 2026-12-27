@@ -8,7 +8,7 @@ export default {
 - Nếu end sớm hơn start, giờ yên lặng kéo qua nửa đêm và kết thúc vào hôm sau.
 - Nếu start và end bằng nhau thì không có giờ yên lặng nào.`,
   message:
-    'Một ngày là một vòng tròn, nên tôi đối xử với nó như một vòng tròn. Trường hợp qua nửa đêm và trường hợp bằng nhau đi rồi, vì chúng chưa bao giờ đặc biệt cả.',
+    'Một ngày là một vòng tròn, nên tôi đối xử với nó như một vòng tròn. Trường hợp qua nửa đêm và trường hợp bằng nhau biến mất, vì chúng chưa bao giờ đặc biệt cả.',
   explanation:
     'Cả hai vế đều là quãng đường đi theo chiều kim đồng hồ từ start, và cộng 24 giữ cho chúng không bị âm. Một giờ là yên lặng khi và chỉ khi ta gặp nó trước end. Nếu start bằng end thì duration là 0, mà không quãng đường nào nhỏ hơn 0, nên không giờ nào yên lặng.',
   refusals: {

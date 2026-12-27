@@ -5,7 +5,7 @@ export default {
   spec: `Trả về số vị trí khác nhau trong kho hàng xuất hiện trong một danh sách lượt quét.
 
 - Mỗi lượt quét là một cặp [aisle, shelf], tức là dãy và kệ. Dãy được đánh số từ 1 đến 40. Dãy nào cũng có các kệ đánh số từ 1 đến 120.
-- Hai lượt quét chỉ là cùng một vị trí nếu cả dãy lẫn kệ đều bằng nhau.
+- Hai lượt quét là cùng một vị trí chỉ khi trùng nhau cả dãy lẫn kệ.
 - Danh sách chứa 0 đến 50 lượt quét, theo thứ tự bất kỳ. Cùng một vị trí có thể được quét nhiều lần.`,
   message:
     'Code cũ đem mỗi lượt quét so với mọi lượt quét khác, và tôi coi đó là xúc phạm cá nhân. Dùng Set thì một lượt là xong.',
