@@ -55,7 +55,7 @@ The game starts in English. The list at the top of the start page changes the la
 
 - English
 
-- Español: in progress
+- Español
 
 - 日本語: in progress
 
