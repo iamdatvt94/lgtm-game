@@ -1,7 +1,8 @@
 import type { Texts } from '../types';
 
+/** The invisible characters keep a number or a minus sign on the line of what follows. */
 const misses = (count: number) =>
-  count === 1 ? '1 intento fallido' : `${count} intentos fallidos`;
+  count === 1 ? '1\u00a0intento fallido' : `${count}\u00a0intentos fallidos`;
 const triesLeft = (left: number) => (left === 1 ? 'Queda 1 intento' : `Quedan ${left} intentos`);
 
 export const texts: Texts = {
@@ -43,7 +44,7 @@ export const texts: Texts = {
   },
   request: {
     must: 'Qué debe hacer',
-    wroteIt: (agent) => [agent, ', agente que escribió el cambio'],
+    wroteIt: (agent) => [agent, ', agente responsable'],
     rules: (count) => `Reglas completas (${count})`,
     approved: 'Aprobado',
     changes: 'Cambios, línea por línea',
@@ -57,20 +58,20 @@ export const texts: Texts = {
     run: 'Ejecutar',
     running: 'Ejecutando ambas versiones…',
     missCosts: (price) => `Fallar cuesta ${price}.`,
-    missCostsShort: (price) => `Fallar: −${price}`,
+    missCostsShort: (price) => `Fallar −\u2060${price}`,
     triesLeft,
     decide: 'O decide ahora',
     spent: 'No quedan intentos. Apruébalo o bloquéalo.',
     approve: 'Aprobar',
     approvePays: (amount) => `${amount}, o se cae todo`,
     block: 'Bloquear sin pruebas',
-    blockCosts: (amount) => `${amount} pase lo que pase`,
+    blockCosts: (amount) => `${amount} sí o sí`,
     refused: 'Ese input no está permitido. Sin cargo.',
     broken: 'Se rompió el sandbox, no el código. Sin cargo.',
     again: 'Ejecútalo otra vez.',
     differ: 'Las copias no coinciden.',
     match: 'Las copias coinciden.',
-    missed: (price) => `No encontraste ningún bug, −${price}.`,
+    missed: (price) => `No encontraste ningún bug, −\u2060${price}.`,
     charged: (price) => `Cargo de ${price}.`,
     example: 'Es el ejemplo, así que no se cobra.',
     tried: 'Ya probaste esto, así que no se cobra.',
@@ -84,8 +85,8 @@ export const texts: Texts = {
     spokenTriesLeft: (left) => `${triesLeft(left)}.`,
     clues: 'Tus pistas',
     editAgain: 'Volver a editar este input',
-    clueReturned: (value) => `ambas devolvieron ${value}`,
-    clueThrew: (error) => `ambas lanzaron ${error}`,
+    clueReturned: (value) => `ambas dan ${value}`,
+    clueThrew: (error) => `ambas lanzan ${error}`,
     clueNeverFinished: 'ninguna terminó',
   },
   lanes: {
@@ -126,10 +127,10 @@ export const texts: Texts = {
     wasFine: 'Por qué estaba bien',
     readAgain: 'Releer el cambio',
     input: 'Input',
-    oldCode: 'Código viejo',
-    newCode: 'Código nuevo',
-    inputAfterOld: 'Input tras el código viejo',
-    inputAfterNew: 'Input tras el código nuevo',
+    oldCode: 'Viejo',
+    newCode: 'Nuevo',
+    inputAfterOld: 'Input tras el viejo',
+    inputAfterNew: 'Input tras el nuevo',
     wouldHaveCaught: 'Con este input lo habrías atrapado',
     wouldHaveProved: 'Con este input lo habrías demostrado',
   },
