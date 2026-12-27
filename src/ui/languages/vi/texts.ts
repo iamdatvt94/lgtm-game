@@ -12,6 +12,8 @@ export const texts: Texts = {
     label: 'Ngôn ngữ',
     failed: (name) =>
       `Không tải được ${name}. Game vẫn chạy tiếp mà không có nó. Lát nữa thử lại nhé.`,
+    isNew: 'Bản dịch này còn mới.',
+    suggest: 'Góp ý câu chữ hay hơn',
   },
   intro: {
     title: 'Bạn là con người cuối cùng còn review code.',

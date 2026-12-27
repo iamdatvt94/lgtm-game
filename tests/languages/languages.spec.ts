@@ -78,6 +78,31 @@ test('nothing is offered to someone who prefers English', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Plẩy/ })).toHaveCount(0);
 });
 
+test('only the intro of a translation asks for better texts, and the link names no player', async ({
+  page,
+}) => {
+  await openAt(page, buggy);
+  await speak(page, 'qaa');
+  const link = page.getByRole('link', { name: longer(en.language.suggest) });
+  await expect(link).toHaveCount(0);
+
+  await page.goto('/empty');
+  await page.evaluate(() => localStorage.removeItem('lgtm.daily'));
+  await page.goto('/');
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noreferrer');
+  const { origin, pathname, searchParams } = new URL((await link.getAttribute('href'))!);
+  expect(origin + pathname).toBe('https://github.com/iamdatvt94/lgtm-game/issues/new');
+  expect(Object.fromEntries(searchParams)).toEqual({
+    template: 'translation.yml',
+    title: '[qaa] ',
+    language: `${LONG} (qaa)`,
+  });
+  await speak(page, 'en');
+  await expect(page.locator('.translation')).toHaveCount(0);
+});
+
 test('a choice that does not exist is ignored', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('lgtm.language', '../qaa'));
   await page.goto('/');
