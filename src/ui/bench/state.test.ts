@@ -25,6 +25,14 @@ describe('the bench', () => {
     expect(play(run, found(ran('missed')), shown).phase).toBe('ready');
   });
 
+  test('counts each run that ends, because the buttons lock for a moment then', () => {
+    expect(play(run).runs).toBe(0);
+    expect(play(run, found(ran('example'))).runs).toBe(0);
+    expect(play(run, found(ran('example')), shown).runs).toBe(1);
+    expect(play(run, found(refused)).runs).toBe(1);
+    expect(play(run, found(refused), run, found(ran('missed')), shown).runs).toBe(2);
+  });
+
   test('stays busy after a proof, because another screen follows', () => {
     const state = play(run, found(ran('broken')), shown);
     expect(state.phase).toBe('leaving');

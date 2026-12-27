@@ -53,7 +53,7 @@ const FAILED: BenchState['finding'] & {} = {
 
 export function Bench({ puzzle, tried, desk }: Props) {
   const [state, send] = useReducer(reduceBench, puzzle.exampleInput, startOf);
-  const { input, phase, finding, known } = state;
+  const { input, phase, runs, finding, known } = state;
   const [pictures, dropPictures] = later.pictures.use();
   const [kit] = later.kit.use();
   const [isSlow, setSlow] = useState(false);
@@ -63,18 +63,13 @@ export function Bench({ puzzle, tried, desk }: Props) {
   const [isTyping, setTyping] = useState(false);
   useLayoutEffect(() => kit?.dock(bench.current!, setTyping), [kit]);
 
-  // A press made during the print can reach a busy page after it.
-  const readyAt = useRef(0);
-  useEffect(() => {
-    if (phase === 'ready') readyAt.current = performance.now();
-  }, [phase]);
-
   /** What just happened, for the ear. No sound comes before the screen shows the same. */
   const cue = (name: SoundName) => kit?.sound.play(name);
 
   const left = MAX_MISSES - tried.length;
-  // A miss moves the buttons, so a second click could land on another one.
-  const { settled, counts } = useSettled(left);
+  // A miss moves the buttons, so a second click could land on another one. And after each run, the
+  // second half of a double click that skipped the print must not decide.
+  const { settled, counts } = useSettled(`${runs} ${left}`);
   const isLocked = !settled || phase !== 'ready';
   const names = puzzle.params.map(({ name }) => name);
 
@@ -163,8 +158,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
   });
 
   const decide = (type: 'approve' | 'block') => (event: MouseEvent) => {
-    const isEarly = !counts(event.nativeEvent) || event.timeStamp < readyAt.current;
-    if (isLocked || isEarly || kit?.isWholePress() === false) return;
+    if (isLocked || !counts(event.nativeEvent) || kit?.isWholePress() === false) return;
     send({ type: 'decide' });
     desk.commit({ type, puzzleId: puzzle.id });
     if (type === 'block') return show('stamp');
