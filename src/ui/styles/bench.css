@@ -73,6 +73,7 @@
   flex: 1;
   min-width: 0;
   max-height: 7rem;
+  field-sizing: content;
   padding: 0.375rem var(--space-4);
   border-width: 0 0 2px;
   line-height: 1.5;
@@ -187,6 +188,102 @@
 
   .decide {
     padding-top: var(--space-8);
+  }
+}
+
+/* From here the decision is always in view. The bench fits under the bar and the company before the page
+   scrolls, and when there is more in it, its middle scrolls. In a window with fewer lines than this the
+   decision would hide the input, so there the whole bench scrolls, as above. The limits are in `em`, which
+   follows the font size of the browser. */
+@media (min-width: 1100px) and (min-height: 37em) {
+  .bench {
+    --world: 96px;
+    --foot: var(--space-16);
+
+    max-height: calc(100vh - max(56px, 2.1rem + 12px) - var(--world) - 1rem - var(--foot));
+    padding-bottom: 0;
+    /* The decision must not cover what has the focus. */
+    scroll-padding-bottom: 7rem;
+  }
+
+  .decide {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: var(--foot);
+    background: var(--machine);
+  }
+
+  /* An arrow says that more is under the decision. It goes at the end, and it is not there
+     when nothing scrolls. */
+  .decide::before {
+    position: absolute;
+    top: -1.125rem;
+    right: 0;
+    padding: 0 var(--space-8);
+    border-bottom: 2px solid;
+    background: var(--machine);
+    font: var(--text-14) / 1rem var(--body);
+    content: '▼' / '';
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .decide::before {
+      animation: more linear;
+      animation-timeline: scroll();
+    }
+  }
+}
+
+@keyframes more {
+  0%,
+  90% {
+    opacity: 1;
+  }
+}
+
+/* Laptops: as in the dock of small screens, the lanes take the place of the drawing. */
+@media (min-width: 1100px) and (min-height: 37em) and (max-height: 56.25em) {
+  .ran .drawn-input,
+  .bench:not(.ran) .copies {
+    display: none;
+  }
+
+  .run {
+    min-height: 2.75rem;
+  }
+
+  .run small {
+    display: inline-block;
+    margin-left: var(--space-8);
+  }
+}
+
+/* Short laptops: less of everything before the middle has to scroll. */
+@media (min-width: 1100px) and (min-height: 37em) and (max-height: 47.5em) {
+  .bench {
+    --foot: var(--space-8);
+
+    top: var(--space-8);
+    gap: var(--space-8);
+    padding-top: var(--space-8);
+  }
+
+  /* As high as the lanes when they part, so that the decision stays where it is. */
+  :is(.drawn-input, .copies) {
+    min-height: 5.75rem;
+  }
+
+  .decide {
+    padding-block: var(--space-8) var(--space-12);
+  }
+}
+
+/* The company is this high then: see world.css. */
+@media (min-width: 1100px) and (max-height: 760px) {
+  .bench {
+    --world: 52px;
   }
 }
 

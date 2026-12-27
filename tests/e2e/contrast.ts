@@ -64,13 +64,19 @@ export const measureContrast = (page: Page): Promise<{ count: number; faint: Fai
 
     const faint: { text: string; ratio: number }[] = [];
     let count = 0;
-    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (texts.nextNode()) {
-      const text = texts.currentNode.nodeValue!.trim();
-      const element = texts.currentNode.parentElement as Element;
+    const texts: [text: string, element: Element, place: Element | Range][] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
       const range = document.createRange();
-      range.selectNodeContents(texts.currentNode);
-      const { width, height } = range.getBoundingClientRect();
+      range.selectNodeContents(walker.currentNode);
+      texts.push([walker.currentNode.nodeValue!, walker.currentNode.parentElement!, range]);
+    }
+    // What stands in a field is not a node of the page.
+    for (const field of document.querySelectorAll<HTMLInputElement>('input, textarea'))
+      texts.push([field.value || field.placeholder, field, field]);
+    for (const [written, element, place] of texts) {
+      const text = written.trim();
+      const { width, height } = place.getBoundingClientRect();
       const isSeen =
         element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
         width > 1 &&
