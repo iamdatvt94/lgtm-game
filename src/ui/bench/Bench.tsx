@@ -11,17 +11,12 @@ import { formatChange, formatMoney } from '../../game/money';
 import { BLOCKED, MAX_MISSES, MISS, SHIPPED } from '../../game/rules';
 import type { Action } from '../../game/shift';
 import type { Puzzle } from '../../puzzles/types';
+import type { SoundName } from '../../sound';
 import { useSettled } from '../useSettled';
 import * as later from '../later';
-import { isStill, smoothly } from './smoothly';
 import { reduceBench, startOf, type BenchState } from './state';
-import { useDock } from './useDock';
-import { useWholePress } from './useWholePress';
 
 const triesLeft = (left: number) => `${left} ${left === 1 ? 'try' : 'tries'} left`;
-
-/** What just happened, for the sound. No cue comes before the screen shows the same. */
-export type Cue = 'press' | 'print' | 'match' | 'split' | 'stamp';
 
 /** What the bench asks of the page around it. */
 export interface Desk {
@@ -32,7 +27,6 @@ export interface Desk {
   onProbe(): void;
   /** The stamp lands on the request. */
   onStamp(): void;
-  onCue?: ((cue: Cue) => void) | undefined;
 }
 
 interface Props {
@@ -65,8 +59,11 @@ export function Bench({ puzzle, tried, desk }: Props) {
   const bench = useRef<HTMLElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const decision = useRef<HTMLHeadingElement>(null);
-  const isTyping = useDock(bench);
-  const isWholePress = useWholePress();
+  const [isTyping, setTyping] = useState(false);
+  useLayoutEffect(() => kit?.dock(bench.current!, setTyping), [kit]);
+
+  /** What just happened, for the ear. No sound comes before the screen shows the same. */
+  const cue = (name: SoundName) => kit?.sound.play(name);
 
   const left = MAX_MISSES - tried.length;
   // A miss moves the buttons, so a second click could land on another one.
@@ -119,7 +116,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
     if (isLocked) return;
     send({ type: 'run' });
     desk.onProbe();
-    desk.onCue?.('press');
+    cue('press');
     const found = await later.kit
       .get()
       .then(({ sandbox }) =>
@@ -136,15 +133,24 @@ export function Bench({ puzzle, tried, desk }: Props) {
     send({ type: 'found', finding: found });
   };
 
+  const show = (name: SoundName) => {
+    const reveal = () => {
+      desk.reveal();
+      cue(name);
+    };
+    if (kit) kit.smoothly(reveal);
+    else reveal();
+  };
+
   const onShown = () => {
     if (phase !== 'printing') return;
     send({ type: 'shown' });
     if (finding?.kind === 'broken') {
-      setTimeout(() => smoothly(desk.reveal), pictures ? PARTED_MS : 0);
+      setTimeout(() => show('stamp'), pictures ? PARTED_MS : 0);
       return;
     }
     desk.reveal();
-    desk.onCue?.('match');
+    if (finding?.kind === 'missed') cue('match');
   };
 
   // Without the lanes the result shows as text, at once.
@@ -153,13 +159,15 @@ export function Bench({ puzzle, tried, desk }: Props) {
   });
 
   const decide = (type: 'approve' | 'block') => () => {
-    if (isLocked || !isWholePress()) return;
+    if (isLocked || kit?.isWholePress() === false) return;
     send({ type: 'decide' });
     desk.commit({ type, puzzleId: puzzle.id });
-    if (type === 'block' || isStill()) return smoothly(desk.reveal);
+    if (type === 'block') return show('stamp');
+    const outcome = puzzle.verdict === 'bug' ? 'incident' : 'shipped';
+    if (kit?.isStill()) return show(outcome);
     desk.onStamp();
-    desk.onCue?.('stamp');
-    setTimeout(() => smoothly(desk.reveal), STAMP_MS);
+    cue('stamp');
+    setTimeout(() => show(outcome), STAMP_MS);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -260,8 +268,8 @@ export function Bench({ puzzle, tried, desk }: Props) {
                 drawing={drawing}
                 play={isPrinting}
                 skipIn={bench}
-                onPrint={() => desk.onCue?.('print')}
-                onSplit={() => desk.onCue?.('split')}
+                onPrint={() => cue('print')}
+                onSplit={() => cue('split')}
                 onEnd={onShown}
               />
             </pictures.Shield>

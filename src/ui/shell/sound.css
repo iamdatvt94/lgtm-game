@@ -1,0 +1,48 @@
+/* The sound switch in the bar. It is loaded with the sounds. */
+
+.sound {
+  min-height: 44px;
+  padding: 6px var(--space-12);
+  border: 1.5px solid var(--quiet-on-desk);
+  color: var(--on-desk);
+}
+
+.sound:hover {
+  background: #ffffff1a;
+}
+
+/* Before the shift there is no balance to push the switch to the right. */
+.bar > .sound:not(.funds + .sound) {
+  margin-left: auto;
+}
+
+.sound svg {
+  display: none;
+  width: 24px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+/* The eight requests of a shift leave no room for the words. */
+@media (max-width: 699px) {
+  .sound {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .sound svg {
+    display: block;
+  }
+
+  .sound span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

@@ -9,7 +9,7 @@ import { loadDaily, saveDaily } from '../game/storage';
 import { puzzles } from '../puzzles';
 import { companyName } from '../world/name';
 import { Intro } from './Intro';
-import { outcomes, pictures } from './later';
+import { kit, outcomes, pictures } from './later';
 import { PlainReport } from './Plain';
 import { ReviewDesk } from './ReviewDesk';
 import { Bar } from './shell/Bar';
@@ -28,13 +28,21 @@ export function App() {
   const [practice, dispatchPractice] = useReducer(reduce, INTRO);
 
   useEffect(() => {
-    if (daily.status !== 'intro') saveDaily(daily, puzzles);
+    if (daily.status !== 'intro') saveDaily(daily, puzzles, undefined, today());
+    // The save can bring back a shift that waited for the clock. Only a shift that is ahead of this
+    // one replaces it, so this ends, and a report stays when midnight has passed.
+    setDaily((state) => {
+      const next = currentDaily(state, loadDaily(puzzles), today());
+      return next.status === 'intro' ? state : next;
+    });
     setLog((known) => loadLog() ?? known);
   }, [daily]);
 
   useEffect(() => {
     const refresh = () => {
       setNumber(today());
+      const mine = latest.current.daily;
+      if (mine.status !== 'intro') saveDaily(mine, puzzles, undefined, today());
       setDaily((state) => currentDaily(state, loadDaily(puzzles), today()));
       setLog((known) => loadLog() ?? known);
       setChosenName(loadName());
@@ -67,6 +75,7 @@ export function App() {
   // The first screen is complete without them, and the first run is better with them.
   useEffect(() => void pictures.get().catch(() => {}), []);
   const [results] = outcomes.use();
+  const [tools] = kit.use();
 
   // A decision is saved at once, but the page must not tell it before the lanes or the stamp do. Until
   // then every part of the page shows how things were.
@@ -101,7 +110,9 @@ export function App() {
 
   return (
     <>
-      <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift} />
+      <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift}>
+        {tools && <tools.SoundSwitch isOver={screen === 'end'} />}
+      </Bar>
       <WorldSlot
         screen={screen}
         name={company}
