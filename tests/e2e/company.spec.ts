@@ -413,8 +413,8 @@ test('a full shift needs only the keyboard', async ({ page }) => {
     await expect(title(page)).toBeFocused();
     const puzzle = await onDesk(page);
     await tabTo(/^probe$/);
-    // Buttons and the form ignore the first half second of a screen.
-    await page.waitForTimeout(600);
+    // Buttons and the form ignore the first half second of a screen, counted from its first frame.
+    await expect(button(page, 'Run')).toBeEnabled();
     if (puzzle.verdict === 'bug') {
       await page.keyboard.press('ControlOrMeta+A');
       await page.keyboard.type(puzzle.breakingInput!);
@@ -423,8 +423,7 @@ test('a full shift needs only the keyboard', async ({ page }) => {
       await tabTo(/^Approve/);
       await page.keyboard.press('Enter');
     }
-    await expect(nextButton(page)).toBeVisible();
-    await page.waitForTimeout(600);
+    await expect(nextButton(page)).toBeEnabled();
     await tabTo(/^(Next request|End the shift)$/);
     await page.keyboard.press('Enter');
   }

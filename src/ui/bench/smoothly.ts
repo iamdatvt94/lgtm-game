@@ -1,3 +1,6 @@
+/** The movement starts from a picture of the page, and a busy graphics card can take seconds for it. */
+const PATIENCE_MS = 300;
+
 export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -5,7 +8,9 @@ export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matc
  * `after` runs when the change is on the page.
  */
 export function smoothly(change: () => void, after: () => void): void {
+  let timer = 0;
   const update = async () => {
+    clearTimeout(timer);
     change();
     // Preact draws all changes in one microtask, which is in the queue before this one.
     await Promise.resolve();
@@ -16,5 +21,8 @@ export function smoothly(change: () => void, after: () => void): void {
     return;
   }
   // The browser may leave the movement out, for example in a hidden tab. The change still happens.
-  document.startViewTransition(update).ready.catch(() => {});
+  const transition = document.startViewTransition(update);
+  transition.ready.catch(() => {});
+  // The result matters more than the movement. Without it the browser makes the change at once.
+  timer = window.setTimeout(() => transition.skipTransition(), PATIENCE_MS);
 }

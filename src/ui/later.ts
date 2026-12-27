@@ -3,6 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 const PATIENCE_MS = 1_500;
 /** A file that has not come by now may never come. */
 const GIVE_UP_MS = 10_000;
+/** For a file that was late once. Long enough that the bench can say it runs, and then that it failed. */
+const LATE_MS = 400;
 
 /**
  * A part of the interface that loads after the first screen, and brings its own styles. `load`
@@ -11,7 +13,7 @@ const GIVE_UP_MS = 10_000;
  */
 export function later<Part extends { css: string }>(load: () => Promise<Part>) {
   let loading: Promise<Part> | undefined;
-  /** Once it was not there in time, nobody waits for it again until it is. */
+  /** Once it was not there in time, nobody waits that long for it again. */
   let isLate = false;
   const start = () =>
     (loading ??= load().then(
@@ -37,7 +39,7 @@ export function later<Part extends { css: string }>(load: () => Promise<Part>) {
           isLate = true;
           reject(new Error('The file did not come in time.'));
         };
-        timer = window.setTimeout(stop, isLate ? 0 : GIVE_UP_MS);
+        timer = window.setTimeout(stop, isLate ? LATE_MS : GIVE_UP_MS);
       });
       return Promise.race([start(), giveUp]).finally(() => clearTimeout(timer));
     },

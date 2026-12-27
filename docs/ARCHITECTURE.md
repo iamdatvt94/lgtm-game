@@ -60,7 +60,7 @@ The daily shift draws from puzzles where `since <= max(shift, 1)` and `retired` 
 
 The first screen holds the bar, the intro, the request, the diff and a plain text field. `src/ui/bench` holds that field, so it belongs to this group. The lanes, drawings, sound and outcomes are in "Interface, loaded afterwards", so the first screen loads them only with a dynamic import. The museum has its own group, because only a player who opens it loads it.
 
-`src/ui/bench/kit.ts`, with the sandbox, the clues and the sounds, is in that group too. `src/ui/later.ts` loads these parts. The game goes on without each of them: results show as text without the lanes or the outcomes, and without the kit a run counts as a broken sandbox, which is free. A run waits 10 seconds for the kit at most. After that, runs on the same page no longer wait, until the kit arrives.
+`src/ui/bench/kit.ts`, with the sandbox, the clues and the sounds, is in that group too. `src/ui/later.ts` loads these parts. The game goes on without each of them: results show as text without the lanes or the outcomes, and without the kit a run counts as a broken sandbox, which is free. A run waits 10 seconds for the kit at most. After that, runs on the same page wait only a moment, until the kit arrives.
 
 ## Results are saved first and shown later
 

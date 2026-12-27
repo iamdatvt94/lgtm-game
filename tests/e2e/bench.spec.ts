@@ -319,6 +319,22 @@ test('a kit file that never answers ends in a free run, and may still come', asy
   });
   await expectBalance(page, 250_000);
 
+  // The next run does not wait again.
+  await expect(button(page, 'Run')).toBeEnabled();
+  const spoken = await page.evaluate(async () => {
+    const status = document.querySelector('[role=status]')!;
+    const said: string[] = [];
+    const observer = new MutationObserver(() => said.push(status.textContent!));
+    observer.observe(status, { childList: true, characterData: true, subtree: true });
+    document.querySelector<HTMLElement>('.run')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    return said.filter(Boolean);
+  });
+  expect(spoken).toEqual([
+    'Running both versions…',
+    expect.stringContaining('The sandbox broke, not the code.'),
+  ]);
+
   // The file comes now. The run that ended stays ended.
   release();
   await expect(button(page, 'Sound off')).toBeVisible();
@@ -418,6 +434,42 @@ test('the first Tab leads to a link that skips to the input', async ({ page }) =
   await expect(field(page)).toBeFocused();
 });
 
+test('the link that skips to the input can be seen without the kit', async ({ page, problems }) => {
+  await page.route('**/kit-*.js', (route) => route.abort());
+  await startShift(page);
+  const link = page.getByRole('link', { name: 'Skip to the test bench' });
+  await link.focus();
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await link.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  // The browser reports the file that did not come. Nothing else may go wrong.
+  expect(problems.splice(0).filter((problem) => !/ERR_FAILED/.test(problem))).toEqual([]);
+});
+
+test('Back undoes the jump of the link', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await startShift(page);
+  await page.getByRole('link', { name: 'Skip to the test bench' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(field(page)).toBeFocused();
+  await page.evaluate(() => scrollTo(0, 174));
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(title(page)).toBeVisible();
+});
+
+test('a result does not wait for a picture that never comes', async ({ page }) => {
+  // A busy graphics card can keep the browser from starting the movement for seconds.
+  await page.addInitScript(() => {
+    document.startViewTransition = ((change: () => Promise<void>) => ({
+      ready: new Promise(() => {}),
+      skipTransition: () => void change(),
+    })) as unknown as typeof document.startViewTransition;
+  });
+  await startShift(page);
+  await button(page, 'Approve').click();
+  await expect(verdict(page)).toBeVisible({ timeout: 2_000 });
+});
+
 test.describe('on a phone', () => {
   test.use({
     viewport: { width: 360, height: 740 },
@@ -462,6 +514,26 @@ test.describe('on a phone', () => {
       visualViewport!.dispatchEvent(new Event('resize'));
     });
     await expect(button(page, 'Approve')).toBeVisible();
+  });
+
+  test('a zoomed screen that shows the code is not covered by the dock', async ({ page }) => {
+    await startShift(page);
+    await expect(button(page, 'Sound off')).toBeVisible();
+    const place = () => dock(page).evaluate((node) => getComputedStyle(node).position);
+    const devtools = await page.context().newCDPSession(page);
+    const zoom = (pageScaleFactor: number) =>
+      devtools.send('Emulation.setPageScaleFactor', { pageScaleFactor });
+    expect(await place()).toBe('fixed');
+    await zoom(2);
+    await expect.poll(place).not.toBe('fixed');
+    await zoom(1);
+    await expect.poll(place).toBe('fixed');
+    // Whoever types keeps the field where it is.
+    await field(page).focus();
+    await zoom(2);
+    await expect.poll(() => page.evaluate(() => visualViewport!.scale)).toBe(2);
+    await page.waitForTimeout(300);
+    expect(await place()).toBe('fixed');
   });
 
   test('zooming with two fingers is not a keyboard', async ({ page }) => {

@@ -198,6 +198,55 @@ test('a bug that nothing shows any more does not hang', async ({ page }) => {
   await expect(page.locator('header p')).toHaveText(/^2 caught, 0 escaped\./);
 });
 
+test('the focus goes to the heading when the check takes the exhibit that has it', async ({
+  page,
+}) => {
+  // The sandbox waits until the button has the focus.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/*.wasm', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await visit(page, SOME, '?fixed=shipping-fee');
+  await show(page, 'shipping-fee').focus();
+  release();
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
+test('the focus stays when the check takes another exhibit', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/*.wasm', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await visit(page, SOME, '?fixed=shipping-fee');
+  await show(page, 'rate-limit').focus();
+  release();
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await expect(show(page, 'rate-limit')).toBeFocused();
+});
+
+test('one failure of the sandbox does not end the check', async ({ page }) => {
+  // The first exhibit to be checked is the latest one. Its sandbox breaks, and the next one works.
+  let requests = 0;
+  await page.route('**/*.wasm', (route) => (requests++ ? route.continue() : route.abort()));
+  await visit(page, SOME, '?fixed=shipping-fee');
+  await expect(page.getByRole('listitem')).toHaveCount(2);
+  await expect(exhibit(page, 'rate-limit')).toBeVisible();
+  problems = problems.filter((problem) => !/ERR_FAILED|wasm|ArrayBuffer/i.test(problem));
+});
+
+test('a picture that breaks takes only itself away', async ({ page }) => {
+  await visit(page, SOME, '?pictures=broken');
+  await expect(page.locator('.lanes')).toHaveCount(0);
+  await expect(page.getByRole('listitem')).toHaveCount(3);
+  await show(page, 'shipping-fee').click();
+  await expect(page.locator('.label > div')).toHaveCount(4);
+});
+
 test('the empty museum says how it fills, and offers a shift only when there is one', async ({
   page,
 }) => {
