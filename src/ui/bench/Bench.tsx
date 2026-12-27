@@ -6,6 +6,7 @@ import {
   useState,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import { formatChange, formatMoney } from '../../game/money';
 import { BLOCKED, MAX_MISSES, MISS, SHIPPED } from '../../game/rules';
@@ -62,12 +63,19 @@ export function Bench({ puzzle, tried, desk }: Props) {
   const [isTyping, setTyping] = useState(false);
   useLayoutEffect(() => kit?.dock(bench.current!, setTyping), [kit]);
 
+  // A press made during the print can reach a busy page after it.
+  const readyAt = useRef(0);
+  useEffect(() => {
+    if (phase === 'ready') readyAt.current = performance.now();
+  }, [phase]);
+
   /** What just happened, for the ear. No sound comes before the screen shows the same. */
   const cue = (name: SoundName) => kit?.sound.play(name);
 
   const left = MAX_MISSES - tried.length;
   // A miss moves the buttons, so a second click could land on another one.
-  const isLocked = !useSettled(left) || phase !== 'ready';
+  const { settled, counts } = useSettled(left);
+  const isLocked = !settled || phase !== 'ready';
   const names = puzzle.params.map(({ name }) => name);
 
   const latest = useRef({ tried, isHere: false });
@@ -154,8 +162,9 @@ export function Bench({ puzzle, tried, desk }: Props) {
     if (phase === 'printing' && !pictures) onShown();
   });
 
-  const decide = (type: 'approve' | 'block') => () => {
-    if (isLocked || kit?.isWholePress() === false) return;
+  const decide = (type: 'approve' | 'block') => (event: MouseEvent) => {
+    const isEarly = !counts(event.nativeEvent) || event.timeStamp < readyAt.current;
+    if (isLocked || isEarly || kit?.isWholePress() === false) return;
     send({ type: 'decide' });
     desk.commit({ type, puzzleId: puzzle.id });
     if (type === 'block') return show('stamp');

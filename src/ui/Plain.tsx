@@ -12,13 +12,13 @@ interface NextProps {
 }
 
 export function NextButton({ shift, puzzle, onNext }: NextProps) {
-  const settled = useSettled(puzzle.id);
+  const { settled, counts } = useSettled(puzzle.id);
   return (
     <button
       type="button"
       className="primary"
       aria-disabled={!settled}
-      onClick={() => settled && onNext()}
+      onClick={({ nativeEvent }) => counts(nativeEvent) && onNext()}
     >
       {balance(shift) <= 0
         ? 'Face the consequences'

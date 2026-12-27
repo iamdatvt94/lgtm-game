@@ -25,14 +25,22 @@ export function fitName(text: string): string {
   return name;
 }
 
+/** Characters that turn the direction of the text around them, so a name could read as another. */
+const TURNS_TEXT = /[\u202a-\u202e\u2066-\u2069]/;
+
 /**
  * A company name as it may be saved and shown: trimmed, 1 to 32 UTF-16 code units and no control
- * characters, half emoji or names that cannot be seen. Anything else gives `null`. A name is text to show, never markup.
+ * characters, characters that turn the text, half emoji or names that cannot be seen. Anything else
+ * gives `null`. A name is text to show, never markup.
  */
 export function cleanName(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const name = value.trim();
-  const isName = !isBlank(name) && !/\p{Cs}/u.test(name) && isPlainText(name, MAX_NAME_LENGTH);
+  const isName =
+    !isBlank(name) &&
+    !TURNS_TEXT.test(name) &&
+    !/\p{Cs}/u.test(name) &&
+    isPlainText(name, MAX_NAME_LENGTH);
   return isName ? name : null;
 }
 

@@ -235,8 +235,11 @@ test('the player names the company, as plain text, and can take the name back', 
 });
 
 test('a new name reaches another tab', async ({ page, context }) => {
-  await page.goto('/');
   const other = await context.newPage();
+  // This is about storage, and drawing two companies without a graphics card takes minutes.
+  await withoutWebGL(page);
+  await withoutWebGL(other);
+  await page.goto('/');
   await other.goto('/');
   await field(page).fill('Acme');
   await expect(barName(other)).toHaveText('Acme');
