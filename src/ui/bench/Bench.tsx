@@ -5,7 +5,7 @@ import type { Action } from '../../game/shift';
 import type { Puzzle } from '../../puzzles/types';
 import type { SoundName } from '../../sound';
 import { IN_ENGLISH, refusalIn, textsOf, useLanguage } from '../language';
-import { sentences } from '../sentences';
+import { gapAfter, sentences } from '../sentences';
 import { useSettled } from '../useSettled';
 import * as later from '../later';
 import type { Match } from './sandbox';
@@ -267,7 +267,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
           >
             {t.run}
             <small id="cost">
-              <span className="wide">{t.missCosts(PRICE)} </span>
+              <span className="wide">{t.missCosts(PRICE) + gapAfter(t.missCosts(PRICE))}</span>
               <span className="narrow">{t.missCostsShort(PRICE)} </span>
               {t.triesLeft(left)}
             </small>
