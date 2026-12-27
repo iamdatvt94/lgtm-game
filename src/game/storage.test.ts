@@ -29,6 +29,9 @@ function memory(initial: string | null = null) {
     setItem: (key: string, next: string) => {
       values.set(key, next);
     },
+    removeItem: (key: string) => {
+      values.delete(key);
+    },
   });
 }
 
@@ -242,6 +245,22 @@ describe('a shift from the future', () => {
     saveDaily(report(300), puzzles, storage, 300);
     saveDaily(begun(today), puzzles, storage, today);
     // Day 300 has come. The player blocks what the wrong day approved.
+    saveDaily(begun(300), puzzles, storage, 300);
+    // The report of the wrong day was kept aside and is the save again, so it agrees with the log.
+    expect(reloaded(storage, 300)).toEqual(report(300));
+    expect(logged(storage)).toEqual([
+      `${today}/b:blocked`,
+      '300/b:shipped-bug',
+      '300/a:shipped-clean',
+      '300/c:shipped-clean',
+    ]);
+  });
+
+  it('keeps its place in the log also when the kept save is gone and the day is played again', () => {
+    const storage = memory();
+    saveDaily(report(300), puzzles, storage, 300);
+    saveDaily(begun(today), puzzles, storage, today);
+    storage().removeItem('lgtm.daily.kept');
     saveDaily(begun(300), puzzles, storage, 300);
     expect(reloaded(storage, 300)).toEqual(begun(300));
     expect(logged(storage)).toEqual([
