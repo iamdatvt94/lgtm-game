@@ -1,0 +1,34 @@
+/* Chinese needs more air than Latin text, and a font for code that has its characters. */
+
+:root:lang(zh-Hans) {
+  /* Without a name here, Windows takes SimSun for them, which is thin and hard to read. */
+  --mono:
+    ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'PingFang SC', 'Microsoft YaHei',
+    monospace;
+}
+
+:is(h1, h2, caption):lang(zh-Hans) {
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+:is(p, li):lang(zh-Hans) {
+  text-wrap: pretty;
+}
+
+/* Two classes, because the rules of each screen come later or are stronger. */
+:root:lang(zh-Hans) :is(.intro, .proof, .outage, .receipt, .report, .museum, .request) h1 {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+/* Breaks after punctuation or a space, and inside a word only when there is no room. */
+:is(.intro, .request, .hero, .receipt, .report) h1:lang(zh-Hans) {
+  word-break: keep-all;
+}
+
+@media (max-width: 699px) {
+  .intro h1:lang(zh-Hans) {
+    font-size: min(2.75rem, 11vw);
+  }
+}

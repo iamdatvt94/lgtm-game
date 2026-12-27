@@ -8,7 +8,7 @@
 
 LGTM is a free browser game. The code you review really runs, on your input, in your browser. There is no account, no server and no tracking.
 
-[How to play](#how-to-play) · [Run it](#run-it) · [Why you can trust a verdict](#why-you-can-trust-a-verdict) · [Add a puzzle](#add-a-puzzle)
+[How to play](#how-to-play) · [Languages](#languages) · [Run it](#run-it) · [Why you can trust a verdict](#why-you-can-trust-a-verdict) · [Add a puzzle](#add-a-puzzle)
 
 ## How to play
 
@@ -48,6 +48,24 @@ Your customers find it, and your company shows the damage. The page then gives y
 The game works on a phone and with the keyboard alone. It respects the reduced motion setting of your system, and the sound is off until you turn it on.
 
 <img src="docs/images/phone.png" width="260" alt="The game on a phone: the request and its diff, with the input, Run, Approve and Block at the bottom of the screen">
+
+## Languages
+
+The game starts in English. The list at the top of the start page changes the language.
+
+- English
+
+- Español: in progress
+
+- 日本語
+
+- Português (Brasil): in progress
+
+- Tiếng Việt
+
+- 简体中文
+
+The translations are new. If a text is wrong or sounds unnatural, [suggest a better one](CONTRIBUTING.md#correct-a-translation).
 
 ## Run it
 
