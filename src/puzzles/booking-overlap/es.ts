@@ -18,6 +18,7 @@ export default {
       'Cada reserva debe ser un par [arrival, departure].',
     'arrival and departure must be whole numbers from 1 to 365.':
       'arrival y departure deben ser números enteros de 1 a 365.',
-    'Each booking must arrive before it departs.': 'Cada reserva debe llegar antes de irse.',
+    'Each booking must arrive before it departs.':
+      'En cada reserva, la llegada debe ser anterior a la salida.',
   },
 } satisfies PuzzleTexts;
