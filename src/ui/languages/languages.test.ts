@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { Drawing } from '../../drawings';
 import { loadQuickJS } from '../../engine/quickjs';
 import { judge, MAX_INPUT_LENGTH } from '../../engine/sandbox';
-import { REFUSALS } from '../../engine/types';
+import { REFUSALS, type Refusal } from '../../engine/types';
 import { puzzles } from '../../puzzles';
 import { outsideSpec } from '../../puzzles/test-support/outside-spec';
 import { UNTRANSLATED } from '../../puzzles/test-support/untranslated';
@@ -10,7 +10,7 @@ import type { Puzzle, PuzzleTexts } from '../../puzzles/types';
 import { en } from './en';
 import { abouts, files } from './files';
 import { lookUp } from './lookUp';
-import { problemsOfPuzzle, problemsOfTexts } from './test-support/problems';
+import { problemsOfPuzzle, problemsOfRefusals, problemsOfTexts } from './test-support/problems';
 
 const drawings = import.meta.glob<Drawing>('../../puzzles/*/drawing.ts', {
   eager: true,
@@ -42,9 +42,7 @@ test('every language is complete', { timeout: 60_000 }, async () => {
 
 async function problemsOf(code: string): Promise<string[]> {
   const { texts, refusals, puzzles: told } = await files[`./${code}/index.ts`]!();
-  const problems = problemsOfTexts(texts);
-  if (Object.values(refusals).some((text) => text.trim() === ''))
-    problems.push('refusals is empty.');
+  const problems = [...problemsOfTexts(texts), ...problemsOfRefusals(refusals)];
   for (const puzzle of puzzles) {
     const translation = told[`../../../puzzles/${puzzle.id}/${code}.ts`];
     const words = drawings[`../../puzzles/${puzzle.id}/drawing.ts`]?.words;
@@ -80,19 +78,73 @@ describe('lookUp', () => {
   });
 });
 
+/** Every text in marks, so that none is English. */
+const inMarks = <Value>(value: Value): Value => {
+  if (typeof value === 'string') return `<${value}>` as Value;
+  if (typeof value === 'function')
+    return ((...args: unknown[]) => inMarks(value(...args))) as Value;
+  if (Array.isArray(value)) return value.map(inMarks) as Value;
+  const entries = Object.entries(value as object).map(([key, inner]) => [key, inMarks(inner)]);
+  return Object.fromEntries(entries) as Value;
+};
+const foreign = inMarks(en);
+
 describe('the checks of a language', () => {
   test('find a text without its number, and an empty one', () => {
-    expect(problemsOfTexts(en)).toEqual([]);
-    const bench = { ...en.bench, triesLeft: () => 'einige Versuche', run: ' ' };
-    expect(problemsOfTexts({ ...en, bench })).toEqual([
+    expect(problemsOfTexts(foreign)).toEqual([]);
+    const bench = { ...foreign.bench, triesLeft: () => 'einige Versuche', run: ' ' };
+    expect(problemsOfTexts({ ...foreign, bench })).toEqual([
       '.bench.run is empty.',
       '.bench.triesLeft has no §1.',
+    ]);
+  });
+
+  test('find texts that are still English, but not words that may be the same', () => {
+    const problems = problemsOfTexts({ ...foreign, intro: en.intro });
+    expect(problems).toContain('.intro.start is still English.');
+    expect(problems.every((problem) => problem.startsWith('.intro.'))).toBe(true);
+    expect(problemsOfTexts({ ...foreign, lanes: { ...foreign.lanes, item: 'item' } })).toEqual([]);
+    const all = problemsOfPuzzle(puzzle, { ...puzzle, refusals: {} }, [], []);
+    expect(all).toContain('title is still English.');
+    expect(all).toContain('spec, line 2 is still English.');
+  });
+
+  test('find a sentence of the engine that is still English, empty or without its number', () => {
+    const german = Object.fromEntries(
+      Object.values(REFUSALS).map((sentence) => [sentence, `<${sentence}>`]),
+    ) as Record<Refusal, string>;
+    expect(problemsOfRefusals(german)).toEqual([]);
+    const { tooLarge, tooDeep, tooLong } = REFUSALS;
+    const bad = { ...german, [tooLarge]: tooLarge, [tooDeep]: '', [tooLong]: 'Zu lang.' };
+    expect(problemsOfRefusals(bad)).toEqual([
+      `refusals, "${tooLong}" has no 2000.`,
+      `refusals, "${tooDeep}" is empty.`,
+      `refusals, "${tooLarge}" is still English.`,
+    ]);
+  });
+
+  test('read the text for a count of 1 as well', () => {
+    const triesLeft = (one: string) => (left: number) => (left === 1 ? one : `${left} Versuche`);
+    const say = (one: string) =>
+      problemsOfTexts({ ...foreign, bench: { ...foreign.bench, triesLeft: triesLeft(one) } });
+    expect(say('1 Versuch')).toEqual([]);
+    expect(say('Ein Versuch')).toEqual([]);
+    expect(say('2 Versuche')).toEqual(['.bench.triesLeft(1) has 2 instead of 1.']);
+    expect(say('')).toEqual(['.bench.triesLeft(1) is empty.']);
+    expect(say('1 try left')).toEqual(['.bench.triesLeft(1) is still English.']);
+
+    const parts = (decision: string, misses: number, cost: string) =>
+      misses === 1 ? `${decision} und 1 Fehler` : `${decision} und ${cost} für ${misses} Fehler`;
+    expect(problemsOfTexts({ ...foreign, verdict: { ...foreign.verdict, parts } })).toEqual([
+      '.verdict.parts(§1, 1, §3) has no §3.',
     ]);
   });
 
   const puzzle = {
     title: 'Round fees in feeOf',
     agent: 'Half Cent Hal',
+    fn: 'feeOf',
+    params: [{ name: 'fee', type: 'number' }],
     spec: 'Returns two fees.\n- A fee is from 1 to 500.',
     message: 'It is "exact" now.',
     explanation: 'Half Cent Hal rounds 12 down.',

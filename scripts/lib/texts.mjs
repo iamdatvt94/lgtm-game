@@ -81,8 +81,15 @@ export function findTexts(api, file, source) {
  */
 function placeOf(parent, child, place) {
   switch (parent.kind) {
-    case SyntaxKind.JsxAttribute:
-      return SPOKEN.has(parent.name.text) ? 'shown' : 'hidden';
+    case SyntaxKind.JsxAttribute: {
+      const name = parent.name.text;
+      if (SPOKEN.has(name)) return 'shown';
+      if (name === 'className' || name === 'style') return 'hidden';
+      // An element gets its text between its tags, but a component can get it in any attribute.
+      const tag = parent.parent.parent.tagName;
+      const isElement = tag.kind === SyntaxKind.Identifier && /^[a-z]/.test(tag.text);
+      return isElement && !/^on[A-Z]/.test(name) ? 'hidden' : 'code';
+    }
     case SyntaxKind.JsxElement:
     case SyntaxKind.JsxFragment:
       return child.kind === SyntaxKind.JsxExpression ? 'shown' : 'code';
@@ -90,7 +97,11 @@ function placeOf(parent, child, place) {
     case SyntaxKind.ConditionalExpression:
       return child === parent.condition ? 'code' : place;
     case SyntaxKind.BinaryExpression:
-      return JOINS.has(parent.operatorToken.kind) ? place : 'hidden';
+      if (JOINS.has(parent.operatorToken.kind)) return place;
+      // `box.className = …` and `box.style.font = …` set no text. Other operators compare.
+      return ASSIGNS.has(parent.operatorToken.kind) && !/\.(className|style)\b/.test(left(parent))
+        ? 'code'
+        : 'hidden';
     case SyntaxKind.JsxExpression:
     case SyntaxKind.ParenthesizedExpression:
     case SyntaxKind.TemplateExpression:
@@ -109,7 +120,16 @@ function placeOf(parent, child, place) {
   }
 }
 
-/** Other operators compare, as in `key === 'Enter'`. An assignment also sets a class or a style. */
+const left = (/** @type {any} */ assignment) => assignment.left.getText();
+
+const ASSIGNS = new Set([
+  SyntaxKind.EqualsToken,
+  SyntaxKind.PlusEqualsToken,
+  SyntaxKind.BarBarEqualsToken,
+  SyntaxKind.AmpersandAmpersandEqualsToken,
+  SyntaxKind.QuestionQuestionEqualsToken,
+]);
+
 const JOINS = new Set([
   SyntaxKind.AmpersandAmpersandToken,
   SyntaxKind.BarBarToken,
