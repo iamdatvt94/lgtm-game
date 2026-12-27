@@ -64,7 +64,7 @@ export const texts: Texts = {
     decide: '或者现在就决定',
     spent: '机会用完了。批准还是拦下，选一个。',
     approve: '批准',
-    approvePays: (amount) => `${amount}，也可能出故障`,
+    approvePays: (amount) => `${amount}，可能出故障`,
     block: '没证据也拦下',
     blockCosts: (amount) => `横竖都是 ${amount}`,
     refused: '这个输入不符合要求，不扣钱。',
@@ -152,7 +152,7 @@ export const texts: Texts = {
       remark: 'agent 全被裁了。它们正在为这事写一个 PR。',
     },
     survived: {
-      title: '公司勉强熬过了这一夜。',
+      title: '公司撑过了这一夜，很勉强。',
       remark: '你要是没来上班，公司的钱还能多一点。管理层已经注意到了。',
     },
     thriving: {

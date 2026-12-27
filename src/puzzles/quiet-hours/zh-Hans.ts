@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: '去掉 isQuiet 里的特殊情况',
+  title: 'isQuiet：去掉特殊情况',
   spec: `判断在给定的那个小时，通知是否静音。小时是 0 到 23 的整数。
 
 - 免打扰时段从 start 开始，持续到 end。start 那个小时静音，end 那个小时不静音。
