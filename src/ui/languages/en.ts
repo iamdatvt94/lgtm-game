@@ -22,6 +22,9 @@ export const en = {
     label: 'Language',
     /** `name` is the language that was chosen, in its own words. */
     failed: (name: string) => `${name} did not load. The game goes on without it. Try again later.`,
+    /** These two stand on the intro of every language but English. The second is a link. */
+    isNew: 'This translation is new.',
+    suggest: 'Suggest a better text',
   },
   intro: {
     title: 'You are the last human code reviewer.',

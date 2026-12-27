@@ -3,7 +3,16 @@ import { test as anyErrors } from '@playwright/test';
 import type { Result } from '../../src/game/shift';
 import { puzzles } from '../../src/puzzles';
 import { en } from '../../src/ui/languages/en';
-import { button, missesFor, openAt, probe, proofOf, test, title } from '../e2e/helpers';
+import {
+  button,
+  missesFor,
+  openAt,
+  probe,
+  proofOf,
+  test,
+  title,
+  withoutWebGL,
+} from '../e2e/helpers';
 import { expectFits, expectTranslated } from './check-page';
 import { longer } from './made-up';
 import { expect } from '@playwright/test';
@@ -28,6 +37,10 @@ const phone = { width: 360, height: 740 };
 const breaksOf = (verdict: string) => puzzles.find((puzzle) => puzzle.verdict === verdict)!;
 const buggy = breaksOf('bug');
 const clean = breaksOf('clean');
+
+// The 3D company has tests of its own. On a busy computer its first picture can hold the page up for
+// seconds, and a change of the language waits for that. The cut-out has the same texts.
+for (const each of [test, anyErrors]) each.beforeEach(({ page }) => withoutWebGL(page));
 
 test('the game starts in English, and the switch works with the keyboard', async ({ page }) => {
   await page.goto('/');
@@ -76,6 +89,31 @@ test('nothing is offered to someone who prefers English', async ({ page }) => {
   await page.goto('/');
   await expect(list(page)).toBeVisible();
   await expect(page.getByRole('button', { name: /^Plẩy/ })).toHaveCount(0);
+});
+
+test('only the intro of a translation asks for better texts, and the link names no player', async ({
+  page,
+}) => {
+  await openAt(page, buggy);
+  await speak(page, 'qaa');
+  const link = page.getByRole('link', { name: longer(en.language.suggest) });
+  await expect(link).toHaveCount(0);
+
+  await page.goto('/empty');
+  await page.evaluate(() => localStorage.removeItem('lgtm.daily'));
+  await page.goto('/');
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noreferrer');
+  const { origin, pathname, searchParams } = new URL((await link.getAttribute('href'))!);
+  expect(origin + pathname).toBe('https://github.com/iamdatvt94/lgtm-game/issues/new');
+  expect(Object.fromEntries(searchParams)).toEqual({
+    template: 'translation.yml',
+    title: '[qaa] ',
+    language: `${LONG} (qaa)`,
+  });
+  await speak(page, 'en');
+  await expect(page.locator('.translation')).toHaveCount(0);
 });
 
 test('a choice that does not exist is ignored', async ({ page }) => {

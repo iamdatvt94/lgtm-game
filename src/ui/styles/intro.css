@@ -110,6 +110,26 @@
   font: var(--text-16) var(--body);
 }
 
+.translation {
+  margin-top: var(--space-12);
+  color: var(--quiet-on-desk);
+}
+
+.translation a {
+  display: inline-block;
+  padding: 10px 0;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.translation a:hover {
+  text-decoration-thickness: 3px;
+}
+
+.translation a:focus-visible {
+  outline-color: #fff;
+}
+
 /* On a short laptop the title gives way, so that the button is there without scrolling. */
 @media (min-width: 700px) and (max-height: 760px) {
   .intro {
