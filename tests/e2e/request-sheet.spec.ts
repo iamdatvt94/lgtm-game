@@ -15,8 +15,14 @@ async function copy(page: Page, selector: string) {
 test('copying the diff gives the new code only', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await startShift(page);
+  let puzzle = await onDesk(page);
+  // Before the decision, and in the result, where a receipt has the code in a closed part.
   await finishShift(page, async () => {
-    const { before, after } = await onDesk(page);
+    if (await verdict(page).count()) {
+      const again = page.getByText('Read the change again');
+      if (await again.count()) await again.click();
+    } else puzzle = await onDesk(page);
+    const { before, after } = puzzle;
     const { text, html } = await copy(page, '.diff');
     expect(text.replaceAll('\r', '').trimEnd()).toBe(after);
 

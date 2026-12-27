@@ -23,6 +23,11 @@
   background: #ffd670;
 }
 
+/* The stamp comes down large, and must not make a narrow page wider. */
+.told {
+  overflow-x: clip;
+}
+
 .told code {
   font-size: var(--text-16);
   /* Text in another direction must not change the order of the text around it. */

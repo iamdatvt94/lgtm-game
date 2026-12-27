@@ -57,7 +57,12 @@ test('approving a bug costs the incident and explains it', async ({ page }) => {
   const puzzle = await onDesk(page);
   await button(page, 'Approve').click();
 
-  await expect(verdict(page)).toContainText(puzzle.incident!);
+  await expect(title(page)).toHaveText(puzzle.incident!);
+  const company = await page.locator('.company').innerText();
+  await expect(verdict(page)).toContainText(`${company} status`);
+  // What both versions did comes from the sandbox, on the way to this page.
+  await expect(verdict(page).locator('dd').last()).not.toBeEmpty();
+  await expect(verdict(page).locator('.lanes')).toHaveAttribute('data-state', 'split');
   await expect(verdict(page)).toContainText(puzzle.explanation);
   await expect(verdict(page)).toContainText(`${puzzle.fn}(${puzzle.breakingInput})`);
   await expectBalance(page, balance - puzzle.incidentCost!);
@@ -204,7 +209,7 @@ test('a reload starts at the top again', async ({ page }) => {
   await reloadFromBelow();
   await expect(title(page)).toBeFocused();
 
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.setViewportSize({ width: 1280, height: 440 });
   await button(page, 'Block, no proof').click();
   await expect(verdict(page)).toBeVisible();
   await reloadFromBelow();
@@ -308,9 +313,12 @@ test('the keyboard is enough', async ({ page }) => {
   await expect(button(page, 'Approve')).toBeFocused();
   await expect(button(page, 'Approve')).toBeEnabled();
   await page.keyboard.press('Enter');
-  await expect(verdict(page).getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(verdict(page).getByRole('heading', { level: 1 })).toBeFocused();
   await expect(nextButton(page)).toBeEnabled();
   await page.keyboard.press('Tab');
+  // The page of an outage ends with its button, and the code to read again comes before that.
+  if (await page.getByText('Major outage').count()) await page.keyboard.press('Tab');
+  await expect(nextButton(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(title(page)).toBeFocused();
 });
@@ -330,8 +338,12 @@ for (const textSize of ['100%', '200%']) {
     await button(page, 'Start the shift').click();
     await finishShift(page, async () => {
       await expectNoOverflow();
+      // A receipt has the code in a part that is closed at first.
+      const again = page.getByText('Read the change again');
+      if (await again.count()) await again.click();
       const diff = page.locator('.diff');
       await expect(diff).toBeVisible();
+      await expectNoOverflow();
       expect(await diff.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     });
     await expect(button(page, 'Copy result')).toBeVisible();
@@ -349,4 +361,63 @@ test('a phone shows the balance at all times, and it never moves', async ({ page
   await expect(funds).toContainText('$248,000');
   await expect(funds).toBeInViewport({ ratio: 1 });
   expect(await funds.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+for (const width of [360, 768, 959]) {
+  test(`at ${width}px every result starts with the company, and the balance stays`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await startShift(page);
+    const company = page.getByRole('region', { name: 'Your company' });
+    const funds = page.locator('.funds');
+    const seen = async () => {
+      await expect(title(page)).toBeFocused();
+      await expect(title(page)).toBeInViewport({ ratio: 1 });
+      await expect(company).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await expect(funds).toBeInViewport({ ratio: 1 });
+      await nextButton(page).click();
+    };
+    // From the end of a long page, so that nothing is in view by chance.
+    const low = () => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await advanceTo(page, 'bug');
+    await low();
+    await probe(page, (await onDesk(page)).breakingInput!);
+    await expect(verdict(page)).toBeVisible();
+    await seen();
+    await advanceTo(page, 'bug');
+    await low();
+    await button(page, 'Approve').click();
+    await expect(page.getByText('Major outage')).toBeVisible();
+    await expect(nextButton(page)).toBeInViewport({ ratio: 1 });
+    await seen();
+    await low();
+    await button(page, 'Block, no proof').click();
+    await expect(verdict(page)).toBeVisible();
+    await seen();
+  });
+}
+
+test('a saved proof is shown as it was saved, and as plain text', async ({ page }) => {
+  await startShift(page);
+  await advanceTo(page, 'bug');
+  await probe(page, (await onDesk(page)).breakingInput!);
+  await expect(verdict(page).locator('.lanes')).toHaveAttribute('data-state', 'split');
+  await page.reload();
+  // The sandbox gives the same again, so the lanes come back.
+  await expect(verdict(page).locator('.lanes')).toHaveAttribute('data-state', 'split');
+
+  const markup = '"<img src=x onerror=alert(1)>"';
+  await page.evaluate((input) => {
+    const shift = JSON.parse(localStorage.getItem('lgtm.daily')!);
+    shift.results.at(-1).proof.input = input;
+    localStorage.setItem('lgtm.daily', JSON.stringify(shift));
+  }, markup);
+  await page.reload();
+  await expect(verdict(page).locator('dd').first()).toContainText(markup);
+  await expect(page.locator('img')).toHaveCount(0);
+  await expect(verdict(page).locator('.lanes')).toHaveCount(0);
 });

@@ -1,9 +1,10 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   advanceTo,
   button,
   expectBalance,
   missesFor,
+  nextButton,
   now,
   onDesk,
   pressLate,
@@ -18,6 +19,10 @@ import {
 const lanes = (page: Page) => page.locator('.lanes');
 const field = (page: Page) => page.getByLabel('Try to break it');
 const status = (page: Page) => page.getByRole('status');
+const middle = async (target: Locator): Promise<[number, number]> => {
+  const { x, y, width, height } = (await target.boundingBox())!;
+  return [x + width / 2, y + height / 2];
+};
 const printing = (page: Page) => page.waitForSelector('.lanes[data-state=printing]');
 const savedShift = (page: Page) => page.evaluate(() => JSON.stringify({ ...localStorage }));
 
@@ -32,7 +37,7 @@ async function watch(page: Page) {
     const text = (selector: string) => document.querySelector(selector)?.textContent ?? '';
     const look = () => {
       const state = document.querySelector<HTMLElement>('.lanes')?.dataset.state ?? 'none';
-      const slip = document.querySelector('.slip') ? 'slip' : '';
+      const slip = document.querySelector('[aria-label=Verdict]') ? 'slip' : '';
       const told = ['.funds', '#cost', '.note', '[role=status]', '.clues'].map(text);
       seen.push([state, ...told, slip]);
       requestAnimationFrame(look);
@@ -88,13 +93,23 @@ test('the result comes within a second and a half of the press', async ({ page }
   await field(page).fill(puzzle.breakingInput!);
   await page.evaluate(() => {
     addEventListener('keydown', () => performance.mark('press'), { once: true, capture: true });
-    new MutationObserver(() => {
-      if (document.querySelector('.slip')) performance.mark('slip');
-    }).observe(document.body, { childList: true, subtree: true });
+    const watcher = new MutationObserver(async () => {
+      if (!document.querySelector('[aria-label=Verdict]')) return;
+      watcher.disconnect();
+      // With the stamp and the lanes at rest.
+      await new Promise(requestAnimationFrame);
+      const moving = document.getAnimations().filter(({ effect }) => {
+        const { target } = effect as KeyframeEffect;
+        return !target?.closest('.world');
+      });
+      await Promise.all(moving.map(({ finished }) => finished));
+      performance.mark('rest');
+    });
+    watcher.observe(document.body, { childList: true, subtree: true });
   });
   await field(page).press('Enter');
-  await expect(verdict(page)).toBeVisible();
-  const time = await page.evaluate(() => performance.measure('run', 'press', 'slip').duration);
+  await page.waitForFunction(() => performance.getEntriesByName('rest').length);
+  const time = await page.evaluate(() => performance.measure('run', 'press', 'rest').duration);
   expect(time).toBeLessThan(1_500);
 });
 
@@ -381,6 +396,31 @@ test('Approve takes the same time for good and bad code', async ({ page }) => {
     await page.getByRole('button', { name: /^(Next request|End the shift|Face)/ }).click();
   }
 });
+
+for (const how of ['key', 'press'] as const) {
+  test(`a ${how} during the stamp shows the result at once, and does nothing else`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await startShift(page);
+    await expect(button(page, 'Approve')).toBeEnabled();
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+    await button(page, 'Approve').click();
+    await page.clock.runFor(100);
+    await expect(page.locator('.approval')).toBeVisible();
+    await expect(verdict(page)).toHaveCount(0);
+    // The same key or button that approved, still where it was.
+    if (how === 'key') await page.keyboard.press('Enter');
+    else await page.mouse.click(...(await middle(page.locator('.approval .stamp'))));
+    await expect(verdict(page)).toBeVisible();
+    const saved = await savedShift(page);
+    // The click of a hurried player lands on the button of the next screen.
+    await page.mouse.click(...(await middle(nextButton(page))));
+    await page.clock.runFor(2_000);
+    await expect(verdict(page)).toBeVisible();
+    expect(await savedShift(page)).toBe(saved);
+  });
+}
 
 test('a miss in another tab during a run is not charged twice', async ({ page, context }) => {
   let release = () => {};
