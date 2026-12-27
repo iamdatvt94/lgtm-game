@@ -1,9 +1,8 @@
-import { useMemo, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import type { Drawing } from '../../drawings';
 import type { LogEntry } from '../../game/log';
 import type { Puzzle } from '../../puzzles/types';
 import type { LanesProps } from '../lanes';
-import { useFocusOnMount } from '../useFocusOnMount';
 import { Bug } from './Bug';
 import { exhibitsOf } from './exhibits';
 import { useProofs } from './useProofs';
@@ -31,7 +30,10 @@ export interface MuseumProps {
 /** Every bug that the player caught or let through. */
 export function Museum(props: MuseumProps) {
   const { entries, puzzles, pictures, leaveLabel, onLeave, onStart } = props;
-  const heading = useFocusOnMount<HTMLHeadingElement>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Not `useFocusOnMount`: one more file shared with the first screen makes the build put React in a
+  // file of its own, which makes the first screen larger.
+  useEffect(() => heading.current?.focus(), []);
   const exhibits = useMemo(() => exhibitsOf(entries, puzzles), [entries, puzzles]);
   const { proofs, prove } = useProofs(exhibits);
 

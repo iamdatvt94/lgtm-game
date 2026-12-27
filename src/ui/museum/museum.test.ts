@@ -130,6 +130,15 @@ describe('what an exhibit shows', () => {
     },
   );
 
+  // The label says `Old code` for what the judge expects, which is what `reference` returns.
+  it.each(bugs.map((puzzle) => [puzzle.id, puzzle] as const))(
+    'the old code of %s returns what the label says',
+    (_, puzzle) => {
+      const old = { ...puzzle, after: puzzle.before, input: puzzle.breakingInput! };
+      expect(judgeNow(quickjs, old).kind).toBe('same');
+    },
+  );
+
   it.each([
     ['was not kept', undefined],
     ['does not split the lanes any more', first.exampleInput],
