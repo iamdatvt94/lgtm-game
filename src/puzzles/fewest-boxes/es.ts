@@ -27,6 +27,6 @@ export default {
     'box sizes': 'tamaños de caja',
     '# box': '# caja',
     '# boxes': '# cajas',
-    'No exact fit (-1)': 'Sin combinación exacta (-1)',
+    'No exact fit (-1)': 'Sin combinación (-1)',
   },
 } satisfies PuzzleTexts;

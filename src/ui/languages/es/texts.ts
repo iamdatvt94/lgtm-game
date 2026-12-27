@@ -99,8 +99,8 @@ export const texts: Texts = {
     throws: (message) => `Lanza ${message}`,
     neverFinishes: 'Nunca termina',
     extra: (number) => `extra ${number}`,
-    still: { long: 'Input intacto: ', short: 'Intacto: ' },
-    now: { long: 'Input ahora: ', short: 'Ahora: ' },
+    still: { long: 'Input intacto ', short: 'Intacto ' },
+    now: { long: 'Input ahora ', short: 'Ahora ' },
     item: 'elemento',
     different: (each, number) => ({
       long: `Primera diferencia: ${each} ${number}`,
