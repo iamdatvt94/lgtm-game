@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: '計算表を使わずに箱詰めする',
+  title: '表を使わずに箱詰めする',
   spec: `指定された個数の商品がちょうど収まる、最も少ない箱の数を返す。
 
 - どの箱も、完全にいっぱいでなければならない。同じサイズの箱は何個使ってもよい。
@@ -21,8 +21,8 @@ export default {
     'sizes must all be different.': 'sizes の数は、すべて異なるものにすること。',
   },
   words: {
-    item: '商品',
-    items: '商品',
+    item: '個',
+    items: '個',
     'box sizes': '箱のサイズ',
     '# box': '# 箱',
     '# boxes': '# 箱',

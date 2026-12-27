@@ -18,7 +18,7 @@ export const texts: Texts = {
       `${name} を読み込めなかった。ゲームはこのまま続けられる。あとでもう一度試してほしい。`,
   },
   intro: {
-    title: '人間のコードレビュアーは、もうあなたしかいない。',
+    title: '人間のコードレビュアーは、あなたが最後だ。',
     lead: (requests) =>
       `ほかは全員 AI エージェントだ。今夜は ${requests} 件のプルリクエストの承認を求めている。変更を読んで承認するか、壊れる入力を打ち込んで突き返すか。それが仕事だ。`,
     start: '夜勤を始める',
@@ -26,7 +26,7 @@ export const texts: Texts = {
     worth: '判断の値段',
     breaks: '悪い変更を壊す',
     ships: '良い変更を承認する',
-    misses: '入力を試して空振りする',
+    misses: '入力を試して空振り',
     blocks: '証拠なしで却下する',
     outage: 'バグを承認する',
     outageWorth: 'ニュースになる',
@@ -65,7 +65,7 @@ export const texts: Texts = {
     approve: '承認',
     approvePays: (amount) => `${amount}、または障害`,
     block: '証拠なしで却下',
-    blockCosts: (amount) => `どちらにしても ${amount}`,
+    blockCosts: (amount) => `どのみち ${amount}`,
     refused: 'その入力は使えない。費用なし。',
     broken: '壊れたのはコードではなくサンドボックスだ。費用なし。',
     again: 'もう一度実行してほしい。',
@@ -131,8 +131,8 @@ export const texts: Texts = {
     newCode: '新コード',
     inputAfterOld: '旧コード実行後の入力',
     inputAfterNew: '新コード実行後の入力',
-    wouldHaveCaught: 'この入力を試せば見つかった',
-    wouldHaveProved: 'この入力を試せば証明できた',
+    wouldHaveCaught: 'この入力なら見つかっていた',
+    wouldHaveProved: 'この入力なら証明できていた',
   },
   outage: {
     status: (company) => [company, ' の稼働状況'],

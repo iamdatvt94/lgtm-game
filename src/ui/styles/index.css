@@ -1,5 +1,6 @@
 /* Shared files come first, so a component can override them. Each other file belongs to one component. */
 @import './base.css';
+@import './japanese.css';
 @import './paper.css';
 @import './buttons.css';
 @import './bar.css';
