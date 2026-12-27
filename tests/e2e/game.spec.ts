@@ -190,6 +190,27 @@ test('a reload keeps the shift', async ({ page }) => {
   await expectBalance(page, balance - 2_000);
 });
 
+test('a reload starts at the top again', async ({ page }) => {
+  const reloadFromBelow = async () => {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    await page.reload();
+    // The browser can go back to the old place a little after the page has loaded.
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  };
+  await page.setViewportSize({ width: 390, height: 600 });
+  await startShift(page);
+  await reloadFromBelow();
+  await expect(title(page)).toBeFocused();
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await button(page, 'Block, no proof').click();
+  await expect(verdict(page)).toBeVisible();
+  await reloadFromBelow();
+  await expect(verdict(page)).toBeVisible();
+});
+
 test('a decision is saved before the browser does anything else', async ({ page }) => {
   await startShift(page);
   await expect(button(page, 'Approve')).toBeEnabled();

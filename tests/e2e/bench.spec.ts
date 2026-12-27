@@ -276,6 +276,14 @@ test('empty and half-typed input is calm', async ({ page }) => {
     await expect(page.locator('.note')).toBeEmpty();
     await expect(status(page)).toBeEmpty();
   }
+  await expect(field(page)).toHaveJSProperty('spellcheck', false);
+  // This Enter accepts a word in an input method. The page leaves it alone, and starts no run.
+  const enter = { key: 'Enter', isComposing: true, bubbles: true, cancelable: true };
+  const isLeftAlone = await field(page).evaluate(
+    (element, init) => element.dispatchEvent(new KeyboardEvent('keydown', init)),
+    enter,
+  );
+  expect(isLeftAlone).toBe(true);
 });
 
 test('the bench is docked on a phone, and not on its side', async ({ page }) => {

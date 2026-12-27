@@ -120,6 +120,7 @@ test('without WebGL the 3D code is not even downloaded', async ({ page }) => {
   page.on('request', (request) => asked.push(request.url()));
   await page.goto('/');
   await asCutOut(page);
+  await expect(slot(page).locator('svg text')).toHaveCSS('text-anchor', 'end');
   await page.waitForTimeout(2500);
   expect(asked.filter((url) => url.includes('/world-'))).toEqual([]);
 });
@@ -234,6 +235,7 @@ test('the field takes no more of a name than the company can have', async ({ pag
   await field(page).press('End');
   await page.keyboard.type('bc');
   await expect(field(page)).toHaveValue(longest);
+  await expect(field(page)).toHaveJSProperty('spellcheck', false);
   await expect(barName(page)).toHaveText(longest);
 });
 
