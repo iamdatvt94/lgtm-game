@@ -275,8 +275,8 @@ PR 1 lands first. PRs 2 to 7 then run in parallel and own the files listed. PRs 
 | 11  | Browser tests: loop by keyboard, 360 px, short laptop, 200% zoom, reduced motion, contrast                         | `tests/e2e/*`                                           | 8, 9                            |
 
 The bar, the intro, the request, the diff and a plain text field belong to the first screen and its budget. The lanes,
-drawings, sound and museum load right after it, in the "Interface, loaded afterwards" group of `docs/ARCHITECTURE.md`, and
-the outcomes in their own group, "Outcomes, loaded afterwards". Until they arrive, results show as text.
+drawings, sound and outcomes load right after it, in groups of their own in
+`docs/ARCHITECTURE.md`. The museum loads when the player opens it, and has its own group. Until they arrive, results show as text.
 
 Also needed:
 

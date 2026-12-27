@@ -99,8 +99,17 @@ jobs:
       # Fails when a group of built files is over its limit in scripts/size-budgets.json.
       - run: pnpm check:size
 
-  e2e:
+  e2e-parts:
     # The runner image includes Google Chrome, which the Playwright config uses by default.
+    strategy:
+      fail-fast: false
+      matrix:
+        # The projects in playwright.config.ts, the larger one in two halves. The job e2e below stands
+        # for all of them.
+        include:
+          - { part: game-1, tests: --project game --shard 1/2 }
+          - { part: game-2, tests: --project game --shard 2/2 }
+          - { part: company, tests: --project company }
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -113,14 +122,25 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e ${{ matrix.tests }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.part }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # One check for all parts. It also fails when a part is cancelled or skipped.
+  e2e:
+    needs: e2e-parts
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.e2e-parts.result }}
 
   museum:
     # The runner image includes Google Chrome, which the Playwright config uses by default.

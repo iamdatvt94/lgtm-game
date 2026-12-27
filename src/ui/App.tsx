@@ -10,6 +10,7 @@ import { puzzles } from '../puzzles';
 import { companyName } from '../world/name';
 import { Intro } from './Intro';
 import { kit, outcomes, pictures } from './later';
+import { MuseumRoom } from './MuseumRoom';
 import { PlainReport } from './Plain';
 import { ReviewDesk } from './ReviewDesk';
 import { Bar } from './shell/Bar';
@@ -92,13 +93,31 @@ export function App() {
   const shift = practising ? shown.practice : shown.daily;
   const dispatch = practising ? dispatchPractice : dispatchDaily;
 
-  const screen = screenOf(shift);
+  // Practice can be on the screen while another tab plays the daily shift, so both must allow it.
+  const canVisit = !isUnderway(shift) && !isUnderway(shown.daily);
+  const [isVisiting, setVisiting] = useState(false);
+  // Another tab can start the shift. The museum tells which requests had a bug, so it closes then.
+  useLayoutEffect(() => {
+    if (!canVisit) setVisiting(false);
+  }, [canVisit]);
+  const wasVisiting = useRef(false);
+
+  const screen = isVisiting && canVisit ? 'museum' : screenOf(shift);
   const request = shift.status === 'intro' ? 0 : currentIndex(shift);
   // Every new screen starts at the top, where the company shows what a decision did. In the same frame
   // as the focus, which scrolls too.
   useLayoutEffect(() => {
     if (screen !== 'intro') scrollTo(0, 0);
+    // Whoever leaves the museum is back at the button that opened it.
+    if (wasVisiting.current) document.getElementById('visit')?.focus();
+    wasVisiting.current = screen === 'museum';
   }, [screen, request]);
+
+  const visitButton = canVisit && (
+    <button type="button" id="visit" className="visit" onClick={() => setVisiting(true)}>
+      Visit your bug museum
+    </button>
+  );
 
   const company = chosenName ?? companyName(log.seed);
 
@@ -118,7 +137,7 @@ export function App() {
         </a>
       )}
       <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift}>
-        {tools && <tools.SoundSwitch isOver={screen === 'end'} />}
+        {tools && <tools.SoundSwitch isOver={shift.status === 'finished'} />}
       </Bar>
       <WorldSlot
         screen={screen}
@@ -128,8 +147,18 @@ export function App() {
         daily={shown.daily}
         probes={probes}
       />
-      {shift.status === 'intro' ? (
-        <Intro company={company} onRename={rename} onStart={startDaily} />
+      {screen === 'museum' ? (
+        <MuseumRoom
+          log={shown.log}
+          daily={shown.daily}
+          leaveLabel={shift.status === 'intro' ? 'Back to the start' : 'Back to the report'}
+          onLeave={() => setVisiting(false)}
+          onStart={shift.status === 'intro' ? startDaily : undefined}
+        />
+      ) : shift.status === 'intro' ? (
+        <Intro company={company} onRename={rename} onStart={startDaily}>
+          {visitButton}
+        </Intro>
       ) : shift.status !== 'finished' ? (
         <ReviewDesk
           shift={shift}
@@ -150,13 +179,17 @@ export function App() {
           poolIsLarger={puzzlesInEffect(puzzles, number).length > SHIFT_LENGTH}
           onPractice={startPractice}
           onLeavePractice={() => dispatchPractice({ type: 'leave' })}
-        />
+        >
+          {visitButton}
+        </results.FinalReport>
       ) : (
         results === null && <PlainReport />
       )}
     </>
   );
 }
+
+const isUnderway = ({ status }: GameState) => status !== 'intro' && status !== 'finished';
 
 function screenOf(state: GameState): Screen {
   if (state.status === 'intro') return 'intro';
