@@ -21,6 +21,8 @@ pnpm dev
 | `pnpm format`        | Fixes formatting                                                                            |
 | `pnpm build`         | Builds the static site into `dist/`                                                         |
 | `pnpm test:e2e`      | Plays the game in a browser; run `pnpm build` first                                         |
+| `pnpm test:lanes`    | Tests the two lanes in a browser; run it after a change to `src/ui/lanes`                   |
+| `pnpm test:museum`   | Tests the museum in a browser; run it after a change to `src/ui/museum`                     |
 | `pnpm test:engine`   | Tests the sandbox in a browser; run it after a change to `src/engine`                       |
 
 The browser tests use your installed Google Chrome by default.

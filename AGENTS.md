@@ -10,6 +10,7 @@ LGTM is a static browser game. The player reviews pull requests and rejects one 
 - `pnpm exec vitest run <path>`: run one test file
 - `pnpm format`: fix formatting
 - `pnpm build`, then `pnpm test:e2e`: test the production build in a browser
+- `pnpm test:lanes` and `pnpm test:museum`: test the two lanes, or the museum, on their own page
 - `pnpm check:imports`: check the table below, as written in `scripts/import-rules.json`
 - `pnpm build`, then `pnpm check:size`: check the size limits in `scripts/size-budgets.json`
 

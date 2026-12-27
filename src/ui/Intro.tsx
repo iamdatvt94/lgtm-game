@@ -36,7 +36,7 @@ export function Intro({ company, onRename, onStart }: Props) {
               ['Break a bad change', formatChange(BROKEN)],
               ['Approve a good change', formatChange(SHIPPED)],
               ['Try an input, find nothing', formatChange(MISS)],
-              ['Block without proof', formatChange(BLOCKED)],
+              ['Block, no proof', formatChange(BLOCKED)],
               ['Approve a bug', 'You will read about it'],
             ].map(([what, worth]) => (
               <tr key={what}>

@@ -14,11 +14,14 @@ export function dock(bench: HTMLElement, setTyping: (isTyping: boolean) => void)
     bench.dataset.dock = String(isRoomy);
   };
   const follow = () => {
-    const hidden = innerHeight - view!.height - view!.offsetTop;
+    // Zooming with two fingers makes the view smaller too, but it is not a keyboard.
+    const { scale, offsetTop } = view!;
+    const height = view!.height * scale;
+    const hidden = innerHeight - height - (scale > 1 ? 0 : offsetTop);
     style.setProperty('--keyboard', `${Math.max(0, hidden)}px`);
     setTyping(
       document.activeElement?.id === 'probe' &&
-        view!.height < screen.height * 0.72 &&
+        height < screen.height * 0.72 &&
         matchMedia('(pointer: coarse)').matches,
     );
   };

@@ -3,7 +3,7 @@ import { currentDaily } from '../game/daily';
 import { loadLog, openLog } from '../game/logStorage';
 import { cleanName, isBlank, loadName, saveName } from '../game/name';
 import { dailyQueue, puzzlesInEffect, shiftNumber, shuffledQueue } from '../game/queue';
-import { SHIFT_LENGTH } from '../game/rules';
+import { MAX_MISSES, SHIFT_LENGTH } from '../game/rules';
 import { currentIndex, INTRO, reduce, type Action, type GameState } from '../game/shift';
 import { loadDaily, saveDaily } from '../game/storage';
 import { puzzles } from '../puzzles';
@@ -110,6 +110,11 @@ export function App() {
 
   return (
     <>
+      {shift.status === 'reviewing' && shift.tried.length < MAX_MISSES && (
+        <a className="sr" href="#probe">
+          Skip to the test bench
+        </a>
+      )}
       <Bar company={company} tonight={number} shift={shift.status === 'intro' ? null : shift}>
         {tools && <tools.SoundSwitch isOver={screen === 'end'} />}
       </Bar>

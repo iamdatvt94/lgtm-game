@@ -126,6 +126,7 @@ test('one probe is charged once, however it is submitted', async ({ page }) => {
   const field = page.getByLabel('Try to break it');
   await probe(page, puzzle.exampleInput);
   await expect(page.getByRole('status')).toContainText('The copies match.');
+  await expect(button(page, 'Run')).toBeEnabled();
 
   await field.fill(misses[0]!);
   for (const gap of [30, 100, 250, 600]) {
@@ -272,6 +273,7 @@ test('the keyboard is enough', async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(button(page, 'Approve')).toBeFocused();
+  await expect(button(page, 'Approve')).toBeEnabled();
   await page.keyboard.press('Enter');
   await expect(verdict(page).getByRole('heading', { level: 2 })).toBeFocused();
   await expect(nextButton(page)).toBeEnabled();

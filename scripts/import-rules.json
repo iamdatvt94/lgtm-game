@@ -113,6 +113,12 @@
       "packages": "*"
     },
     {
+      "name": "tests/museum",
+      "paths": ["tests/museum"],
+      "mayImport": [],
+      "packages": "*"
+    },
+    {
       "name": "the build setup",
       "paths": ["scripts", "vite.config.ts", "playwright.config.ts", "playwright.engine.config.ts"],
       "mayImport": [{ "from": "src/puzzles" }, { "from": "src/engine" }],
