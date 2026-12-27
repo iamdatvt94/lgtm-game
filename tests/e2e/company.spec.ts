@@ -382,6 +382,10 @@ test('with forced colours the current slip still stands out from the page', asyn
 test('a full shift needs only the keyboard', async ({ page }) => {
   await page.goto('/');
   await in3D(page);
+  // The sound switch arrives after the first screen.
+  await expect(button(page, 'Sound off')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Sound off')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Start the shift')).toBeFocused();
   await page.keyboard.press('Enter');

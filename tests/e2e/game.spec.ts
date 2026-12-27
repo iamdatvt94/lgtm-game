@@ -255,6 +255,10 @@ test('nothing can be submitted while a probe runs', async ({ page }) => {
 test('the keyboard is enough', async ({ page }) => {
   await page.goto('/');
   await expect(button(page, 'Start the shift')).toBeVisible();
+  // The sound switch arrives after the first screen.
+  await expect(button(page, 'Sound off')).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Sound off')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(title(page)).toBeFocused();
