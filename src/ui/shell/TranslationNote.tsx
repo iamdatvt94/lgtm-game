@@ -1,4 +1,5 @@
 import { LANGUAGES, useLanguage } from '../language';
+import { gapAfter } from '../sentences';
 
 const NEW_ISSUE = 'https://github.com/iamdatvt94/lgtm-game/issues/new';
 
@@ -15,7 +16,8 @@ export function TranslationNote() {
   });
   return (
     <p className="translation">
-      {texts.language.isNew}{' '}
+      {texts.language.isNew}
+      {gapAfter(texts.language.isNew)}
       <a href={`${NEW_ISSUE}?${query}`} target="_blank" rel="noreferrer">
         {texts.language.suggest}
       </a>

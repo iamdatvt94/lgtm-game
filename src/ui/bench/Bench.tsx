@@ -5,6 +5,7 @@ import type { Action } from '../../game/shift';
 import type { Puzzle } from '../../puzzles/types';
 import type { SoundName } from '../../sound';
 import { IN_ENGLISH, refusalIn, textsOf, useLanguage } from '../language';
+import { sentences } from '../sentences';
 import { useSettled } from '../useSettled';
 import * as later from '../later';
 import type { Match } from './sandbox';
@@ -199,7 +200,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
     note = t.differ;
   } else if (told) {
     match = told;
-    note = `${t.match} ${costOf(t, told.kind, PRICE)}`;
+    note = sentences(t.match, costOf(t, told.kind, PRICE));
   }
   const spoken = match
     ? spokenOf(t, match.kind, PRICE, match.result.expected, left)
