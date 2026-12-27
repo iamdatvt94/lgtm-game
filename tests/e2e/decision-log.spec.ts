@@ -15,7 +15,11 @@ import {
   test,
   title,
   verdict,
+  withoutWebGL,
 } from './helpers';
+
+// Whole shifts in several tabs take minutes when 3D is drawn without a graphics card.
+test.beforeEach(({ context }) => withoutWebGL(context));
 
 const DAILY_KEY = 'lgtm.daily';
 const SHIFT = 10;

@@ -9,7 +9,11 @@ import {
   startShift,
   test,
   verdict,
+  withoutWebGL,
 } from './helpers';
+
+// 3D without a graphics card takes the time that these tests measure in.
+test.beforeEach(({ page }) => withoutWebGL(page));
 
 /** Notes, for each part of a sound that starts, what the page showed at that moment. */
 const listen = (page: Page) =>
@@ -43,10 +47,11 @@ test('sound is off until the player asks for it, and off again after a reload', 
   await expect(button(page, 'Sound on')).toHaveAttribute('aria-pressed', 'true');
   await probe(page, second!);
   await expectBalance(page, 246_000);
-  const sounds = await heard(page);
-  expect(sounds).toContain('noise printing');
+  expect(await heard(page)).toContain('noise printing');
   // The two notes of a miss, and only when the print has ended.
-  await expect.poll(() => sounds.filter((one) => one === 'tone match')).toHaveLength(2);
+  await expect
+    .poll(async () => (await heard(page)).filter((one) => one.startsWith('tone')).slice(-2))
+    .toEqual(['tone match', 'tone match']);
 
   await page.reload();
   await expect(button(page, 'Sound off')).toBeVisible();

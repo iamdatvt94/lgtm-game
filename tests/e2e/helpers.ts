@@ -1,4 +1,10 @@
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import * as fc from 'fast-check';
 import { loadQuickJS } from '../../src/engine/quickjs';
 import { judge } from '../../src/engine/sandbox';
@@ -144,8 +150,8 @@ export async function pressLate(
 }
 
 /** As in a browser without a graphics card. The page shows the cut-out of the company. */
-export const withoutWebGL = (page: Page) =>
-  page.addInitScript(() => {
+export const withoutWebGL = (where: Page | BrowserContext) =>
+  where.addInitScript(() => {
     const { getContext } = HTMLCanvasElement.prototype;
     HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
       return kind.startsWith('webgl') ? null : getContext.call(this, kind);

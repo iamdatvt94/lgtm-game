@@ -8,7 +8,11 @@ import {
   startShift,
   test,
   title,
+  withoutWebGL,
 } from './helpers';
+
+// Whole shifts in several tabs take minutes when 3D is drawn without a graphics card.
+test.beforeEach(({ context }) => withoutWebGL(context));
 
 test('two tabs share one shift', async ({ page, context }) => {
   const other = await context.newPage();
