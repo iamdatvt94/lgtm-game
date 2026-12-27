@@ -580,14 +580,18 @@ test.describe('on a phone', () => {
    * Touches the middle of `target` where the zoomed screen shows it. `tap` of Playwright waits in vain
    * while the page is zoomed.
    */
-  async function touch(devtools: CDPSession, target: Locator) {
+  async function touch(
+    devtools: CDPSession,
+    target: Locator,
+    end: 'touchEnd' | 'touchCancel' = 'touchEnd',
+  ) {
     const place = await target.evaluate((node) => {
       const { x, y, width, height } = node.getBoundingClientRect();
       const { offsetLeft, offsetTop } = visualViewport!;
       return { x: x + width / 2 - offsetLeft, y: y + height / 2 - offsetTop };
     });
     await devtools.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [place] });
-    await devtools.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await devtools.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
   }
   const zoomTo = async (page: Page, devtools: CDPSession, pageScaleFactor: number) => {
     await devtools.send('Emulation.setPageScaleFactor', { pageScaleFactor });
@@ -622,7 +626,8 @@ test.describe('on a phone', () => {
     await touch(devtools, button(page, 'Run'));
     await expect(button(page, 'Run')).toBeFocused();
     await expect(button(page, 'Run')).toBeEnabled();
-    await touch(devtools, title(page));
+    // The start of a pinch or a pan. It is no press, so the focus stays on Run.
+    await touch(devtools, title(page), 'touchCancel');
     await zoomTo(page, devtools, 2.5);
     expect(await isDocked(page)).toBe(false);
     await expect(button(page, 'Run')).toBeFocused();

@@ -22,7 +22,7 @@ export function dock(bench: HTMLElement, setTyping: (isTyping: boolean) => void)
     // of the keyboard, or in the field, is `:focus-visible`.
     const isInUse =
       zoom > 1 &&
-      bench.dataset.dock === 'true' &&
+      bench.dataset.dock !== 'false' &&
       (isTouched || bench.querySelector(':focus-visible') !== null);
     bench.dataset.dock = String(isRoomy || isInUse);
   };
