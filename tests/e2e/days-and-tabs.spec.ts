@@ -137,9 +137,12 @@ test.describe('a clock that goes back and is set right', () => {
       await expect(page.getByText('Shift 11', { exact: true })).toBeVisible();
       await expect(title(page)).toHaveText(real, { useInnerText: true });
       await expectBalance(page, balance);
-      expect(await kept(page)).toBeNull();
       await page.reload();
       await expect(title(page)).toHaveText(real, { useInnerText: true });
+      // The copy goes once the shift is ahead of it.
+      await decideCorrectly(page);
+      await nextButton(page).click();
+      await expect.poll(() => kept(page)).toBeNull();
     });
   }
 

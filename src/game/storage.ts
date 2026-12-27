@@ -18,10 +18,15 @@ type DailyStorage = () => ReturnType<GetStorage> & Partial<Pick<Storage, 'remove
  * to the log first, and so do those of the save it may replace, because reading a save logs them.
  *
  * `today` is the number of today's shift. A shift from the future is treated as absent: it is not
- * saved, and a save that holds one is replaced like no save at all. That save is first kept
- * under `KEPT_KEY`, unchanged, so a clock that is wrong now cannot cost a real shift. One save is
- * kept: of two, the one that is ahead. Once the kept save is no longer from the future, it becomes
- * the save again if it is ahead of the save and of `shift`, and the key is removed either way.
+ * saved, and a save that holds one is replaced like no save at all. That save is first kept under
+ * `KEPT_KEY`, unchanged, so a clock that is wrong now cannot cost a real shift. One save is kept: of
+ * two, the one that is ahead. Once the kept save is no longer from the future, it becomes the save
+ * again if it is ahead of the save and of `shift`.
+ *
+ * The key is removed only by a later call that reads a save ahead of the kept one. So a write that
+ * fails loses nothing, and a tab with another day that replaces the save during this call costs at
+ * most what was played since the copy. One gap is left: between the last check of the key and its
+ * removal, the other tab can put a newer copy there, and that one is removed.
  */
 export function saveDaily(
   shift: Shift,
@@ -48,12 +53,12 @@ export function saveDaily(
       if ((!saved || isAhead(kept, saved)) && !isAhead(shift, kept)) {
         // Another tab may have saved since the read. Then nothing is done: the next save decides.
         if (store.getItem(KEY) !== text) return;
-        // The save is written before the key is removed, so the shift is always under a key.
         store.setItem(KEY, keptText!);
-        store.removeItem?.(KEPT_KEY);
         return;
       }
-      store.removeItem?.(KEPT_KEY);
+      if (saved && isAhead(saved, kept) && store.getItem(KEPT_KEY) === keptText) {
+        store.removeItem?.(KEPT_KEY);
+      }
     }
     if (saved && !absent(saved) && !isAhead(shift, saved)) return;
     store.setItem(KEY, JSON.stringify({ ...shift, version: VERSION, queue }));
