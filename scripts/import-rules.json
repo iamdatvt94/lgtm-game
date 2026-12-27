@@ -86,7 +86,7 @@
       "name": "src/main.tsx, the entry",
       "paths": ["src/main.tsx"],
       "mayImport": [{ "from": "src/ui" }],
-      "packages": ["react", "react-dom"]
+      "packages": ["preact"]
     },
     {
       "name": "tests/e2e",

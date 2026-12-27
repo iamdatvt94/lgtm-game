@@ -1,7 +1,7 @@
-import { Component, type ReactNode } from 'react';
+import { Component, type ComponentChildren } from 'preact';
 
 /** A picture that breaks takes only itself away. The page then says the same in words. */
-export class Shield extends Component<{ onBreak: () => void; children: ReactNode }> {
+export class Shield extends Component<{ onBreak: () => void; children: ComponentChildren }> {
   override state = { isBroken: false };
 
   static getDerivedStateFromError() {

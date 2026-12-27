@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import type { RefObject } from 'preact';
+import { useLayoutEffect, useState } from 'preact/hooks';
 
 /** Below this, a drawing shrinks as a whole instead of losing its columns. */
 const MIN_WIDTH = 240;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DecisionLog } from '../../game/log';
 import { currentIndex, type GameState } from '../../game/shift';
 import { createDirector, type Scene } from './director';

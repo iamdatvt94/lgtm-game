@@ -1,4 +1,5 @@
-import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import type { ComponentChildren, RefObject } from 'preact';
+import { useMemo, useRef } from 'preact/hooks';
 import type { Drawing } from '../../drawings';
 import { timing, type Timing } from './layout';
 import { layItems, Mark } from './layItems';
@@ -120,7 +121,7 @@ function Copies(props: {
     return (gap / 2) * along * along * (3 - 2 * along);
   };
   // Every part has its own small group, so that only `transform` changes when the lanes part.
-  const moved = (side: Side, x: number, key: string | number, children: ReactNode) => {
+  const moved = (side: Side, x: number, key: string | number, children: ComponentChildren) => {
     const by = side * lift(x);
     return (
       <g key={key} transform={`translate(0 ${by})`}>

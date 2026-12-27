@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from 'react';
+import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
 import type { Sketch as SketchData } from '../../drawings';
 import { columns, gutter, type Columns } from './layout';
 import { fit, keepSpaces, textWidth } from './text';
@@ -26,7 +27,7 @@ export function Sketch({ sketch, size = 'bench' }: SketchProps) {
 
 interface Drawn {
   height: number;
-  picture: ReactNode;
+  picture: ComponentChildren;
 }
 
 type Kind<Name> = Extract<SketchData, { kind: Name }>;
@@ -281,7 +282,7 @@ function dial({ of, marks }: Kind<'dial'>, width: number, compact: boolean): Dra
   const quarters = [0, of / 4, of / 2, (of * 3) / 4].filter(Number.isInteger);
 
   const others = marks.filter(({ hand }) => !hand);
-  const mark = (index: number, hand?: boolean): ReactNode => {
+  const mark = (index: number, hand?: boolean): ComponentChildren => {
     if (hand) return <path className="hand" d="M-6 0H7" />;
     if (index === 0) return <circle className="dot" r={5.5} />;
     if (index === 1) return <circle className="ring" r={7.5} />;
@@ -415,7 +416,7 @@ function cells({ rows }: Kind<'cells'>, width: number): Drawn {
     height: rows.length * ROW + 8,
     picture: rows.map(({ name, items }, index) => {
       const y = 6 + index * ROW;
-      const shown: ReactNode[] = [];
+      const shown: ComponentChildren[] = [];
       let x = left;
       for (const [n, item] of items.entries()) {
         const rest = items.length - n;

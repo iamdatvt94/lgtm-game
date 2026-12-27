@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentChildren } from 'preact';
 
 /** -1 is the old code, above the perforation. 1 is the new code, below it. */
 export type Side = -1 | 1;
@@ -16,7 +16,7 @@ export interface Part {
   /** The item it prints with. */
   index: number;
   x: number;
-  draw: (y: number) => ReactNode;
+  draw: (y: number) => ComponentChildren;
   /** Marks the difference, so it appears when the lanes part. */
   isHot?: boolean;
   /** Stands in for a hot part until the lanes part, so that nothing is marked early. */

@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react';
+import type { ComponentChildren } from 'preact';
 import { gutter } from './layout';
 import type { TextLane, TextLanes } from './model';
 import { SIDES, sizeFor, type Content, type Part } from './parts';
 import { fitPair, keepSpaces, textWidth, whole, type Piece } from './text';
 
-const pieces = ({ before, changed, after }: Piece, isMarked: boolean): ReactNode =>
+const pieces = ({ before, changed, after }: Piece, isMarked: boolean): ComponentChildren =>
   isMarked && changed ? (
     <>
       {keepSpaces(before)}

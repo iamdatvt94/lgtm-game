@@ -1,4 +1,4 @@
-import react from '@vitejs/plugin-react';
+import prefresh from '@prefresh/vite';
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 import { inlineStylesInDevelopment, puzzleDiffs } from './scripts/diff-plugin.mjs';
@@ -24,7 +24,9 @@ const plainImports: Plugin = {
 export default defineConfig({
   // Relative URLs let the same build work on a domain root or on GitHub Pages.
   base: './',
-  plugins: [react(), puzzleDiffs(), inlineStylesInDevelopment(), plainImports],
+  plugins: [await prefresh(), puzzleDiffs(), inlineStylesInDevelopment(), plainImports],
+  // Without this the plugin compiles JSX to calls of `h`, which every file would have to import.
+  oxc: { jsx: { runtime: 'automatic' } },
   // dist/.vite/manifest.json names the source of every built file. `pnpm check:size` reads it,
   // and the deployment removes it, because the page never asks for it.
   build: {

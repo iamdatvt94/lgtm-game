@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from 'preact/hooks';
 import { formatChange, formatMoney } from '../../game/money';
 import { MISS, STARTING_BALANCE } from '../../game/rules';
 import { shareText } from '../../game/share';

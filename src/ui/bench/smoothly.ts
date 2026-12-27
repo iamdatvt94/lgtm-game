@@ -1,5 +1,3 @@
-import { flushSync } from 'react-dom';
-
 export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -7,8 +5,10 @@ export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matc
  * `after` runs when the change is on the page.
  */
 export function smoothly(change: () => void, after: () => void): void {
-  const update = () => {
-    flushSync(change);
+  const update = async () => {
+    change();
+    // Preact draws all changes in one microtask, which is in the queue before this one.
+    await Promise.resolve();
     after();
   };
   if (isStill() || !('startViewTransition' in document)) {

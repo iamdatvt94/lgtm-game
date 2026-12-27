@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, type ComponentType } from 'react';
+import type { ComponentType } from 'preact';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import type { Drawing } from '../../drawings';
 import type { LogEntry } from '../../game/log';
 import type { Puzzle } from '../../puzzles/types';
@@ -33,7 +34,7 @@ export function Museum(props: MuseumProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Not `useFocusOnMount`: one more file shared with the first screen makes the build put React in a
   // file of its own, which makes the first screen larger.
-  useEffect(() => heading.current?.focus(), []);
+  useLayoutEffect(() => heading.current?.focus(), []);
   const exhibits = useMemo(() => exhibitsOf(entries, puzzles), [entries, puzzles]);
   const { proofs, prove } = useProofs(exhibits);
 

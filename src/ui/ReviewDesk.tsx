@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from 'react';
+import { useState, type Dispatch } from 'preact/hooks';
 import { currentIndex, type Action, type Shift } from '../game/shift';
 import { Bench, type Desk } from './bench/Bench';
 import { PlainSlip } from './Plain';

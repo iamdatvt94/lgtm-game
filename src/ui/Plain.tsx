@@ -18,7 +18,7 @@ export function NextButton({ shift, puzzle, onNext }: NextProps) {
       type="button"
       className="primary"
       aria-disabled={!settled}
-      onClick={({ nativeEvent }) => counts(nativeEvent) && onNext()}
+      onClick={(event) => counts(event) && onNext()}
     >
       {balance(shift) <= 0
         ? 'Face the consequences'

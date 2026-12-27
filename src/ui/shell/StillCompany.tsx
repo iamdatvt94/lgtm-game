@@ -30,7 +30,7 @@ export function StillCompany({ name, health, ended }: Props) {
           <path fill="#24403a" d={`M${x + 12} ${y + 5}h8v5h-8zm-1 6h10v9h-10zm18 3h18v6h-18z`} />
         </g>
       ))}
-      <text x="212" y="37" textAnchor="end" fill="#ffe3a0" fontSize="13" fontWeight="700">
+      <text x="212" y="37" text-anchor="end" fill="#ffe3a0" font-size="13" font-weight="700">
         {name}
       </text>
     </svg>
