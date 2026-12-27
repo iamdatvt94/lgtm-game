@@ -151,6 +151,21 @@ Then play your puzzle with `pnpm dev`, and ask someone who has not seen the answ
 
 A new puzzle does not need translations. Add its id to `src/puzzles/test-support/untranslated.ts`, and the game shows it in English in every language. If you change the text of a puzzle that has translations, change them too, or say in the pull request which ones are now wrong.
 
+## Correct a translation
+
+The translations are new, and people who speak the language know best. You do not need to write code:
+
+- **Report it.** Fill in the [form for a better translation](https://github.com/iamdatvt94/lgtm-game/issues/new?template=translation.yml). The start page of the game links to it, too.
+- **Or change it.** On GitHub, open the file, press the pencil and propose the change. `<code>` is the language tag, such as `vi`.
+
+| Text                                  | File                               |
+| ------------------------------------- | ---------------------------------- |
+| Buttons, headings and reports         | `src/ui/languages/<code>/texts.ts` |
+| Why the sandbox refused an input      | `src/ui/languages/<code>/index.ts` |
+| A puzzle, and why it refused an input | `src/puzzles/<id>/<code>.ts`       |
+
+The English text is in `src/ui/languages/en.ts` or in `src/puzzles/<id>/index.ts`. Keep the meaning, above all in a spec: it must allow the same inputs. The end of the next section says what must stay as it is.
+
 ## Add a language
 
 One pull request adds one language, and it changes no file that another language uses. `<code>` is the language tag, such as `vi`, `pt-BR` or `zh-Hans`.
@@ -197,6 +212,7 @@ One pull request adds one language, and it changes no file that another language
    ```
 
 4. `src/ui/languages/<code>/about.ts` exports `about: About`: the name of the language in the language, and a sentence such as "Chơi bằng tiếng Việt". Commit it last, because it offers the language to every player.
+5. In README.md, change the line of the language in the list of languages.
 
 Write `about.ts` on your own computer first, though. With it there, `pnpm exec vitest run src/ui/languages` lists every text that is missing, still in English, or without a number or a name that the English has.
 
@@ -204,7 +220,7 @@ Write `about.ts` on your own computer first, though. With it there, `pnpm exec v
 
 A text must differ from the English one. If your language uses the same word, such as "bug", add it to `SHARED_WORDS` in `src/ui/languages/test-support/problems.ts`.
 
-Never translate code, names of functions and parameters, inputs, results, names of agents, LGTM or amounts of money. A spec must settle the same inputs as the English one, with one line for each English line. `pnpm test` checks what a program can check, so someone who speaks the language must read the rest.
+Never translate code, names of functions and parameters, inputs, results, names of agents, LGTM or amounts of money. A value in quotation marks stays as it is, but translate what somebody says, such as "ship it for free". A spec must settle the same inputs as the English one, with one line for each English line. `pnpm test` checks what a program can check, so someone who speaks the language must read the rest.
 
 ## Review
 
