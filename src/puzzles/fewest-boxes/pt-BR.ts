@@ -23,7 +23,7 @@ export default {
   words: {
     item: 'item',
     items: 'itens',
-    'box sizes': 'tamanhos de caixa',
+    'box sizes': 'tamanhos',
     '# box': '# caixa',
     '# boxes': '# caixas',
     'No exact fit (-1)': 'Sem encaixe exato (-1)',

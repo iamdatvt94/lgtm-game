@@ -9,7 +9,7 @@ export default {
 - Abril, junho, setembro e novembro têm 30 dias. Fevereiro tem 29 dias em ano bissexto e 28 em qualquer outro ano. Os outros meses têm 31 dias.
 - Um ano divisível por 4 é bissexto. Mas um ano divisível por 100 só é bissexto se também for divisível por 400.`,
   message:
-    'A linha de embalagem chama isto para cada caixa, e cada chamada percorria o calendário mês a mês. O calendário não muda com tanta frequência, então anotei tudo uma vez só.',
+    'A linha de embalagem chama isso para cada caixa, e cada chamada percorria o calendário mês a mês. O calendário não muda com tanta frequência, então anotei tudo uma vez só.',
   explanation:
     'O código antigo sabia que um ano divisível por 100 só é bissexto se também for divisível por 400. O código novo só pergunta se o ano é divisível por 4, e dá a 2100 um 29 de fevereiro que não existe. Toda data de 1º de março a 31 de dezembro de 2100 sai com um dia a mais.',
   incident: 'Fábrica insiste que 2100 tem 366 dias e faz recall do iogurte do dia errado',

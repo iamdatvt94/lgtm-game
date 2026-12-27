@@ -9,7 +9,7 @@ export default {
 - amountDue vai de 1 a 5000 dólares.
 - Sem nenhum pagamento, a fatura não está paga.`,
   message:
-    'Troquei o loop por um reduce. Os dois lados da comparação estavam multiplicados por 100, então cortei dos dois, como se faz em uma fração.',
+    'Troquei o loop por um reduce. Os dois lados da comparação estavam multiplicados por 100, então cortei, como se faz em uma fração.',
   explanation:
     'A maioria dos valores com casas decimais não tem forma binária exata, então somá-los direto deixa um erro minúsculo. 1.2 + 2.4 dá 3.5999999999999996, que é menor que 3.6, e uma fatura paga até o último centavo aparece como não paga. O código antigo primeiro arredondava cada valor para centavos inteiros, e a soma de números inteiros é exata.',
   incident: 'Clientes que pagaram tudo vão parar na cobrança por dever $0.0000000000000004',

@@ -12,7 +12,7 @@ export default {
   explanation:
     'Sem uma função de comparação, sort() ordena números como texto: 10 vem antes de 9, e a lista não fica em ordem numérica. Aí os vizinhos são subtraídos na ordem trocada e o menor intervalo sai negativo. Faltou sort((a, b) => a - b).',
   incident:
-    'Tabela de ônibus mostra intervalo de -1 minuto, passageiros devem embarcar antes de chegar',
+    'Tabela de ônibus mostra intervalo de -1 minuto, passageiros são orientados a embarcar antes de chegar',
   refusals: {
     'Pass exactly one argument: departures.': 'Passe exatamente um argumento: departures.',
     'departures must be a list of numbers.': 'departures deve ser uma lista de números.',

@@ -6,7 +6,7 @@ export default {
 
 - names contém de 0 a 10 strings. Cada uma tem de 0 a 20 caracteres e contém apenas caracteres ASCII imprimíveis (códigos 32 a 126, do espaço ao ~).
 - Letras maiúsculas e minúsculas são diferentes.
-- Uma lista com um só nome dá esse nome. Se os nomes não começarem todos com o mesmo caractere, ou se a lista estiver vazia, o resultado é uma string vazia.
+- Uma lista com um só nome resulta nesse nome. Se os nomes não começarem todos com o mesmo caractere, ou se a lista estiver vazia, o resultado é uma string vazia.
 - names não pode ser alterado.`,
   message:
     'O loop por todos os nomes sumiu. Depois de ordenar, os dois nomes que mais diferem ficam nas duas pontas, então só o primeiro e o último são comparados. Os nomes do meio já foram avisados de que não precisamos mais deles.',

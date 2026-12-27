@@ -9,7 +9,7 @@ export default {
 - Requisições recusadas não contam para o limite.
 - limit é um número inteiro de 1 a 10.`,
   message:
-    'A gente guardava uma lista de todas as requisições permitidas só para contá-las. Agora há um contador e um timestamp, e o uso de memória não depende mais da nossa popularidade.',
+    'A gente guardava uma lista de todas as requisições permitidas só para contar quantas eram. Agora há um contador e um timestamp, e o uso de memória não depende mais da nossa popularidade.',
   explanation:
     'A spec olha 60 segundos para trás a partir de cada requisição. O código novo zera o contador 60 segundos depois que uma janela abriu e esquece as requisições feitas no fim dessa janela. Com um limite de 2, as requisições em 0, 50, 60 e 70 passam todas, embora 50, 60 e 70 caibam em apenas 20 segundos.',
   incident: 'Rate limiter é derrotado por cliente com bom timing',

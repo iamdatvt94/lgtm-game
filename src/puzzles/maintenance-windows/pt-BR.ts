@@ -8,7 +8,7 @@ export default {
 - Janelas que se sobrepõem, ou que se encostam porque uma termina no minuto em que outra começa, viram uma só.
 - O resultado fica em ordem de start. O input contém de 0 a 20 janelas em qualquer ordem, pode ter duplicatas e não pode ser modificado.`,
   message:
-    'Percorre o dia e conta quantas janelas estão abertas. Quando a contagem chega a zero, uma janela juntada está pronta. A página de status vai querer essa contagem em seguida, então isso nos poupa uma segunda reescrita.',
+    'Percorre o dia e conta quantas janelas estão abertas. Quando a contagem chega a zero, uma janela do resultado está pronta. A página de status vai querer essa contagem em seguida, então isso nos poupa uma segunda reescrita.',
   explanation:
     'O momento arriscado é quando uma janela termina no instante em que outra começa. A ordenação põe os inícios (+1) antes dos fins (-1) no mesmo minuto, então a contagem nunca chega a zero ali e as janelas continuam unidas. Janelas aninhadas ou duplicadas só aumentam a contagem.',
   refusals: {
