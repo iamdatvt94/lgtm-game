@@ -1,0 +1,36 @@
+name: Better translation
+description: A text of the game is wrong or sounds unnatural in your language.
+title: '[language] '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. You can write in English or in the language of the text. **Issues are public**, so say so if your report gives away the answer of a puzzle.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      placeholder: Tiếng Việt (vi)
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Screen or puzzle
+      description: Where the text is, such as the start page, the report, or the title of a puzzle.
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: Current text
+      description: Copy it from the game.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: Better text
+      description: Add why it is better, if that is not clear. Code, names of agents, LGTM and amounts of money stay as they are.
+    validations:
+      required: true
