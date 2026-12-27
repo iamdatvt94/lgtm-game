@@ -114,7 +114,10 @@ function Outage(props: OutcomeProps) {
   );
 }
 
-/** One small slip. It is pink when the decision cost more than it had to. */
+/**
+ * One small slip. It is pink when the decision cost more than it had to. As on a proof, the reason
+ * comes last, because it can be long and Next must be on the first screen.
+ */
 function Receipt(props: OutcomeProps) {
   const { puzzle, result } = props;
   const heading = useFocusOnMount<HTMLHeadingElement>();
@@ -136,8 +139,8 @@ function Receipt(props: OutcomeProps) {
           </code>
         </>
       )}
-      <Why puzzle={puzzle} />
       <NextButton {...props} />
+      <Why puzzle={puzzle} />
       <Again puzzle={puzzle} />
     </article>
   );
@@ -184,14 +187,7 @@ function useProof({ kit, puzzle }: OutcomeProps, input: string, saved?: Comparis
     if (proof || !kit) return;
     let isHere = true;
     const take = (next: Loaded<Proven>) => isHere && setProof(next);
-    kit.sandbox.prove(puzzle, input).then(
-      (next) => {
-        const { expected, actual } = next?.comparison ?? {};
-        const isSaved = !saved || (saved.expected === expected && saved.actual === actual);
-        take(isSaved ? next : null);
-      },
-      () => take(null),
-    );
+    kit.sandbox.prove(puzzle, input, saved).then(take, () => take(null));
     return () => {
       isHere = false;
     };

@@ -265,16 +265,31 @@
 
 @media (max-width: 699.98px) {
   .bench {
-    grid-template: 'note note' 'typed run' 'clues clues' 'decide decide' / minmax(0, 1fr) min(
-        6.5rem,
-        42%
-      );
+    display: flex;
+    flex-wrap: wrap;
+    /* A long clue must not make the page wider. */
+    min-width: 0;
     gap: var(--space-8);
     padding: 10px var(--space-12) max(10px, env(safe-area-inset-bottom));
   }
 
+  .bench > * {
+    flex: 1 1 100%;
+  }
+
+  .bench > .copies {
+    order: -2;
+  }
+
+  .bench > .note {
+    order: -1;
+  }
+
+  /* Run stands beside the input. With large text it goes under it, so that the drawing keeps the
+     whole width and its words stay large too. */
   .typed {
     display: flex;
+    flex: 1000 1 9rem;
     flex-direction: column-reverse;
     justify-content: flex-start;
     padding: 6px 0;
@@ -303,8 +318,14 @@
   }
 
   .run {
+    flex: 1 1 6.5rem;
     padding: var(--space-4);
     font-size: var(--text-16);
+  }
+
+  .run small {
+    display: inline-block;
+    vertical-align: middle;
   }
 
   .wide {

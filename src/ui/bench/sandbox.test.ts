@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { JudgeResult, Outcome } from '../../engine/types';
+import { compare } from '../../game/comparison';
 import type { Puzzle } from '../../puzzles/types';
 import { createSandbox } from './sandbox';
 
@@ -135,5 +136,18 @@ describe('a proof', () => {
     expect(sandbox.proofOf(puzzle, '3')).toBeDefined();
     expect(await sandbox.prove(puzzle, '2')).toBeNull();
     await expect(sandbox.prove(puzzle, '4')).rejects.toThrow('gone');
+  });
+
+  const first = { ...differs, input: '2' };
+  test.each([
+    ['result', { ...first, actual: returned('3') }],
+    ['change to the input', { ...first, actual: returned('2', '[9]') }],
+  ])('is null when it no longer gives the saved %s', async (_, now) => {
+    const { sandbox } = fake({ '2': now });
+    const saved = compare(first);
+    expect(await sandbox.prove(puzzle, '2', saved)).toBeNull();
+    // Nor does the page find it later.
+    expect(sandbox.proofOf(puzzle, '2')).toBeUndefined();
+    expect(await sandbox.prove(puzzle, '2', compare(now))).not.toBeNull();
   });
 });
