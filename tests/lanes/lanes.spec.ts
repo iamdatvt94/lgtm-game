@@ -110,14 +110,22 @@ test('the lanes have the height of the design', async ({ page }) => {
   }
 });
 
-for (const width of [1280, 360]) {
-  test(`text at 200% fits ${width} px`, async ({ page }) => {
+for (const [width, font] of [
+  [1280, 'the font of this system'],
+  [360, 'the font of this system'],
+  // As wide as the code font of most Linux systems.
+  [1280, 'Courier New'],
+  [360, 'Courier New'],
+] as const) {
+  test(`text at 200% fits ${width} px in ${font}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.addInitScript(() =>
+    await page.addInitScript((code) => {
       addEventListener('DOMContentLoaded', () => {
-        document.documentElement.style.fontSize = '200%';
-      }),
-    );
+        const { style } = document.documentElement;
+        style.fontSize = '200%';
+        if (code === 'Courier New') style.setProperty('--mono', `'${code}', monospace`);
+      });
+    }, font);
     await page.goto('lanes.html');
     const lane = await page.locator('rect.old').first().boundingBox();
     // On a phone the whole drawing grows as far as its columns still fit.

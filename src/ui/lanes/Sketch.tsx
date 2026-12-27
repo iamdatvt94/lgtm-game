@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import type { Sketch as SketchData } from '../../drawings';
-import { columns, gutter } from './layout';
+import { columns, gutter, type Columns } from './layout';
 import { fit, keepSpaces, textWidth } from './text';
 import { useSize } from './useSize';
 
@@ -56,11 +56,35 @@ function draw(sketch: SketchData, width: number, compact: boolean): Drawn {
 
 const fitted = (text: string, room: number, em = CODE) => keepSpaces(fit(text, room / em));
 
-/** Shows every label, or every second, third or later one when they are too wide for the columns. */
-function labelStep(labels: string[], column: number): number {
-  const widest = Math.max(...labels.map(textWidth)) * CODE + 8;
-  return Math.max(1, Math.ceil(widest / column));
+/**
+ * Shows every label, or every second, third or later one when they are too wide for the columns. The
+ * last one may be wider than its column and the edge, so it stands a little to the left then.
+ */
+function underColumns(labels: string[], { width: column, x }: Columns, width: number, y: number) {
+  const widest = Math.max(...labels.map(textWidth)) * CODE;
+  const placed = (step: number) =>
+    labels.flatMap((label, index) => {
+      if (index % step) return [];
+      const text = fit(label, (column * step) / CODE);
+      return [{ index, text, at: Math.min(x(index), width - 2 - (textWidth(text) * CODE) / 2) }];
+    });
+  let step = Math.max(1, Math.ceil((widest + 8) / column));
+  let shown = placed(step);
+  // Moving to the left must not end on the label before it.
+  while (isTight(shown)) shown = placed(++step);
+  return shown.map(({ index, text, at }) => (
+    <text key={index} x={at} y={y}>
+      {keepSpaces(text)}
+    </text>
+  ));
 }
+
+const isTight = (shown: { text: string; at: number }[]) =>
+  shown.some(({ text, at }, index) => {
+    const before = shown[index - 1];
+    const room = ((textWidth(text) + textWidth(before?.text ?? '')) * CODE) / 2 + 4;
+    return before !== undefined && at - before.at < room;
+  });
 
 /** A note such as "percentOff 10", left of the columns. Its value goes below when it is too wide. */
 function Aside({ text, y, room }: { text: string; y: number; room: number }) {
@@ -86,7 +110,8 @@ function Aside({ text, y, room }: { text: string; y: number; room: number }) {
 
 function timeline({ at, unit, ruler, aside }: Kind<'timeline'>, width: number, compact: boolean) {
   const height = compact ? 66 : 104;
-  const { left, width: column, x: columnAt } = columns(at.length, width);
+  const across = columns(at.length, width);
+  const { left, x: columnAt } = across;
   const start = Math.min(...at);
   const span = Math.max(Math.max(...at) - start, ruler ?? 0) || 1;
   const from = columnAt(0);
@@ -99,8 +124,6 @@ function timeline({ at, unit, ruler, aside }: Kind<'timeline'>, width: number, c
   const x = (time: number) => from + ((time - start) / span) * (end - from);
   const axis = compact ? 22 : 34;
   const foot = height - 15;
-  const labels = at.map(String);
-  const step = labelStep(labels, column);
   return {
     height,
     picture: (
@@ -125,14 +148,10 @@ function timeline({ at, unit, ruler, aside }: Kind<'timeline'>, width: number, c
                 d={`M${top} ${axis}C${top} ${axis + bend} ${bottom} ${foot - 12 - bend} ${bottom} ${foot - 12}`}
               />
               <circle className="dot" cx={top} cy={axis} r={4} />
-              {index % step === 0 && (
-                <text x={bottom} y={foot + 3}>
-                  {fitted(labels[index]!, column * step)}
-                </text>
-              )}
             </g>
           );
         })}
+        {underColumns(at.map(String), across, width, foot + 3)}
         {aside && <Aside text={aside} y={foot + 3} room={left - EDGE - 2} />}
       </>
     ),
@@ -181,34 +200,28 @@ function Ruler(props: { length: number; text: string; right: number; y: number; 
 
 function bars({ values, aside }: Kind<'bars'>, width: number, compact: boolean): Drawn {
   const height = compact ? 66 : 104;
-  const { left, width: column, x } = columns(values.length, width);
+  const across = columns(values.length, width);
+  const { left, width: column, x } = across;
   const low = Math.min(0, ...values);
   const high = Math.max(0, ...values);
   const base = height - 22;
   const y = (value: number) => base - ((value - low) / (high - low || 1)) * (base - 6);
   const thick = Math.min(column * 0.6, 34);
-  const labels = values.map(String);
-  const step = labelStep(labels, column);
   return {
     height,
     picture: (
       <>
         {values.map((value, index) => (
-          <g key={index}>
-            <rect
-              className="fill"
-              x={x(index) - thick / 2}
-              y={Math.min(y(value), y(0))}
-              width={thick}
-              height={Math.max(Math.abs(y(value) - y(0)), 1.5)}
-            />
-            {index % step === 0 && (
-              <text x={x(index)} y={height - 5}>
-                {fitted(labels[index]!, column * step)}
-              </text>
-            )}
-          </g>
+          <rect
+            key={index}
+            className="fill"
+            x={x(index) - thick / 2}
+            y={Math.min(y(value), y(0))}
+            width={thick}
+            height={Math.max(Math.abs(y(value) - y(0)), 1.5)}
+          />
         ))}
+        {underColumns(values.map(String), across, width, height - 5)}
         <path className="line" d={`M${left} ${y(0)}H${width - EDGE}`} />
         {aside && <Aside text={aside} y={height - 5} room={left - EDGE - 2} />}
       </>
