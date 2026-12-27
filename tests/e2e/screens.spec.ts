@@ -62,6 +62,60 @@ for (const [width, height] of [
   });
 }
 
+for (const [width, height] of [
+  [1366, 650],
+  [1280, 600],
+  [1280, 720],
+  [1440, 900],
+] as const) {
+  test(`the bench is in view beside the code at ${width}x${height}, before and after misses`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const expectBench = async () => {
+      await expect(page.getByLabel('Try to break it')).toBeInViewport({ ratio: 1 });
+      for (const name of ['Run', 'Approve', 'Block, no proof'])
+        await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+      await expectTop(page);
+    };
+    for (const puzzle of [bug, longest, clean]) {
+      await openAt(page, puzzle);
+      await expect(page.locator('.drawn-input svg')).toBeVisible();
+      await expectBench();
+      const misses = (await missesFor(puzzle)).slice(0, 2);
+      for (const [index, miss] of misses.entries()) {
+        await page.getByLabel('Try to break it').fill(miss);
+        await expect(button(page, 'Run')).toBeEnabled();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.clues li')).toHaveCount(index + 1);
+        await expect(button(page, 'Run')).toBeEnabled();
+        await expectBench();
+      }
+      // The decision stays at the end of the bench, and nothing with the focus is under it.
+      for (const clue of await page.locator('.clues button').all()) {
+        await clue.focus();
+        const isCovered = await clue.evaluate((node) => {
+          const { x, y, height: high } = node.getBoundingClientRect();
+          return !node.contains(document.elementFromPoint(x + 8, y + high - 4));
+        });
+        expect(isCovered).toBe(false);
+      }
+    }
+  });
+}
+
+test('the input grows with the text size, up to its limit', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openAt(page, bug);
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+  const missing = () =>
+    page.getByLabel('Try to break it').evaluate((node) => {
+      const limit = parseFloat(getComputedStyle(node).maxHeight);
+      return Math.min(node.scrollHeight, limit) - node.getBoundingClientRect().height;
+    });
+  await expect.poll(missing).toBeLessThanOrEqual(1);
+});
+
 test('a short laptop shows Run and both decisions, and after a miss the whole bench fits', async ({
   page,
 }) => {

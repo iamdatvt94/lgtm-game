@@ -57,7 +57,11 @@ Honesty rules:
   the drawing back. The sheet needs bottom padding equal to the dock (`ResizeObserver` into `--dock`).
 - Phone keyboard: `interactive-widget=resizes-content` plus `visualViewport` for iOS. While it is open, show only
   drawing, input and Run.
-- Short laptops (up to 760 px high): world 52 px, compact drawing, 35 px lanes.
+- Beside the sheet, the bench fits under the world before the page scrolls. Approve and Block stay at its end, and
+  the middle scrolls when there is more in it, so the decision is always in view.
+- Laptops (up to 900 px high): as in the dock, the lanes replace the drawing after a run, and the clues stand in one
+  row that scrolls sideways. Run and its price share a line.
+- Short laptops (up to 760 px high): also world 52 px, compact drawing, 35 px lanes.
 - Landscape up to 480 px high (200% zoom, sideways phone): the bench is not docked, it follows the sheet.
 
 ## 3. Tokens

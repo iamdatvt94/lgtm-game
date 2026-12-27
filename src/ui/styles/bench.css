@@ -73,6 +73,7 @@
   flex: 1;
   min-width: 0;
   max-height: 7rem;
+  field-sizing: content;
   padding: 0.375rem var(--space-4);
   border-width: 0 0 2px;
   line-height: 1.5;

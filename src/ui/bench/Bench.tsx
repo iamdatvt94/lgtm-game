@@ -81,7 +81,8 @@ export function Bench({ puzzle, tried, desk }: Props) {
 
   useLayoutEffect(() => {
     const area = field.current;
-    if (!area) return;
+    // Where CSS can do this, it also follows a new text size.
+    if (!area || CSS.supports('field-sizing', 'content')) return;
     area.style.height = 'auto';
     area.style.height = `${area.scrollHeight + 2}px`;
   }, [input]);
