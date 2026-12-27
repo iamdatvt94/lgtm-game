@@ -227,6 +227,16 @@ test('the player names the company, as plain text, and can take the name back', 
   expect(await page.evaluate((key) => localStorage.getItem(key), NAME_KEY)).toBeNull();
 });
 
+test('the field takes no more of a name than the company can have', async ({ page }) => {
+  await page.goto('/');
+  const longest = 'a'.repeat(32);
+  await field(page).fill(longest);
+  await field(page).press('End');
+  await page.keyboard.type('bc');
+  await expect(field(page)).toHaveValue(longest);
+  await expect(barName(page)).toHaveText(longest);
+});
+
 test('a new name reaches another tab', async ({ page, context }) => {
   const other = await context.newPage();
   // This is about storage, and drawing two companies without a graphics card takes minutes.

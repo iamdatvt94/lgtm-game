@@ -32,7 +32,7 @@ export interface MuseumProps {
 export function Museum(props: MuseumProps) {
   const { entries, puzzles, pictures, leaveLabel, onLeave, onStart } = props;
   const heading = useRef<HTMLHeadingElement>(null);
-  // Not `useFocusOnMount`: one more file shared with the first screen makes the build put React in a
+  // Not `useFocusOnMount`: one more file shared with the first screen makes the build put Preact in a
   // file of its own, which makes the first screen larger.
   useLayoutEffect(() => heading.current?.focus(), []);
   const exhibits = useMemo(() => exhibitsOf(entries, puzzles), [entries, puzzles]);

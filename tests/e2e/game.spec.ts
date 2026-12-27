@@ -190,6 +190,18 @@ test('a reload keeps the shift', async ({ page }) => {
   await expectBalance(page, balance - 2_000);
 });
 
+test('a decision is saved before the browser does anything else', async ({ page }) => {
+  await startShift(page);
+  await expect(button(page, 'Approve')).toBeEnabled();
+  const saved = await button(page, 'Approve').evaluate(async (approve: HTMLElement) => {
+    const before = JSON.stringify(localStorage);
+    approve.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    return JSON.stringify(localStorage) !== before;
+  });
+  expect(saved).toBe(true);
+});
+
 for (const [name, file] of [
   ['WebAssembly', '**/*.wasm'],
   ['worker', '**/worker*.js'],

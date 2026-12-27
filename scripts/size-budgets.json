@@ -17,8 +17,8 @@
       "id": "first-screen",
       "name": "First screen: HTML, JS, CSS",
       "target": 30,
-      "limit": 81.8,
-      "note": "Measured 81.64 kB when the puzzles got a file of their own and the bar, the world slot and the new intro arrived. Before that the group held the puzzles too: 103.18 kB, against 105.20 kB for both groups now. The limit is tighter than measured plus 1 % on purpose: it has not been raised since.",
+      "limit": 30,
+      "note": "Measured 20.03 kB when Preact replaced React, and 81.79 kB just before that. The group is under its target, so the limit is the target.",
       "files": ["index.html", "favicon.svg"],
       "sources": ["index.html", "src/ui/"],
       "chunks": []
