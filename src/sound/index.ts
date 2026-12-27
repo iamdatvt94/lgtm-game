@@ -47,9 +47,10 @@ const LEAD = 0.025;
  * the same samples add up exactly: three `stamp` sounds at once reach 1.15, above full scale.
  *
  * In wall time: the audio clock moves in steps of one buffer of the sound card, so the same sound
- * asked for again inside one buffer can be dropped. With a buffer of 10 ms, sounds 10 ms apart or
- * more all play; with 20 ms, some of those less than 19 ms apart are dropped. A dropped sound would
- * have started at the same instant as the one before it. One `print` every 80 ms always plays.
+ * asked for again inside one buffer can be dropped. Measured in Chrome: with a buffer of 10 ms,
+ * sounds 15 ms apart all play; with 20 ms, some that are 15 ms apart are dropped, and none that are
+ * 19 ms apart. A dropped sound would have started at the same instant as the one before it. One
+ * `print` every 80 ms always plays.
  */
 const GAP = 0.003;
 
