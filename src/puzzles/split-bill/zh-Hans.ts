@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: '不用余数变量来分摊账单',
+  title: '不用余数变量，分摊账单',
   spec: `把一张账单分摊给同桌的人。返回一个数组，按座位顺序列出每个人付多少，单位为整数美分。
 
 - 每个人付 total 除以 people、向下取整后的金额。

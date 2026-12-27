@@ -22,8 +22,8 @@ p:lang(zh-Hans) {
   line-height: 1.25;
 }
 
-/* Breaks only after the comma, and never inside a word. */
-:is(.intro, .hero, .receipt, .report) h1:lang(zh-Hans) {
+/* Breaks after punctuation or a space, and inside a word only when there is no room. */
+:is(.intro, .request, .hero, .receipt, .report) h1:lang(zh-Hans) {
   word-break: keep-all;
 }
 

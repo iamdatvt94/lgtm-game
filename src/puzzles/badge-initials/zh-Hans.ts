@@ -1,7 +1,7 @@
 import type { PuzzleTexts } from '../types';
 
 export default {
-  title: '用一串字符串方法拼出胸牌缩写',
+  title: '串起字符串方法，拼出胸牌缩写',
   spec: `返回印在会议胸牌上的姓名缩写：取 name 中每个单词的第一个字母，转成大写，按单词的顺序排列，中间不加任何东西。
 
 - name 长 0 到 40 个字符，只含字母 a 到 z、A 到 Z 和空格。
