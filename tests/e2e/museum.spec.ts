@@ -2,7 +2,16 @@ import { expect, type Page } from '@playwright/test';
 import { LOG_KEY } from '../../src/game/logStorage';
 import { dailyQueue, shiftNumber } from '../../src/game/queue';
 import { puzzles } from '../../src/puzzles';
-import { button, finishShift, nextButton, onDesk, startShift, test, title } from './helpers';
+import {
+  button,
+  finishShift,
+  nextButton,
+  onDesk,
+  startShift,
+  status,
+  test,
+  title,
+} from './helpers';
 
 const bugs = puzzles.filter(({ verdict }) => verdict === 'bug');
 const tonight = dailyQueue(puzzles, shiftNumber(new Date()));
@@ -168,7 +177,7 @@ test('without its file the game says so and goes on', async ({ page, problems })
   await page.route(files, (route) => route.abort());
   await page.goto('/');
   await button(page, VISIT).click();
-  await expect(page.getByRole('status')).toContainText('The museum did not load.');
+  await expect(status(page)).toContainText('The museum did not load.');
   await expect(title(page)).toBeFocused();
   await button(page, 'Back to the start').click();
   await expect(button(page, VISIT)).toBeFocused();
@@ -193,7 +202,7 @@ test('a file that is late opens the museum when it comes', async ({ page }) => {
   await page.goto('/');
   await button(page, VISIT).click();
   await expect(title(page)).toBeFocused();
-  await expect(page.getByRole('status')).toContainText('The museum did not load.');
+  await expect(status(page)).toContainText('The museum did not load.');
   release();
   await expectMuseum(page);
 });
@@ -207,7 +216,7 @@ test('a museum that breaks takes only itself away', async ({ page }) => {
   );
   await page.goto('/');
   await button(page, VISIT).click();
-  await expect(page.getByRole('status')).toContainText('The museum did not load.');
+  await expect(status(page)).toContainText('The museum did not load.');
   await button(page, 'Back to the start').click();
   await button(page, 'Start the shift').click();
   await expect(title(page)).toHaveText(tonight[0]!.title);

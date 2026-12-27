@@ -1,6 +1,7 @@
 import type { LogEntry } from '../../game/log';
 import { formatMoney } from '../../game/money';
 import type { Texts } from '../languages/types';
+import { sentences } from '../sentences';
 import type { Puzzle } from '../../puzzles/types';
 
 /** One bug on the wall. Everything here may show before a press, except `puzzle` and `input`. */
@@ -23,7 +24,7 @@ export function storyOf(t: Texts['museum'], { how, shift, misses, delta }: Exhib
   // An old or damaged entry can hold any number. Then the exhibit does not talk about money.
   if (delta >= 0) return escaped;
   const cost = formatMoney(-delta);
-  return `${escaped} ${misses > 0 ? t.costWithMisses(cost) : t.cost(cost)}`;
+  return sentences(escaped, misses > 0 ? t.costWithMisses(cost) : t.cost(cost));
 }
 
 /**

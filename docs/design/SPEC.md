@@ -194,6 +194,8 @@ The company name, agents, code, money and the text to share are the same in ever
   during a shift, because the slips and the balance need the bar.
 - When the browser prefers a language that the game has, the intro offers it in that language, as a link beside the
   museum. It is gone after any choice, also when the choice is English.
+- In every language but English, the intro says under the buttons that the translation is new, with a link to suggest a
+  better text. It is quiet: small, in the pale colour of the desk. It is never on the bench, a result or the report.
 - Every screen has room for texts that are 40 % longer than English. The name of a lane gets narrower instead of longer.
 
 ## 8. Focus and announcements

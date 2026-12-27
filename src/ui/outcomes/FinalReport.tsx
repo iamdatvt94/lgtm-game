@@ -6,6 +6,7 @@ import { shareText } from '../../game/share';
 import { balance, totalChange, type Shift } from '../../game/shift';
 import { IN_ENGLISH, textsOf, useLanguage } from '../language';
 import type { Texts } from '../languages/types';
+import { sentences } from '../sentences';
 import { useFocusOnMount } from '../useFocusOnMount';
 import { describeVerdict } from '../verdicts';
 
@@ -108,7 +109,10 @@ export function FinalReport(props: Props) {
           </button>
         )}
         <p>
-          {poolIsLarger ? t.allRequests : t.sameRequests} {practising ? t.noChange : t.nextShift}
+          {sentences(
+            poolIsLarger ? t.allRequests : t.sameRequests,
+            practising ? t.noChange : t.nextShift,
+          )}
         </p>
       </aside>
     </main>
