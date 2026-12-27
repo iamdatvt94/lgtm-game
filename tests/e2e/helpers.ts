@@ -8,8 +8,10 @@ import {
 import * as fc from 'fast-check';
 import { loadQuickJS } from '../../src/engine/quickjs';
 import { judge } from '../../src/engine/sandbox';
+import { compare } from '../../src/game/comparison';
 import { formatMoney } from '../../src/game/money';
 import { dailyQueue, shiftNumber } from '../../src/game/queue';
+import type { Result } from '../../src/game/shift';
 import { puzzles } from '../../src/puzzles';
 import { fuzzCases } from '../../src/puzzles/test-support/cases';
 import type { Puzzle } from '../../src/puzzles/types';
@@ -69,6 +71,40 @@ export async function missesFor(puzzle: Puzzle): Promise<string[]> {
     if (found.size === 3) return [...found];
   }
   throw new Error(`Too few misses for ${puzzle.id}`);
+}
+
+/** What a proof with the breaking input of `puzzle` saves. */
+export async function proofOf(puzzle: Puzzle, misses = 0): Promise<Result> {
+  const result = judge(await loadQuickJS(), { ...puzzle, input: puzzle.breakingInput! });
+  if (result.kind !== 'different') throw new Error(`Nothing breaks ${puzzle.id}`);
+  return { decision: 'broken', misses, proof: compare(result) };
+}
+
+/**
+ * Opens the game as a reload does after the decision on `puzzle`, or with `puzzle` on the desk when
+ * there is no `result`. Quicker than playing up to it.
+ */
+export async function openAt(page: Page, puzzle: Puzzle, result?: Result) {
+  const other = puzzles.find((candidate) => candidate !== puzzle)!;
+  const save = {
+    version: 1,
+    status: result ? 'reviewed' : 'reviewing',
+    number: shiftNumber(new Date()),
+    queue: [puzzle.id, other.id],
+    results: result ? [result] : [],
+    tried: [],
+  };
+  // From an empty page, because the game would save its own shift over this one.
+  const body = '<!doctype html><link rel="icon" href="data:," />';
+  await page.route('**/empty', (route) => route.fulfill({ contentType: 'text/html', body }));
+  await page.goto('/empty');
+  await page.evaluate((text) => {
+    localStorage.clear();
+    localStorage.setItem('lgtm.daily', text);
+  }, JSON.stringify(save));
+  await page.goto('/');
+  if (result) await expect(nextButton(page)).toBeEnabled();
+  else await expect(title(page)).toHaveText(puzzle.title);
 }
 
 export const expectBalance = (page: Page, amount: number) =>
