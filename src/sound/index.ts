@@ -44,8 +44,13 @@ const LEAD = 0.025;
 /**
  * A sound asked for again less than this many seconds of the audio clock after its last start is
  * dropped. Two calls in the same block of 128 frames (2.9 ms at 44.1 kHz) get the same start, and
- * the same samples add up exactly: three `stamp` sounds at once reach 1.15, above full scale. The
- * lanes print at most once in 16 ms, so no sound of the game is lost.
+ * the same samples add up exactly: three `stamp` sounds at once reach 1.15, above full scale.
+ *
+ * In wall time: the audio clock moves in steps of one buffer of the sound card, so the same sound
+ * asked for again inside one buffer can be dropped. Measured in Chrome: with a buffer of 10 ms,
+ * sounds 15 ms apart all play; with 20 ms, some that are 15 ms apart are dropped, and none that are
+ * 19 ms apart. A dropped sound would have started at the same instant as the one before it. One
+ * `print` every 80 ms always plays.
  */
 const GAP = 0.003;
 
@@ -57,6 +62,8 @@ interface Rig {
   last: Partial<Record<SoundName, number>>;
   /** Calls of `resume` that have not settled yet. */
   asking: number;
+  /** Whether `resume` was called in the task that runs now. See `start`. */
+  hasAsked: boolean;
   /** Whether the context has run since sound was last turned on. */
   hasRun: boolean;
 }
@@ -74,7 +81,7 @@ function build(Context: new () => AudioContext): Rig {
       bits ^= bits << 5;
       samples[index] = (bits >>> 0) / 0x80000000 - 1;
     }
-    return { context, noise, last: {}, asking: 0, hasRun: false };
+    return { context, noise, last: {}, asking: 0, hasAsked: false, hasRun: false };
   } catch (error) {
     quietly(() => context.close());
     throw error;
@@ -157,7 +164,13 @@ export function createSound(host: AudioHost = globalThis): Sound {
     from.last[name] = now;
   }
 
-  /** Asks the context to run, and plays the waiting sound when it does. */
+  /**
+   * Asks the context to run, and plays the waiting sound when it does. `play` asks at most once in
+   * a task, however many sounds it gets. A task here is the code that runs without a pause, such
+   * as the handler of one click or of one timer: it ends when the promise jobs after it run. An
+   * earlier call that has no answer does not stop a new one, because a browser can leave a call
+   * made outside a press with no answer for ever, and only a call made in a press starts sound.
+   */
   function start(from: Rig) {
     const settle = (isRunning: boolean) => () => {
       from.asking--;
@@ -178,6 +191,10 @@ export function createSound(host: AudioHost = globalThis): Sound {
       }
     };
     from.asking++;
+    from.hasAsked = true;
+    Promise.resolve().then(() => {
+      from.hasAsked = false;
+    });
     try {
       from.context.resume().then(settle(true), settle(false));
     } catch {
@@ -235,10 +252,11 @@ export function createSound(host: AudioHost = globalThis): Sound {
     },
 
     play(name) {
-      // `Object.hasOwn` is missing in Safari before 15.4, and this line must not throw.
-      if (!rig || !isOn() || !Object.prototype.hasOwnProperty.call(RECIPES, name)) return;
-      const here = rig;
       try {
+        // A value that cannot be a name can throw here, so this is inside the `try` as well.
+        // `Object.hasOwn` is missing in Safari before 15.4.
+        if (!rig || !isOn() || !Object.prototype.hasOwnProperty.call(RECIPES, name)) return;
+        const here = rig;
         if (here.context.state === 'running') {
           here.hasRun = true;
           schedule(here, name);
@@ -249,10 +267,10 @@ export function createSound(host: AudioHost = globalThis): Sound {
         // browser has stopped a context that ran, the sound is dropped: it could be minutes old
         // when the context runs again.
         if (!here.hasRun) waiting = name;
-        if (here.asking === 0) start(here);
+        if (!here.hasAsked) start(here);
       } catch {
-        // Sound is an extra. The game goes on without it.
-        waiting = undefined;
+        // Sound is an extra. The game goes on without it. A waiting sound stays: `start` forgets
+        // it when the browser refuses.
       }
     },
   };
