@@ -8,6 +8,7 @@
     "`sources` are source files, or folders ending in `/`: the files built from them belong to the group. `*` stands for one name.",
     "When rules of two groups name the same source, the more exact rule wins: a longer folder beats a shorter one, a file beats a folder, and a name in `chunks` beats both.",
     "A group gets a built file by `sources` only when the file's own entry is one of them. Code that another file imports in the normal way is built into that file, and counts for its group.",
+    "With `each`, target and limit are for every file of the group by itself, and the table shows the largest.",
     "`chunks` are names of built chunks without the hash. `files` are files in dist that have no source, such as index.html.",
     "A built file that no rule names belongs to the group of the files that load it. A file that fits no group fails the check."
   ],
@@ -68,6 +69,17 @@
       "note": "Measured 4.93 kB when the proof, the outage, the receipt and the report got their own screens. Until then src/ui/outcomes, at 2.97 kB, counted for the group above. It has a limit of its own.",
       "files": [],
       "sources": ["src/ui/outcomes/"],
+      "chunks": []
+    },
+    {
+      "id": "languages",
+      "name": "Each language, when chosen",
+      "target": 25,
+      "limit": 25,
+      "each": true,
+      "note": "A player loads one of these files at most, and none in English, so the limit is for each file and not for their sum. A file has the interface, the sentences of the engine and every puzzle in one language. Each new puzzle adds about 0.6 kB to it.",
+      "files": [],
+      "sources": ["src/ui/languages/*/index.ts"],
       "chunks": []
     },
     {

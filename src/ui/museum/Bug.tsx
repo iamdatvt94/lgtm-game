@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { visible } from '../../drawings';
 import { compare } from '../../game/comparison';
-import { textsOf, useLanguage, useTexts } from '../language';
+import { textsOf, useLanguage } from '../language';
 import { inWords } from '../results';
 import { storyOf, type Exhibit } from './exhibits';
 import type { Proof } from './lab';
@@ -130,7 +130,7 @@ const Row = ({ name, code }: { name: string; code: string }) => (
   <div>
     <dt>{name}</dt>
     <dd>
-      <code {...inWords(useTexts(), visible(code))} />
+      <code {...inWords(useLanguage(), visible(code))} />
     </dd>
   </div>
 );

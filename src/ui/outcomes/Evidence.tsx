@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { Comparison } from '../../game/comparison';
-import { textsOf, useLanguage, useTexts } from '../language';
+import { textsOf, useLanguage } from '../language';
 import { inWords } from '../results';
 import type { Proof } from '../bench/sandbox';
 import type { OutcomeProps } from './Outcome';
@@ -65,7 +65,7 @@ const Row = ({ name, code }: { name: string; code: string | undefined }) => (
   <div>
     <dt>{name}</dt>
     <dd>
-      <code {...inWords(useTexts(), code ?? '')} />
+      <code {...inWords(useLanguage(), code ?? '')} />
     </dd>
   </div>
 );

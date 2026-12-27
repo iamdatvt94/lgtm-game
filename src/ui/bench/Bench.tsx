@@ -194,7 +194,7 @@ export function Bench({ puzzle, tried, desk }: Props) {
     more = refusalIn(language, puzzle, told.reason);
   } else if (told?.kind === 'failed') {
     note = t.broken;
-    more = { text: t.again, lang: undefined };
+    more = { text: t.again, lang: language.code };
   } else if (told?.kind === 'broken') {
     note = t.differ;
   } else if (told) {

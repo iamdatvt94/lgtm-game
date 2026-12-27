@@ -11,7 +11,7 @@ import type { LanguageFile } from '../../src/ui/languages/types';
 const FILLER = 'ẩñ Übergrößen ỗçê dữ liệu ấy';
 
 export function longer(text: string): string {
-  const [, before, words, after] = /^(\s*)([^]*?)(\s*)$/.exec(text)!;
+  const [, before, words, after] = /^(\s*(?:- )?)([^]*?)(\s*)$/.exec(text)!;
   if (words === '') return text;
   const more = FILLER.repeat(20).slice(0, Math.max(2, Math.round(words!.length * 0.4) - 1));
   return `${before}⟦${words} ${more.trim()}⟧${after}`;

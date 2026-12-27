@@ -21,7 +21,7 @@ export function RequestSheet({ puzzle, isStamped }: { puzzle: Puzzle; isStamped:
         {title}
       </h1>
       <section className="must">
-        {lang && <p>{t.onlyEnglish}</p>}
+        {lang !== language.code && <p>{t.onlyEnglish}</p>}
         <h2>{t.must}</h2>
         <p lang={lang}>{lead}</p>
       </section>

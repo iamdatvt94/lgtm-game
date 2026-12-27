@@ -190,8 +190,9 @@ a.sr:focus {
   clip-path: inset(50%);
 }
 
+/* Still there, because a screen reader only follows a status that it knows. */
 .language p:empty {
-  display: none;
+  position: absolute;
 }
 
 .language label {

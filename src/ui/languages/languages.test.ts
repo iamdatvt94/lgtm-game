@@ -19,13 +19,15 @@ const drawings = import.meta.glob<Drawing>('../../puzzles/*/drawing.ts', {
 const quickjs = await loadQuickJS();
 
 /** What `accepts` answers to the inputs that the tests of the puzzles refuse. */
-const reasonsOf = (puzzle: Puzzle) =>
-  (outsideSpec[puzzle.id] ?? []).flatMap((input) => {
+const reasonsOf = (puzzle: Puzzle): string[] => {
+  const reasons = new Set<string>();
+  for (const input of outsideSpec[puzzle.id] ?? []) {
     const result = judge(quickjs, { ...puzzle, input });
-    const isOurs =
-      result.kind === 'invalid' && !Object.values<string>(REFUSALS).includes(result.reason);
-    return isOurs ? [result.reason] : [];
-  });
+    if (result.kind === 'invalid') reasons.add(result.reason);
+  }
+  for (const sentence of Object.values(REFUSALS)) reasons.delete(sentence);
+  return [...reasons];
+};
 
 test('every language is complete', { timeout: 60_000 }, async () => {
   for (const [path, about] of Object.entries(abouts)) {
@@ -91,14 +93,14 @@ describe('the checks of a language', () => {
   const puzzle = {
     title: 'Round fees in feeOf',
     agent: 'Half Cent Hal',
-    spec: 'Returns two fees.\nA fee is from 1 to 500.',
+    spec: 'Returns two fees.\n- A fee is from 1 to 500.',
     message: 'It is "exact" now.',
     explanation: 'Half Cent Hal rounds 12 down.',
     accepts: `if (a < 1) return "fee must be from 1 to 500."; return "day must be 1 to " + days + ".";`,
   } as Puzzle;
   const good: PuzzleTexts = {
     title: 'Gebühren in feeOf runden',
-    spec: 'Gibt 2 Gebühren zurück.\nEine Gebühr ist von 1 bis 500.',
+    spec: 'Gibt 2 Gebühren zurück.\n- Eine Gebühr ist von 1 bis 500.',
     message: 'Es ist jetzt "exact".',
     explanation: 'Half Cent Hal rundet 12 ab.',
     refusals: {
@@ -119,7 +121,8 @@ describe('the checks of a language', () => {
     [{ explanation: 'Hal rundet 12 ab.' }, 'explanation has no Half Cent Hal.'],
     [{ explanation: 'Half Cent Hal rundet 12 auf 13.' }, 'explanation has 13, and'],
     [{ spec: 'Eine Gebühr ist von 1 bis 500.' }, 'spec has 1 lines instead of 2.'],
-    [{ spec: 'Zwei.\nEine Gebühr ist von 1 bis 50.' }, 'spec, line 2 has no 500.'],
+    [{ spec: 'Zwei.\n- Eine Gebühr ist von 1 bis 50.' }, 'spec, line 2 has no 500.'],
+    [{ spec: 'Zwei.\nVon 1 bis 500.' }, 'spec needs "- " before each rule'],
     [{ refusals: {} }, 'refusals has no "fee must be from # to #."'],
     [{ refusals: { ...good.refusals, 'Go away.': 'Weg.' } }, 'refusals has "Go away."'],
     [

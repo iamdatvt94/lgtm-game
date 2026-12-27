@@ -60,6 +60,8 @@ export function problemsOfPuzzle(
   const [lines, theirs] = [puzzle.spec.split('\n'), told.spec.split('\n')];
   if (lines.length !== theirs.length)
     problems.push(`spec has ${theirs.length} lines instead of ${lines.length}.`);
+  if (theirs.some((line, index) => line.startsWith('- ') !== lines[index]?.startsWith('- ')))
+    problems.push('spec needs "- " before each rule, and only there.');
   lines.forEach((line, index) => compare(`spec, line ${index + 1}`, line, theirs[index]));
 
   table('refusals', told.refusals);

@@ -36,21 +36,18 @@ export const IN_ENGLISH = { lang: 'en' };
 type Told = Partial<PuzzleTexts> & Pick<Puzzle, 'title' | 'spec' | 'message' | 'explanation'>;
 
 /** What a puzzle says in `language`, or in English, and then `lang` is what to put on the page. */
-export function textsOf(
-  { code, puzzles }: Language,
-  puzzle: Puzzle,
-): Told & { lang: 'en' | undefined } {
+export function textsOf({ code, puzzles }: Language, puzzle: Puzzle): Told & { lang: string } {
   const translation = puzzles[`../../../puzzles/${puzzle.id}/${code}.ts`];
-  if (translation) return { ...translation, lang: undefined };
+  if (translation) return { ...translation, lang: code };
   const { title, spec, message, explanation, incident = '' } = puzzle;
-  return { title, spec, message, explanation, incident, lang: code === 'en' ? undefined : 'en' };
+  return { title, spec, message, explanation, incident, ...IN_ENGLISH };
 }
 
 /** Why an input was refused. What the browser or a new puzzle says is not in the lists. */
 export function refusalIn(language: Language, puzzle: Puzzle, reason: string) {
   const text =
     lookUp(textsOf(language, puzzle).refusals ?? {}, reason) ?? lookUp(language.refusals, reason);
-  return text === undefined ? { text: reason, ...IN_ENGLISH } : { text, lang: undefined };
+  return text === undefined ? { text: reason, ...IN_ENGLISH } : { text, lang: language.code };
 }
 
 /** The language and the writing, such as `zh-Hans`: a reader of one Chinese may not read the other. */

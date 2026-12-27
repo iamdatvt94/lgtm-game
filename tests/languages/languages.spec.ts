@@ -109,7 +109,7 @@ for (const width of [360, 1280]) {
 
     // The finding is the same one, in the other language.
     await page.locator('#probe').fill(buggy.breakingInput!);
-    await page.locator('#probe').press('Enter');
+    await button(page, longer(en.bench.run)).click();
     await expect(page.getByText(longer(en.verdict.broken.heading))).toBeVisible();
     await speak(page, 'en');
     await expect(page.getByText(en.verdict.broken.heading)).toBeVisible();
@@ -130,13 +130,13 @@ test('a refused input is explained, and an unknown sentence stays English', asyn
 
   await speak(page, 'qaa');
   await expect(page.getByText(longer(en.request.onlyEnglish))).toHaveCount(0);
-  await expect(title(page)).not.toHaveAttribute('lang');
+  await expect(title(page)).toHaveAttribute('lang', 'qaa');
   await expectTranslated(page);
 });
 
 async function probeIn(page: Page, input: string) {
   await page.locator('#probe').fill(input);
-  await page.locator('#probe').press('Enter');
+  await page.getByRole('button', { name: /^(Run|⟦Run [^⟧]*⟧)$/ }).click();
 }
 
 anyErrors('a language that does not load leaves the game in English', async ({ page }) => {
@@ -151,7 +151,7 @@ anyErrors('a language that does not load leaves the game in English', async ({ p
 
   // Another one still loads.
   await speak(page, 'qab');
-  await expect(status(page)).toHaveText('');
+  await expect(status(page).filter({ hasText: /./ })).toHaveCount(0);
 });
 
 anyErrors('a saved language that never comes does not hold the game back', async ({ page }) => {
@@ -214,7 +214,9 @@ for (const size of [phone, { width: 1280, height: 800 }]) {
       await check(page);
       for (const [index, miss] of (await missesFor(puzzle)).entries()) {
         await probeIn(page, miss);
-        await expect(page.locator('.clues button')).toHaveCount(index + 1);
+        // Without tries left, the field and the clues go.
+        if (index < 2) await expect(page.locator('.clues button')).toHaveCount(index + 1);
+        else await expect(page.getByText(longer(en.bench.spent)).first()).toBeVisible();
         await check(page);
       }
     });
@@ -250,11 +252,33 @@ for (const size of [phone, { width: 1280, height: 800 }]) {
       await expect(page.locator('pre')).toBeVisible();
       await check(page);
       await page.locator('#visit').click();
-      const show = button(page, longer(en.museum.show)).first();
+      const show = page.getByRole('button', { name: longer(en.museum.show) }).first();
       await show.click();
       await expect(page.getByText(longer(en.museum.yourInput)).first()).toBeVisible();
       await check(page);
     });
+  });
+}
+
+for (const [width, height] of [
+  [1280, 600],
+  [1366, 650],
+] as const) {
+  test(`a low window of ${width}x${height} shows Run and both decisions`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openAt(page, buggy);
+    await speak(page, 'qaa');
+    const expectControls = async () => {
+      for (const name of [en.bench.run, en.bench.approve, en.bench.block])
+        await expect(button(page, longer(name))).toBeInViewport({ ratio: 1 });
+      await expectFits(page);
+    };
+    await expect(page.locator('.drawn-input svg')).toBeVisible();
+    await expectControls();
+    await probeIn(page, (await missesFor(buggy))[0]!);
+    await expect(page.locator('.clues li')).toBeVisible();
+    await page.mouse.wheel(0, 400);
+    await expectControls();
   });
 }
 

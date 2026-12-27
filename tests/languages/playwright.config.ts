@@ -10,6 +10,7 @@ export default defineConfig({
   outputDir: '../../test-results/languages',
   forbidOnly: !!process.env.CI,
   workers: 2,
+  fullyParallel: true,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     ...devices['Desktop Chrome'],

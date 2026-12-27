@@ -1,15 +1,15 @@
 import { clip } from '../../game/comparison';
-import { useTexts } from '../language';
+import { useLanguage } from '../language';
 import { inWords } from '../results';
 import type { Match } from './sandbox';
 
 /** What both versions did, as text. It shows when the lanes cannot show all of it. */
 export function Full({ match }: { match: Match }) {
-  const texts = useTexts();
-  const t = texts.bench;
+  const language = useLanguage();
+  const t = language.texts.bench;
   const { expected } = match.result;
   const { mutation } = match.comparison;
-  const code = (text: string) => <code {...inWords(texts, clip(text))} />;
+  const code = (text: string) => <code {...inWords(language, clip(text))} />;
   return (
     <p className="full">
       {expected.type === 'timeout'
