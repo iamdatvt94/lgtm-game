@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Kiểm tra mọi quyền bằng một phép so sánh',
-  spec: `Cho biết một người dùng có được chạy một thao tác không. Trả về true hoặc false.
+  spec: `Cho biết một người dùng có được thực hiện một thao tác không. Trả về true hoặc false.
 
 - Có tám quyền. Giá trị của chúng là 1, 2, 4, 8, 16, 32, 64 và 128.
 - Một tập quyền được lưu bằng tổng các giá trị của nó, mỗi giá trị tính nhiều nhất một lần. Vì vậy 0 là tập rỗng, 5 là quyền 1 và quyền 4, còn 255 là cả tám quyền.

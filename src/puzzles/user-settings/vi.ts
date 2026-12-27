@@ -6,7 +6,7 @@ export default {
 
 - Có ba cài đặt: dark, alerts.email và alerts.sms. Mỗi cài đặt là true hoặc false. alerts là một nhóm chứa hai cài đặt trong số đó.
 - defaults chứa cả ba, như thế này: { dark: false, alerts: { email: true, sms: false } }.
-- user có cùng bố cục nhưng chỉ chứa những gì người dùng đã chọn. Cài đặt nào cũng có thể vắng mặt, và cả nhóm alerts cũng vậy. {} và { alerts: {} } đều hợp lệ.
+- user có cùng bố cục nhưng chỉ chứa những gì người dùng đã chọn. Cài đặt nào cũng có thể thiếu, và cả nhóm alerts cũng vậy. {} và { alerts: {} } đều hợp lệ.
 - Cài đặt nào có trong user thì thay giá trị mặc định của riêng cài đặt đó. Mọi cài đặt khác giữ giá trị mặc định.
 - Kết quả là một object mới chứa cả ba cài đặt, với cùng bố cục và thứ tự key như defaults. Không tham số nào bị thay đổi.
 - Không được có key nào khác, và các key phải theo đúng thứ tự như trên: dark trước alerts, và email trước sms.`,

@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Xuất kho cho đơn hàng chỉ trong một lượt',
-  spec: `Trừ một đơn hàng khỏi tồn kho, được cả đơn hoặc không gì cả. Trả về tồn kho sau đơn hàng đó.
+  spec: `Trừ một đơn hàng khỏi tồn kho: hoặc xuất đủ cả đơn, hoặc không xuất gì. Trả về tồn kho sau đơn hàng đó.
 
 - stock ánh xạ mỗi tên sản phẩm tới số lượng còn trên kệ: 0 đến 6 sản phẩm, mỗi sản phẩm một số nguyên từ 0 đến 100. Tên gồm 1 đến 8 chữ cái thường, a đến z.
 - lines chứa 0 đến 6 dòng đơn hàng. Mỗi dòng là một cặp [product, quantity], và mỗi quantity là số nguyên từ 1 đến 100.

@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Tìm khung hẹn tiếp theo mà không cần chia',
-  spec: `Trả về lúc bắt đầu của khung hẹn đầu tiên bắt đầu đúng hoặc sau một thời điểm cho trước. Thời gian là số phút tính từ nửa đêm.
+  spec: `Trả về giờ bắt đầu của khung hẹn đầu tiên tính từ một thời điểm cho trước, kể cả khung bắt đầu đúng vào thời điểm đó. Thời gian là số phút tính từ nửa đêm.
 
 - slot là độ dài của một khung, tính bằng phút. Các khung bắt đầu ở 0 và ở mọi bội số của slot: 0, slot, 2 * slot, v.v.
 - Nếu minute là lúc bắt đầu của một khung, kết quả là chính minute.

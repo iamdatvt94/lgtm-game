@@ -4,7 +4,7 @@ export default {
   title: 'Bỏ các trường hợp đặc biệt khỏi isQuiet',
   spec: `Cho biết thông báo có bị tắt tiếng vào một giờ cho trước không. Giờ là số nguyên từ 0 đến 23.
 
-- Giờ yên lặng bắt đầu ở start và kéo dài đến end. Giờ start có yên lặng, giờ end thì không.
+- Giờ yên lặng bắt đầu ở start và kéo dài đến end. Giờ start là giờ yên lặng, giờ end thì không.
 - Nếu end sớm hơn start, giờ yên lặng kéo qua nửa đêm và kết thúc vào hôm sau.
 - Nếu start và end bằng nhau thì không có giờ yên lặng nào.`,
   message:

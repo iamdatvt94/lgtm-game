@@ -5,7 +5,7 @@ export default {
   spec: `Quyết định request nào của một client được cho qua. Trả về một danh sách gồm true (cho qua) hoặc false (từ chối) cho từng request, theo thứ tự.
 
 - times chứa giây mà mỗi request đến: 0 đến 30 số nguyên từ 0 đến 3600, theo thứ tự tăng dần. Các giá trị bằng nhau vẫn hợp lệ và được xử lý theo thứ tự trong danh sách.
-- Request ở giây t bị từ chối nếu trước nó đã có limit request trở lên được cho qua ở giây lớn hơn t - 60. Nếu không thì nó được cho qua.
+- Request ở giây t bị từ chối nếu trước nó đã có từ limit request trở lên được cho qua ở giây lớn hơn t - 60. Nếu không thì nó được cho qua.
 - Request bị từ chối không tính vào giới hạn.
 - limit là số nguyên từ 1 đến 10.`,
   message:

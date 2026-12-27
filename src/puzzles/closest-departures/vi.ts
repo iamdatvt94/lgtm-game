@@ -2,7 +2,7 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Tìm hai chuyến sát nhau nhất mà không so từng cặp',
-  spec: `Trả về khoảng cách nhỏ nhất, tính bằng phút, giữa hai chuyến bất kỳ khởi hành từ một bến xe buýt.
+  spec: `Trả về khoảng cách nhỏ nhất, tính bằng phút, giữa hai chuyến bất kỳ khởi hành từ một trạm xe buýt.
 
 - departures chứa 2 đến 20 số nguyên từ 0 đến 1439: phút trong ngày mà mỗi xe khởi hành. Các số nằm theo thứ tự bất kỳ.
 - Khoảng cách giữa hai chuyến là phút muộn hơn trừ đi phút sớm hơn, nên không bao giờ âm. Hai xe khởi hành cùng một phút có khoảng cách bằng 0.
@@ -12,7 +12,7 @@ export default {
   explanation:
     'Không có hàm so sánh thì sort() xếp số như xếp chữ, nên 10 đứng trước 9 và danh sách không theo thứ tự số. Các cặp cạnh nhau vì thế bị trừ ngược, và khoảng cách nhỏ nhất ra số âm. Đáng lẽ phải là sort((a, b) => a - b).',
   incident:
-    'Lịch xe buýt ghi hai chuyến cách nhau -1 phút, hành khách được khuyên lên xe trước khi đến bến',
+    'Lịch xe buýt ghi hai chuyến cách nhau -1 phút, hành khách được khuyên lên xe trước khi ra trạm',
   refusals: {
     'Pass exactly one argument: departures.': 'Truyền đúng một tham số: departures.',
     'departures must be a list of numbers.': 'departures phải là danh sách số.',

@@ -2,16 +2,16 @@ import type { PuzzleTexts } from '../types';
 
 export default {
   title: 'Đơn giản hóa isPaidInFull',
-  spec: `Cho biết một hóa đơn đã được trả đủ chưa. Trả về true khi tổng các khoản trả bằng amountDue hoặc nhiều hơn, ngược lại trả về false.
+  spec: `Cho biết một hóa đơn đã được trả đủ chưa. Trả về true khi tổng các khoản trả lớn hơn hoặc bằng amountDue, ngược lại trả về false.
 
 - Mọi khoản tiền đều là một số nguyên cent, viết theo đô la với tối đa hai chữ số thập phân, ví dụ 12.5 hoặc 30.25.
 - payments chứa 0 đến 10 khoản, mỗi khoản từ 1 đến 500 đô la.
 - amountDue từ 1 đến 5000 đô la.
 - Không có khoản trả nào thì hóa đơn chưa được trả đủ.`,
   message:
-    'Thay vòng lặp bằng reduce. Hai vế của phép so sánh đều nhân với 100, nên tôi gạch đi, như rút gọn phân số.',
+    'Thay vòng lặp bằng reduce. Hai vế của phép so sánh đều nhân với 100, nên tôi gạch bỏ cả hai, như rút gọn phân số.',
   explanation:
-    'Phần lớn số tiền có phần thập phân không biểu diễn chính xác được ở dạng nhị phân, nên cộng thẳng sẽ để lại một sai số tí xíu. 1.2 + 2.4 ra 3.5999999999999996, nhỏ hơn 3.6, nên hóa đơn đã trả đủ đến từng cent vẫn bị coi là chưa trả. Code cũ làm tròn từng khoản về cent nguyên trước, mà số nguyên thì cộng luôn đúng.',
+    'Phần lớn số tiền có phần thập phân không biểu diễn chính xác được ở dạng nhị phân, nên cộng thẳng sẽ để lại một sai số tí xíu. 1.2 + 2.4 ra 3.5999999999999996, nhỏ hơn 3.6, nên hóa đơn đã trả đủ đến từng cent vẫn bị coi là chưa trả. Code cũ làm tròn từng khoản về cent nguyên trước, mà cộng số nguyên thì luôn chính xác.',
   incident: 'Khách trả đủ tiền vẫn bị đòi nợ vì thiếu $0.0000000000000004',
   refusals: {
     'Pass exactly two arguments: payments, amountDue.':

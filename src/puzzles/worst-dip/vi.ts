@@ -8,9 +8,9 @@ export default {
 - Nếu số dư không bao giờ giảm, hoặc có ít hơn hai ngày, kết quả là 0.
 - Danh sách chứa 0 đến 50 ngày.`,
   message:
-    'Hai vòng lặp lồng nhau còn một. Nó đọc lịch sử giật lùi, mà team tài chính cũng đọc y như thế.',
+    'Hai vòng lặp lồng nhau còn một. Nó đọc lịch sử từ cuối ngược về đầu, mà team tài chính cũng đọc y như thế.',
   explanation:
-    'Khi đi giật lùi, lowest là số dư nhỏ nhất từ ngày đang xét trở về sau, tức là ngày ghép cặp tốt nhất cho ngày đó. Tính cả chính ngày đó cũng chỉ thêm một hiệu bằng 0, không bao giờ vượt được giá trị ban đầu của worst.',
+    'Khi đi từ cuối về đầu, lowest là số dư nhỏ nhất từ ngày đang xét trở về sau, tức là ngày ghép cặp tốt nhất cho ngày đó. Tính cả chính ngày đó cũng chỉ thêm một hiệu bằng 0, không bao giờ vượt được giá trị ban đầu của worst.',
   refusals: {
     'Pass exactly one argument: balances.': 'Truyền đúng một tham số: balances.',
     'balances must be a list of numbers.': 'balances phải là danh sách số.',

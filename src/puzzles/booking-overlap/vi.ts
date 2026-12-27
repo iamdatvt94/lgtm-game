@@ -9,7 +9,7 @@ export default {
 - Hai lượt đặt chồng nhau khi có ít nhất một ngày bị cả hai chiếm.
 - Hai lượt đặt chỉ chạm nhau thì không chồng nhau: khách này được phép đến đúng ngày khách kia đi.`,
   message:
-    'Hai lượt đặt đụng nhau khi lượt nào cũng đến trước lúc lượt kia đi. Quy tắc chỉ có thế, nên bản liệt kê các trường hợp có thể nghỉ.',
+    'Hai lượt đặt đụng nhau khi lượt nào cũng đến trước lúc lượt kia đi. Quy tắc chỉ có thế, nên khỏi cần liệt kê từng trường hợp nữa.',
   explanation:
     'Hai lượt đặt có chung ít nhất một ngày khi và chỉ khi lượt nào cũng đến trước lúc lượt kia đi. Lượt đặt nằm gọn trong lượt khác thỏa cả hai phép so sánh. Hai lượt chỉ chạm nhau thì có một phép không thỏa, vì < không tính trường hợp bằng nhau. Lượt nào cũng đến trước khi đi, nên không còn trường hợp nào khác.',
   refusals: {

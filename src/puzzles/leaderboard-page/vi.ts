@@ -9,7 +9,7 @@ export default {
 - Trang cuối có thể ngắn hơn pageSize. Trang nằm sau trang cuối là danh sách rỗng.
 - Kết quả là một danh sách mới. Hàm không được làm thay đổi scores.`,
   message:
-    'Vòng lặp chép từng dòng một giờ chỉ còn là một slice. slice không phiền lòng khi trang chạy quá cuối danh sách, nên Math.min cũng đi theo. Chín dòng còn hai, và tôi đang xử nốt dòng thứ hai.',
+    'Vòng lặp chép từng dòng nay chỉ còn là một slice. slice chẳng bận tâm nếu trang vượt quá cuối danh sách, nên Math.min cũng đi theo. Chín dòng còn hai, và tôi đang xử nốt dòng thứ hai.',
   explanation:
     'Trang trả về lúc nào cũng đúng, nhưng sort() sắp xếp tại chỗ: nó đổi thứ tự ngay trên danh sách scores mà bên gọi truyền vào, trong khi spec nói scores không được thay đổi. Code cũ sắp xếp trên bản sao. slice chỉ chép ra trang đó, khi bản gốc đã bị đổi thứ tự rồi.',
   incident:

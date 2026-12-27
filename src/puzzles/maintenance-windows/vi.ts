@@ -8,7 +8,7 @@ export default {
 - Các khung chồng lên nhau, hoặc chạm nhau vì khung này kết thúc đúng vào phút khung kia bắt đầu, nhập thành một khung.
 - Kết quả xếp theo start. Đầu vào chứa 0 đến 20 khung theo thứ tự bất kỳ, có thể có khung trùng lặp, và không được bị thay đổi.`,
   message:
-    'Đi hết một ngày và đếm xem có bao nhiêu khung đang mở. Khi số đếm về 0, một khung gộp đã xong. Trang trạng thái sắp tới cũng cần con số đó, nên làm thế này đỡ phải viết lại lần thứ hai.',
+    'Đi hết một ngày và đếm xem có bao nhiêu khung đang mở. Khi số đếm về 0, một khung gộp đã xong. Sắp tới trang trạng thái cũng cần con số đó, nên làm thế này đỡ phải viết lại lần thứ hai.',
   explanation:
     'Lúc dễ sai nhất là khi một khung kết thúc đúng lúc khung khác bắt đầu. Trong cùng một phút, phép sort xếp điểm bắt đầu (+1) trước điểm kết thúc (-1), nên số đếm không về 0 ở đó và các khung vẫn liền nhau. Khung lồng nhau hay trùng lặp chỉ đẩy số đếm lên cao hơn.',
   refusals: {

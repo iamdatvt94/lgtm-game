@@ -7,7 +7,7 @@ export default {
 - year là số nguyên từ 2000 đến 2199. month là số nguyên từ 1 đến 12.
 - day là số nguyên từ 1 đến số ngày của tháng đó.
 - Tháng 4, 6, 9 và 11 có 30 ngày. Tháng 2 có 29 ngày trong năm nhuận và 28 ngày trong mọi năm khác. Các tháng còn lại có 31 ngày.
-- Năm chia hết cho 4 là năm nhuận. Nhưng năm chia hết cho 100 chỉ là năm nhuận nếu cũng chia hết cho 400.`,
+- Năm chia hết cho 4 là năm nhuận. Nhưng năm chia hết cho 100 thì phải chia hết cho cả 400 mới là năm nhuận.`,
   message:
     'Dây chuyền đóng gói gọi hàm này cho từng thùng hàng, và lần nào nó cũng lật lịch từng tháng một. Lịch đâu có hay thay đổi đến thế, nên tôi chép ra một lần cho xong.',
   explanation:

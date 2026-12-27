@@ -12,7 +12,7 @@ export default {
   message:
     'Cứ mỗi lần team product nghĩ ra một vai trò, cái switch lại mọc thêm một case. Giờ mọi quy tắc nằm trong một bảng đọc y như spec, và vai trò tiếp theo chỉ là thêm một dòng.',
   explanation:
-    'Một object thông thường không phải là bảng trống: nó thừa kế những thuộc tính như constructor từ Object.prototype. Tra một tên như thế sẽ ra giá trị thừa kế, mà giá trị đó là truthy, nên phép kiểm tra trả về true cho một hành động chưa từng cấp cho vai trò nào. switch cũ chỉ khớp với những tên viết sẵn trong nó.',
+    'Một object thông thường không phải là bảng trống: nó kế thừa những thuộc tính như constructor từ Object.prototype. Tra một tên như thế sẽ ra giá trị kế thừa, mà giá trị đó là truthy, nên phép kiểm tra trả về true cho một hành động chưa từng cấp cho vai trò nào. switch cũ chỉ khớp với những tên viết sẵn trong nó.',
   incident:
     'Đợt audit phát hiện thành viên nào cũng được phép "constructor"; không ai giải thích được đó là làm gì',
   refusals: {

@@ -11,8 +11,7 @@ export default {
     'Code cũ đem mỗi lượt quét so với mọi lượt quét khác, và tôi coi đó là xúc phạm cá nhân. Dùng Set thì một lượt là xong.',
   explanation:
     'Nhân dãy với 100 chỉ chừa chỗ cho các kệ đến 100, trong khi kệ lên đến 120. Dãy 1 kệ 101 và dãy 2 kệ 1 đều thành 201 nên chỉ được đếm một lần.',
-  incident:
-    'Kho hàng thất lạc 800 kệ, một mực giải thích rằng chúng "logically adjacent", tức là kề nhau về mặt logic',
+  incident: 'Kho hàng thất lạc 800 kệ, một mực bảo rằng chúng "kề nhau về mặt logic"',
   refusals: {
     'Pass exactly one argument: scans.': 'Truyền đúng một tham số: scans.',
     'scans must be a list of [aisle, shelf] pairs.':

@@ -11,7 +11,8 @@ export default {
     'Bản cũ điền cả một bảng cho mọi đơn hàng nhỏ hơn, kể cả những đơn chẳng ai đặt. Bản này xếp hộp to nhất trước, và lùi lại khi số món không vừa.',
   explanation:
     'Nó trả về cách xếp vừa đầu tiên, không phải cách ít hộp nhất. Với 6 món, nó mở đầu bằng hộp 4 rồi kết thúc bằng hai hộp 1, tổng cộng 3 hộp. Trong khi hai hộp 3 là đủ.',
-  incident: 'Đơn hàng vừa 2 hộp được giao trong 30 hộp, 29 hộp trong số đó đựng đúng một chiếc tất',
+  incident:
+    'Đơn hàng vừa 2 hộp được giao trong 30 hộp, trong đó 29 hộp, mỗi hộp vỏn vẹn một chiếc tất',
   refusals: {
     'Pass exactly two arguments: items, sizes.': 'Truyền đúng hai tham số: items, sizes.',
     'items must be a whole number from 1 to 60.': 'items phải là số nguyên từ 1 đến 60.',
