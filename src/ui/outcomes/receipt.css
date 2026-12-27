@@ -4,7 +4,7 @@
   gap: var(--space-16);
   max-width: 32.5rem;
   margin: 0 auto;
-  padding: var(--space-32) var(--space-32) var(--space-48);
+  padding: var(--space-32) var(--space-32) var(--space-24);
   background: var(--paper);
   /* Torn off the roll */
   mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
@@ -18,6 +18,15 @@
 .bad-news .change b,
 .bad-word {
   color: var(--red);
+}
+
+/* The stamp stands beside the money, and under it when both are wide. */
+.receipt > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
 }
 
 .receipt h1 {

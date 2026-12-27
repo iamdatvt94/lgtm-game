@@ -22,13 +22,16 @@
 
 .hero > header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-16);
+  gap: var(--space-12) var(--space-16);
   margin-bottom: var(--space-16);
 }
 
 .hero h1 {
+  /* The stamp goes under it only when there is no room at all. */
+  flex: 1 1 10rem;
   font-size: var(--text-28);
 }
 
@@ -83,7 +86,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: end;
   gap: var(--space-12) var(--space-24);
   margin-left: auto;
 }
@@ -105,6 +107,13 @@
   }
 }
 
+@media (max-width: 1099.98px) {
+  .facts > :is(dl, div) {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+
 @media (max-width: 699.98px) {
   /* Edge to edge, so that the lanes get the whole width. */
   .hero {
@@ -122,16 +131,7 @@
     font-size: min(var(--text-20), 7vw);
   }
 
-  .facts dl {
-    flex-basis: 100%;
-  }
-
-  .facts > div {
-    flex: 1;
-    justify-content: space-between;
-  }
-
   .facts .change {
-    flex: 1 1 100%;
+    flex: 1 0 100%;
   }
 }

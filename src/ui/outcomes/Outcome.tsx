@@ -121,11 +121,13 @@ function Receipt(props: OutcomeProps) {
   const { stamp, heading: title, bad } = describeVerdict(puzzle, result);
   return (
     <article className={bad ? 'receipt bad-news' : 'receipt'}>
-      <p className="stamp">{stamp}</p>
       <h1 ref={heading} tabIndex={-1}>
         {title}
       </h1>
-      <Money {...props} />
+      <div>
+        <Money {...props} />
+        <p className="stamp">{stamp}</p>
+      </div>
       {puzzle.verdict === 'bug' && (
         <>
           <h2>This input would have proved it</h2>
@@ -135,8 +137,8 @@ function Receipt(props: OutcomeProps) {
         </>
       )}
       <Why puzzle={puzzle} />
-      <Again puzzle={puzzle} />
       <NextButton {...props} />
+      <Again puzzle={puzzle} />
     </article>
   );
 }

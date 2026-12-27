@@ -10,6 +10,7 @@ const limits: Record<string, number> = {
   'first-screen': 100,
   puzzles: 30,
   'interface-later': 25,
+  outcomes: 6,
   engine: 260,
   world: 200,
 };
@@ -74,6 +75,7 @@ describe('grouping', () => {
       'first-screen': 700 + 200 + 60_000 + 2_000 + 30_000,
       puzzles: 0,
       'interface-later': 0,
+      outcomes: 0,
       engine: 2_500 + 8_000 + 230_000,
       world: 0,
     });
@@ -89,7 +91,7 @@ describe('grouping', () => {
 
   it('passes a group that is not in the build yet', () => {
     expect(passes(report)).toBe(true);
-    expect(report.rows.map((row) => row.over)).toEqual([false, false, false, false, false]);
+    expect(report.rows.map((row) => row.over)).toEqual([false, false, false, false, false, false]);
     expect(format(report)).toContain('ok, not in the build yet');
   });
 
@@ -184,6 +186,7 @@ describe('the interface that loads afterwards', () => {
       'first-screen': 92_900,
       puzzles: 0,
       'interface-later': 9_000 + 1_000 + 2_000 + 3_000 + 4_000,
+      outcomes: 0,
       engine: 240_500,
       world: 0,
     });
@@ -363,7 +366,7 @@ describe('limits', () => {
     const over = { ...sizes, 'assets/index-AAAA.js': 60_000 + 7_101 };
     const report = measure({ sizes: over, manifest, budgets });
     expect(passes(report)).toBe(false);
-    expect(report.rows.map((row) => row.over)).toEqual([true, false, false, false, false]);
+    expect(report.rows.map((row) => row.over)).toEqual([true, false, false, false, false, false]);
     expect(format(report)).toContain('First screen: HTML, JS, CSS is over its limit by 1 byte.');
   });
 
@@ -474,11 +477,12 @@ describe('a file that fits no group', () => {
 describe('the table', () => {
   it('shows each group with its size, limit and target', () => {
     const lines = format(measure({ sizes, manifest, budgets })).split('\n');
-    expect(lines.slice(2, 8)).toEqual([
+    expect(lines.slice(2, 9)).toEqual([
       'Group                             Measured      Limit     Target',
       'First screen: HTML, JS, CSS       92.90 kB  100.00 kB   30.00 kB  ok, but above the target',
       'Puzzle content, in its own file          -   30.00 kB   30.00 kB  ok, not in the build yet',
       'Interface, loaded afterwards             -   25.00 kB   25.00 kB  ok, not in the build yet',
+      'Outcomes, loaded afterwards              -    6.00 kB    6.00 kB  ok, not in the build yet',
       'Engine                           240.50 kB  260.00 kB  260.00 kB  ok',
       'World code, loaded afterwards            -  200.00 kB  200.00 kB  ok, not in the build yet',
     ]);

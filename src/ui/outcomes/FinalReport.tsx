@@ -86,7 +86,7 @@ export function FinalReport(props: Props) {
           {'\n'}
           {link}
         </pre>
-        <button type="button" className="lamp" onClick={copy}>
+        <button type="button" className="primary" onClick={copy}>
           Copy result
         </button>
         <p role="status">

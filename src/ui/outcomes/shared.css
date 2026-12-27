@@ -1,6 +1,6 @@
 /* What the proof, the outage, the receipt and the report have in common. */
 
-:is(.told, .report) :is(h1, h2, button, summary, .change b, .stamp) {
+:is(.told, .report) :is(h1, h2, button, summary, .change b) {
   font-family: var(--display);
 }
 
@@ -12,23 +12,15 @@
   font-weight: 600;
 }
 
-:is(.told, .report) button[aria-disabled='true'] {
-  cursor: default;
-}
-
 /* The one action that matters */
-:is(.hero .primary, .report .lamp) {
+:is(.hero, .report) .primary {
   border-color: var(--lamp);
   background: var(--lamp);
   color: var(--ink);
 }
 
-:is(.hero .primary, .report .lamp):hover {
+:is(.hero, .report) .primary:hover {
   background: #ffd670;
-}
-
-.told :is(h1, h2) {
-  letter-spacing: -0.01em;
 }
 
 .told code {
@@ -48,6 +40,11 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--space-12);
+}
+
+/* What the total is made of stands under it. */
+.told .change {
+  display: grid;
 }
 
 .change b {

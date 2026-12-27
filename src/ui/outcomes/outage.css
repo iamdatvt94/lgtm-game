@@ -5,6 +5,8 @@
 }
 
 .outage {
+  --side: var(--space-32);
+
   max-width: 53.75rem;
   margin: 0 auto;
   background: var(--pink);
@@ -15,7 +17,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 var(--space-24);
-  padding: 0.625rem var(--space-32);
+  padding: 0.625rem var(--side);
   background: var(--red);
   color: #fff;
   font: 600 var(--text-16) / 1.5 var(--display);
@@ -25,7 +27,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-16);
-  padding: var(--space-24) var(--space-32) var(--space-32);
+  padding: var(--space-24) var(--side) var(--space-32);
 }
 
 .outage h1 {
@@ -58,14 +60,13 @@
 .log time {
   font-family: var(--display);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .outage > footer {
   position: sticky;
   z-index: 1;
   bottom: 0;
-  padding: var(--space-12) var(--space-32);
+  padding: var(--space-12) var(--side);
   border-top: 1px solid var(--red);
   background: var(--pink);
 }
@@ -77,24 +78,18 @@
 
 @media (max-width: 699.98px) {
   .outage {
+    --side: var(--space-16);
+
     margin: 0 calc(-1 * var(--space-12)) calc(-1 * var(--space-12));
   }
 
-  .outage > :is(header, div, footer) {
-    padding-inline: var(--space-16);
-  }
-
-  .outage > div {
-    padding-block: var(--space-16) var(--space-24);
-  }
-
   .outage .hero {
-    margin-inline: calc(-1 * var(--space-16));
+    margin-inline: calc(-1 * var(--side));
   }
 }
 
-/* A phone on its side, or a page zoomed to 200%: the foot would take what little there is. */
-@media (max-height: 480px) {
+/* A phone on its side, a page zoomed to 200%, or very large text: the foot would take what little there is. */
+@media (max-height: 30em) {
   .outage > footer {
     position: static;
   }
